@@ -1,33 +1,257 @@
 import { Extension } from "@tiptap/core"
-import { Plugin, PluginKey, type Selection } from "@tiptap/pm/state"
+import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
+import {
+  headingToText,
+  markedBlock,
+  readHeadingMarker,
+  readListMarker,
+  unlistItem,
+  type MarkedHeading,
+  type MarkedListItem,
+} from "./markers"
 
-export interface MarkedBlock {
-  from: number
-  to: number
-  /** What the stylesheet needs: a class, and for a heading its `#` signs. */
-  attrs: Record<string, string>
-}
+type Marked = MarkedHeading | MarkedListItem
 
 /**
- * The heading or code block the cursor is in, if any. That block shows its
- * markdown: the `#` signs in front of a heading, the backticks and the
- * language around a code block.
+ * Shows the markdown of the block that is being edited, as text that can
+ * be edited too.
+ *
+ * A heading shows its `#` signs and a list item its `-`, `1.` or `- [ ]`
+ * in a small text field in front of the text. (A code block shows its
+ * backticks itself, see code-block.ts.) The rules of the field:
+ *
+ * - While its text is a marker markdown knows, every change takes effect
+ *   at once: one `#` more makes the heading smaller, `1. ` in place of `- `
+ *   numbers the list.
+ * - A marker ends with a space, and behind that space the text begins. So
+ *   the cursor never rests there; it moves on into the text.
+ * - Text that is not a marker (`##` without its space, a half typed
+ *   `- [`) is only held in the field. When the field is left, what is
+ *   in it becomes ordinary text and the block a plain paragraph, as it would
+ *   be in the file.
+ *
+ * The field is one element that moves to wherever the cursor is.
  */
-export function markedBlock(selection: Selection): MarkedBlock | null {
-  const { $head } = selection
-  const block = $head.parent
-  const attrs: Record<string, string> = { class: "lateral-md-active" }
-  if (block.type.name === "heading") attrs["data-md"] = "#".repeat(block.attrs.level)
-  else if (block.type.name !== "codeBlock") return null
-  return { from: $head.before(), to: $head.after(), attrs }
-}
-
-/** Shows the markdown of the heading or code block that is being edited. */
 export const MarkdownMarks = Extension.create({
   name: "lateralMarkdownMarks",
+  // Its Backspace and arrow keys must come before the lists' and headings' own.
+  priority: 1000,
 
   addProseMirrorPlugins() {
+    const editor = this.editor
+
+    const wrapper = document.createElement("span")
+    wrapper.className = "lateral-md-field"
+    const input = document.createElement("input")
+    input.spellcheck = false
+    input.autocapitalize = "off"
+    input.autocomplete = "off"
+    input.setAttribute("aria-label", "Markdown in front of this block")
+    wrapper.append(input)
+
+    // True while this code changes the document. The field loses the focus
+    // for a moment then, which must not count as leaving it.
+    let busy = false
+
+    /** The heading or list item the cursor is in. */
+    const current = (): Marked | null => {
+      const block = markedBlock(editor.state.selection)
+      return block && block.kind !== "codeBlock" ? block : null
+    }
+
+    const isMarker = (block: Marked, text: string) =>
+      block.kind === "heading" ? readHeadingMarker(text) !== null : readListMarker(text) !== null
+
+    /** Puts text into the field. The wrapper takes its width from the copy. */
+    const show = (text: string, block = current()) => {
+      if (input.value !== text) input.value = text
+      wrapper.dataset.value = text
+      wrapper.classList.toggle("is-broken", block !== null && !isMarker(block, text))
+    }
+
+    /** Puts the cursor into the field, which then holds `text`. */
+    const caretAt = (offset: number, text = input.value) => {
+      // Taking the focus away from the document makes it redraw. That must
+      // not put the old marker back into the field.
+      busy = true
+      try {
+        input.focus({ preventScroll: true })
+      } finally {
+        busy = false
+      }
+      show(text)
+      input.setSelectionRange(offset, offset)
+    }
+
+    /** Moves the cursor into the document. */
+    const toDocument = (selection: (doc: typeof editor.state.doc) => Selection | null) => {
+      const { view } = editor
+      const found = selection(view.state.doc)
+      if (found) view.dispatch(view.state.tr.setSelection(found))
+      view.focus()
+    }
+    const toTextStart = () => {
+      const block = current()
+      if (block) toDocument((doc) => TextSelection.create(doc, block.from + 1))
+    }
+
+    /** Changes the document to match a marker typed into the field. */
+    const apply = (block: Marked, text: string) => {
+      const { view } = editor
+      if (block.kind === "heading") {
+        const level = readHeadingMarker(text)
+        if (level === null || level === block.level) return
+        view.dispatch(view.state.tr.setNodeAttribute(block.from, "level", level))
+        return
+      }
+
+      const marker = readListMarker(text)
+      if (marker === null) return
+      if (marker.type !== block.type) {
+        const chain = editor.chain()
+        if (marker.type === "bullet") chain.toggleBulletList()
+        else if (marker.type === "ordered") chain.toggleOrderedList()
+        else chain.toggleTaskList()
+        chain.run()
+      }
+      // The list may be a new one now. Look again before the details.
+      const now = current()
+      if (now?.kind !== "list" || now.type !== marker.type) return
+      if (marker.type === "task" && marker.checked !== now.item.checked) {
+        view.dispatch(view.state.tr.setNodeAttribute(now.item.from, "checked", marker.checked))
+      }
+      // Only the first number of a list counts in markdown.
+      if (marker.type === "ordered" && now.index === 0 && marker.number !== now.list.start) {
+        view.dispatch(view.state.tr.setNodeAttribute(now.list.from, "start", marker.number))
+      }
+    }
+
+    /**
+     * Settles a field that holds something other than a marker: the block
+     * becomes a paragraph, with the field's text in front. `caret` is where
+     * in that text the cursor goes. Returns false if there was nothing to
+     * settle.
+     */
+    const settle = (caret: number, focus = true): boolean => {
+      const block = current()
+      if (!block || isMarker(block, input.value)) return false
+      const { view } = editor
+      const tr = view.state.tr
+      const rest = input.value
+      const start =
+        block.kind === "heading" ? headingToText(tr, block, rest) : unlistItem(tr, block, rest)
+      if (start === null) return false
+      tr.setSelection(TextSelection.create(tr.doc, start + Math.min(caret, rest.length)))
+      busy = true
+      try {
+        view.dispatch(tr)
+      } finally {
+        busy = false
+      }
+      if (focus) view.focus()
+      return true
+    }
+
+    input.addEventListener("input", () => {
+      const block = current()
+      if (!block) return
+      const text = input.value
+      show(text, block)
+      // Not a marker: hold it until the field is left.
+      if (!isMarker(block, text)) return
+
+      const caret = input.selectionStart ?? text.length
+      busy = true
+      try {
+        apply(block, text)
+      } finally {
+        busy = false
+      }
+      const now = current()
+      if (!now) return
+      // Changing the block redraws it, and the field loses the focus.
+      if (caret >= text.length) toTextStart()
+      else caretAt(caret, text)
+    })
+
+    input.addEventListener("keydown", (event) => {
+      const block = current()
+      if (!block || event.isComposing) return
+      const text = input.value
+      const caret = input.selectionStart ?? 0
+      const collapsed = caret === input.selectionEnd
+      const done = () => event.preventDefault()
+
+      // Undo belongs to the document, not to this field.
+      if ((event.metaKey || event.ctrlKey) && ["z", "y"].includes(event.key.toLowerCase())) {
+        done()
+        show(block.marker, block)
+        editor.view.focus()
+        if (event.key.toLowerCase() === "y" || event.shiftKey) editor.commands.redo()
+        else editor.commands.undo()
+        return
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+
+      switch (event.key) {
+        case "ArrowRight": {
+          // In a marker, the last place to stand is in front of its space.
+          const last = isMarker(block, text) ? text.length - 1 : text.length
+          if (!collapsed || caret < last) return
+          done()
+          if (!settle(text.length)) toTextStart()
+          return
+        }
+        case "ArrowLeft": {
+          if (!collapsed || caret > 0) return
+          done()
+          if (settle(0)) return
+          const before = block.kind === "heading" ? block.from : block.item.from
+          toDocument((doc) => Selection.findFrom(doc.resolve(before), -1, true))
+          return
+        }
+        case "Backspace":
+          // Everything is deleted: the marker is gone.
+          if (text === "") {
+            done()
+            settle(0)
+          }
+          return
+        case "Enter":
+        case "Tab":
+        case "ArrowUp":
+        case "ArrowDown":
+          done()
+          if (!settle(caret)) toTextStart()
+          return
+        case "Escape":
+          // Give up what was typed.
+          done()
+          show(block.marker, block)
+          toTextStart()
+          return
+      }
+    })
+
+    // A click behind the marker's space means the start of the text.
+    input.addEventListener("click", () => {
+      const block = current()
+      if (!block || !isMarker(block, input.value)) return
+      if (input.selectionStart === input.value.length && input.selectionEnd === input.value.length) {
+        toTextStart()
+      }
+    })
+
+    // Leaving in any other way, such as a click elsewhere, settles it too.
+    input.addEventListener("blur", () => {
+      // Switching to another window is not leaving the field.
+      if (busy || !wrapper.isConnected || !document.hasFocus()) return
+      if (settle(0, false)) return
+      const block = current()
+      if (block) show(block.marker, block)
+    })
+
     return [
       new Plugin({
         key: new PluginKey("lateralMarkdownMarks"),
@@ -35,10 +259,61 @@ export const MarkdownMarks = Extension.create({
           decorations(state) {
             const block = markedBlock(state.selection)
             if (!block) return null
-            return DecorationSet.create(state.doc, [
-              Decoration.node(block.from, block.to, block.attrs),
-            ])
+            const decorations = [
+              Decoration.node(block.from, block.to, { class: "lateral-md-active" }),
+            ]
+            if (block.kind !== "codeBlock") {
+              decorations.push(
+                Decoration.widget(block.from + 1, wrapper, {
+                  side: -1,
+                  key: "lateral-md-field",
+                  ignoreSelection: true,
+                  // Typing and clicks in the field are the field's own.
+                  stopEvent: () => true,
+                }),
+              )
+            }
+            if (block.kind === "list") {
+              decorations.push(
+                Decoration.node(block.item.from, block.item.to, {
+                  class: "lateral-md-active-item",
+                }),
+              )
+            }
+            return DecorationSet.create(state.doc, decorations)
           },
+
+          // From the start of the text, Backspace and the left arrow go into
+          // the marker, as they would in the file.
+          handleKeyDown(view, event) {
+            if (event.key !== "Backspace" && event.key !== "ArrowLeft") return false
+            if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return false
+            const { selection } = view.state
+            if (!selection.empty || selection.$head.parentOffset !== 0) return false
+            const block = current()
+            if (!block) return false
+
+            if (event.key === "ArrowLeft") {
+              caretAt(block.marker.length - 1, block.marker)
+            } else {
+              // Backspace deletes the space that ends the marker.
+              const rest = block.marker.slice(0, -1)
+              caretAt(rest.length, rest)
+            }
+            return true
+          },
+        },
+
+        view: () => {
+          const sync = () => {
+            const block = current()
+            wrapper.dataset.kind = block?.kind ?? ""
+            // While someone types in the field, leave their text alone.
+            if (busy || document.activeElement === input) return
+            show(block?.marker ?? "", block)
+          }
+          sync()
+          return { update: sync, destroy: () => wrapper.remove() }
         },
       }),
     ]
