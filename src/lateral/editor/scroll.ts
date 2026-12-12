@@ -29,6 +29,15 @@ export function edgePull(position: number, start: number, end: number, edge: num
 }
 
 /**
+ * Turns a pull into a speed that starts gently and ends twice as fast: near
+ * the start of the edge zone it rises as a straight line would, and at the
+ * edge it reaches 2 (or -2).
+ */
+export function speedUp(pull: number): number {
+  return pull * (1 + Math.abs(pull))
+}
+
+/**
  * Scrolls an element at a speed given in pixels per second. Call the result
  * once per frame. The speed is the same on a 60 Hz and on a 120 Hz screen,
  * because the distance is worked out from the time since the last call.
