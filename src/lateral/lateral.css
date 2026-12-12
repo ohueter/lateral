@@ -915,6 +915,52 @@ body {
   outline: none;
 }
 
+/* The button that copies the code. It sits beside the opening line of
+   backticks, so it never covers code. It shows while the pointer is over
+   the block or the cursor is in it. */
+.tiptap.ProseMirror pre.lateral-code-block {
+  position: relative;
+}
+
+.lateral-code-copy {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  color: color-mix(in srgb, var(--tt-codeblock-text) 60%, transparent);
+  background: var(--tt-codeblock-bg);
+  border: none;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+pre.lateral-code-block:hover > .lateral-code-copy,
+pre.lateral-code-block.lateral-md-active > .lateral-code-copy,
+.lateral-code-copy:focus-visible,
+.lateral-code-copy.is-copied {
+  opacity: 1;
+}
+
+.lateral-code-copy:hover,
+.lateral-code-copy:focus-visible {
+  color: var(--tt-codeblock-text);
+  background: color-mix(in srgb, var(--tt-codeblock-text) 12%, var(--tt-codeblock-bg));
+}
+
+.lateral-code-copy:focus-visible {
+  outline: 2px solid var(--lateral-accent);
+}
+
+.lateral-code-copy.is-copied {
+  color: var(--lateral-accent);
+}
+
 .tiptap.ProseMirror pre.lateral-code-block > code {
   display: block;
   padding: 0;

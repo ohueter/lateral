@@ -21,6 +21,30 @@ const highlighter = {
 
 type Line = "opening" | "closing"
 
+const ICON_COPY =
+  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>'
+const ICON_DONE =
+  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+
+/** Puts text on the clipboard. Returns whether that worked. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    // No clipboard access, as on a page that is not served securely.
+    const field = document.createElement("textarea")
+    field.value = text
+    field.style.position = "fixed"
+    field.style.opacity = "0"
+    document.body.append(field)
+    field.select()
+    const copied = document.execCommand("copy")
+    field.remove()
+    return copied
+  }
+}
+
 /** The text field of one of a code block's two lines of backticks. */
 function fenceField(view: EditorView, line: Line): HTMLInputElement | null {
   const { $head } = view.state.selection
@@ -42,6 +66,8 @@ function fenceField(view: EditorView, line: Line): HTMLInputElement | null {
  * A line that no longer opens or closes a code block (a backtick was
  * deleted) is only held in its field; when the field is left, the block
  * falls apart into plain paragraphs, as it would in the file.
+ *
+ * A button in the top right corner copies the code.
  */
 export const CodeBlock = CodeBlockLowlight.extend({
   renderMarkdown(node, helpers) {
@@ -91,7 +117,33 @@ export const CodeBlock = CodeBlockLowlight.extend({
       const opening = field("opening", "Opening line of this code block, with its language")
       const closing = field("closing", "Closing line of this code block")
       const code = document.createElement("code")
-      dom.append(opening.row, code, closing.row)
+
+      // Copies the code, without the lines of backticks.
+      const copy = document.createElement("button")
+      copy.type = "button"
+      copy.className = "lateral-code-copy"
+      copy.contentEditable = "false"
+      copy.innerHTML = ICON_COPY
+      copy.title = "Copy code"
+      copy.setAttribute("aria-label", "Copy code")
+      let copied: ReturnType<typeof setTimeout> | undefined
+      // Keep the cursor where it is.
+      copy.addEventListener("mousedown", (event) => event.preventDefault())
+      copy.addEventListener("click", async () => {
+        if (!(await copyText(current.textContent))) return
+        // A tick for a moment says it worked.
+        copy.innerHTML = ICON_DONE
+        copy.classList.add("is-copied")
+        copy.setAttribute("aria-label", "Copied")
+        clearTimeout(copied)
+        copied = setTimeout(() => {
+          copy.innerHTML = ICON_COPY
+          copy.classList.remove("is-copied")
+          copy.setAttribute("aria-label", "Copy code")
+        }, 1500)
+      })
+
+      dom.append(opening.row, code, closing.row, copy)
 
       const isValid = (line: Line, text: string) =>
         line === "opening" ? readOpeningFence(text) !== null : isClosingFence(text)
@@ -232,20 +284,26 @@ export const CodeBlock = CodeBlockLowlight.extend({
       return {
         dom,
         contentDOM: code,
-        // The two fields handle their own typing and clicks.
-        stopEvent: (event) => event.target === opening.input || event.target === closing.input,
+        // The two fields and the button handle their own typing and clicks.
+        stopEvent: (event) =>
+          event.target === opening.input ||
+          event.target === closing.input ||
+          (event.target instanceof Node && copy.contains(event.target)),
         // What happens inside the two lines is this view's business.
         // Everything else the editor must see: a browser can put typed text
         // next to the code element, and the editor has to tidy that up.
         ignoreMutation: (mutation) =>
           mutation.type !== "selection" &&
-          (opening.row.contains(mutation.target) || closing.row.contains(mutation.target)),
+          (opening.row.contains(mutation.target) ||
+            closing.row.contains(mutation.target) ||
+            copy.contains(mutation.target)),
         update(updated) {
           if (updated.type !== type) return false
           current = updated
           render()
           return true
         },
+        destroy: () => clearTimeout(copied),
       }
     }
   },
