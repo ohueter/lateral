@@ -1,0 +1,79 @@
+# A short tour of Lateral
+
+Lateral shows a markdown document sideways. This first column is the **introduction**: everything in the file before the first second-level heading.
+
+Scroll to the right, or click a column at the edge, to move along the document. The column you work in settles in the middle of the window.
+
+Nothing you do here leaves your browser. Use *Download* to get the file back.
+
+## Columns
+
+Each second-level heading starts a new column. In the file it is just a line that begins with `## `.
+
+### Make a column
+
+- Type `## ` at the start of a line. The text from there on moves into a new column.
+- Or use **Add column** after the last column.
+
+### Remove a column
+
+Put the cursor at the start of a column's title and press Backspace. The title becomes normal text and the column joins the one on its left.
+
+### Scrolling
+
+Every column scrolls on its own, so you can line up two parts of a long document side by side.
+
+## Moving things
+
+Everything can be rearranged with the mouse.
+
+### Columns
+
+Point at a column. A grip appears at its top edge. Drag it left or right to put the column somewhere else.
+
+### Paragraphs
+
+Point at a paragraph, list, quote or table. A grip appears on its left. Drag it up or down, or into another column.
+
+### Whole sections
+
+Drag the grip of a smaller heading, like the one above, and everything under it comes along.
+
+> Try it: drag "Whole sections" into the next column.
+
+## Writing
+
+Lateral is a normal editor inside each column.
+
+### Formatting
+
+Use the toolbar, the usual shortcuts, or type markdown as you go:
+
+- `**bold**` becomes **bold**
+- `*italic*` becomes *italic*
+- `` `code` `` becomes `code`
+- `- ` starts a list, `1. ` a numbered list, `> ` a quote
+
+### More
+
+- [x] Task lists
+- [ ] Tables, links and code blocks
+
+| Feature | In the file   |
+| ------- | ------------- |
+| Column  | `## Heading`  |
+| Section | `### Heading` |
+
+```js
+const columns = document.split("## ")
+```
+
+## Your own file
+
+Ready to try it with a real document?
+
+1. Click **Open…** at the top right, or drop a markdown file anywhere on this page.
+2. Rearrange and edit it.
+3. Click **Download** to save the result.
+
+The file keeps its name, its front matter and everything Lateral has no button for.
