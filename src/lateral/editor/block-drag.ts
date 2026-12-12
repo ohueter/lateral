@@ -3,6 +3,7 @@ import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import { isColumnHeading } from "./column"
 import { dragRange, moveBlocks, type Range } from "./moves"
+import { scrollerOf } from "./scroll"
 
 /**
  * Drag handles for the blocks inside a column (FR-17, FR-18).
@@ -104,7 +105,7 @@ class BlockDragView {
 
   constructor(view: EditorView) {
     this.view = view
-    this.scroller = (view.dom.closest(".lateral-canvas") as HTMLElement | null) ?? view.dom
+    this.scroller = scrollerOf(view)
 
     this.handle = document.createElement("div")
     this.handle.className = "lateral-block-handle"
@@ -313,8 +314,8 @@ class BlockDragView {
     }
   }
 
-  // While dragging near an edge, scroll the canvas sideways or the column
-  // under the pointer up and down, so every place can be reached.
+  // While dragging near an edge, scroll the canvas, so every place can be
+  // reached.
   private tick = () => {
     const { x, y } = this.pointer
     const bounds = this.scroller.getBoundingClientRect()
@@ -323,12 +324,8 @@ class BlockDragView {
     if (x < bounds.left + EDGE) this.scroller.scrollLeft -= speed(bounds.left + EDGE - x)
     else if (x > bounds.right - EDGE) this.scroller.scrollLeft += speed(x - (bounds.right - EDGE))
 
-    const column = document.elementFromPoint(x, y)?.closest(".lateral-column")
-    if (column) {
-      const rect = column.getBoundingClientRect()
-      if (y < rect.top + EDGE) column.scrollTop -= speed(rect.top + EDGE - y)
-      else if (y > rect.bottom - EDGE) column.scrollTop += speed(y - (rect.bottom - EDGE))
-    }
+    if (y < bounds.top + EDGE) this.scroller.scrollTop -= speed(bounds.top + EDGE - y)
+    else if (y > bounds.bottom - EDGE) this.scroller.scrollTop += speed(y - (bounds.bottom - EDGE))
     this.place()
     this.frame = requestAnimationFrame(this.tick)
   }

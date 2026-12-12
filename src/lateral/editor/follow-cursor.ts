@@ -1,6 +1,7 @@
 import { Extension } from "@tiptap/core"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
+import { centerColumn, scrollerOf } from "./scroll"
 
 /**
  * Keeps the column with the cursor in the middle of the window.
@@ -25,7 +26,7 @@ export const FollowCursor = Extension.create({
           const center = () => {
             pending = false
             const column = view.dom.children[columnIndex(view)]
-            column?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" })
+            if (column) centerColumn(scrollerOf(view), column)
           }
 
           // Scrolling while the mouse button is down would drag a text

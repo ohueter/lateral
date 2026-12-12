@@ -1,5 +1,6 @@
 import type { EditorView } from "@tiptap/pm/view"
 import { moveColumn } from "./moves"
+import { centerColumn, scrollerOf } from "./scroll"
 
 /**
  * Dragging a column to a new place in the row (FR-16).
@@ -17,10 +18,6 @@ import { moveColumn } from "./moves"
 const EDGE = 96 // px from the canvas edge where dragging starts to scroll
 const MAX_SPEED = 18 // px per frame
 const GHOST_SCALE = 0.6
-
-function scrollerOf(view: EditorView): HTMLElement {
-  return (view.dom.closest(".lateral-canvas") as HTMLElement | null) ?? view.dom
-}
 
 function columnElements(view: EditorView): HTMLElement[] {
   return Array.from(view.dom.children).filter((el): el is HTMLElement =>
@@ -48,13 +45,14 @@ export function slideSteps(count: number, from: number, target: number): number[
 }
 
 /** Makes a copy of a column for showing under the pointer. */
-function createGhost(column: HTMLElement): HTMLElement {
+function createGhost(column: HTMLElement, maxHeight: number): HTMLElement {
   const rect = column.getBoundingClientRect()
   const ghost = document.createElement("div")
   // The editor's classes give the copy the same text styles as the original.
   ghost.className = "lateral-column-ghost tiptap ProseMirror lateral-editor"
   ghost.style.width = `${rect.width}px`
-  ghost.style.height = `${rect.height}px`
+  // A long column is cut off: the copy shows its beginning.
+  ghost.style.height = `${Math.min(rect.height, maxHeight)}px`
 
   const copy = column.cloneNode(true) as HTMLElement
   copy.classList.remove("is-being-dragged")
@@ -64,16 +62,6 @@ function createGhost(column: HTMLElement): HTMLElement {
   // Show the same part of a long column that was visible in the original.
   copy.scrollTop = column.scrollTop
   return ghost
-}
-
-function centerColumn(view: EditorView, index: number) {
-  requestAnimationFrame(() => {
-    columnElements(view)[index]?.scrollIntoView({
-      behavior: "smooth",
-      inline: "center",
-      block: "nearest",
-    })
-  })
 }
 
 /**
@@ -101,10 +89,16 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
   const step = slots.length > 1 ? slots[1].left - slots[0].left : slots[0].width
 
   const draggedRect = dragged.getBoundingClientRect()
-  // The point of the column that stays under the pointer.
-  const grab = { x: event.clientX - draggedRect.left, y: event.clientY - draggedRect.top }
+  // The point of the copy that stays under the pointer: where the handle is.
+  // The handle's bar stays in view when a long column is scrolled, so it is
+  // measured from the bar and not from the column's top.
+  const bar = dragged.querySelector(".lateral-column-bar") ?? dragged
+  const grab = {
+    x: event.clientX - draggedRect.left,
+    y: event.clientY - bar.getBoundingClientRect().top,
+  }
 
-  const ghost = createGhost(dragged)
+  const ghost = createGhost(dragged, scroller.clientHeight)
   scroller.classList.add("is-dragging-column")
   dragged.classList.add("is-being-dragged")
 
@@ -156,7 +150,8 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
     const tr = view.state.tr
     const moved = commit && !view.isDestroyed && moveColumn(tr, from, target)
     // Where the ghost flies to: the empty slot, or back home.
-    const landing = dragged.getBoundingClientRect()
+    const slot = dragged.getBoundingClientRect()
+    const landing = { left: slot.left, top: Math.max(slot.top, scroller.getBoundingClientRect().top) }
 
     if (moved) {
       // Take the transforms away and change the document in the same frame.
@@ -166,7 +161,11 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
       dragged.classList.remove("is-being-dragged")
       view.dispatch(tr)
       view.focus()
-      centerColumn(view, target > from ? target - 1 : target)
+      const index = target > from ? target - 1 : target
+      requestAnimationFrame(() => {
+        const column = columnElements(view)[index]
+        if (column) centerColumn(scroller, column)
+      })
     } else {
       // Nothing changes: let the columns slide back first.
       for (const el of columns) el.style.transform = ""

@@ -2,7 +2,7 @@ import type { JSONContent } from "@tiptap/core"
 import { FindAndReplace } from "@tiptap/extension-find-and-replace"
 import { Placeholder, Selection } from "@tiptap/extensions"
 import { EditorContent, EditorContext, useEditor } from "@tiptap/react"
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 
 import "@/components/tiptap-node/blockquote-node/blockquote-node.css"
 import "@/components/tiptap-node/code-block-node/code-block-node.css"
@@ -18,6 +18,7 @@ import { contentExtensions } from "../editor/content-extensions"
 import { FollowCursor } from "../editor/follow-cursor"
 import { NormalizeColumns } from "../editor/normalize-columns"
 import { EditorToolbar } from "./EditorToolbar"
+import { Minimap } from "./Minimap"
 
 interface LateralEditorProps {
   /** The content to start with. Later changes to this prop are ignored. */
@@ -69,21 +70,26 @@ export function LateralEditor({ initialContent, onChange }: LateralEditorProps) 
   })
 
   const context = useMemo(() => ({ editor }), [editor])
+  // The canvas element, once it exists. The minimap watches and scrolls it.
+  const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
 
   return (
     <EditorContext.Provider value={context}>
       <EditorToolbar />
-      <div className="lateral-canvas">
-        <EditorContent editor={editor} role="presentation" className="lateral-editor-content" />
-        <div className="lateral-canvas-end">
-          <button
-            type="button"
-            className="lateral-add-column"
-            onClick={() => editor?.chain().focus().addColumn().run()}
-          >
-            <span aria-hidden="true">+</span> Add column
-          </button>
+      <div className="lateral-canvas-wrap">
+        <div ref={setCanvas} className="lateral-canvas">
+          <EditorContent editor={editor} role="presentation" className="lateral-editor-content" />
+          <div className="lateral-canvas-end">
+            <button
+              type="button"
+              className="lateral-add-column"
+              onClick={() => editor?.chain().focus().addColumn().run()}
+            >
+              <span aria-hidden="true">+</span> Add column
+            </button>
+          </div>
         </div>
+        <Minimap editor={editor} scroller={canvas} />
       </div>
     </EditorContext.Provider>
   )
