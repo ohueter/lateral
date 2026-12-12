@@ -1,14 +1,9 @@
 import { CodeBlockLowlight } from "@tiptap/extension-code-block-lowlight"
+import type { Node as PMNode } from "@tiptap/pm/model"
+import { Selection, TextSelection } from "@tiptap/pm/state"
+import type { EditorView } from "@tiptap/pm/view"
 import { common, createLowlight } from "lowlight"
-
-/**
- * The line of backticks that opens and closes a code block in the file. It
- * must be longer than any run of backticks inside the block.
- */
-export function fenceFor(code: string): string {
-  const longest = Math.max(0, ...(code.match(/`+/g) ?? []).map((run) => run.length))
-  return "`".repeat(Math.max(3, longest + 1))
-}
+import { fenceFor, isClosingFence, readOpeningFence, unfence } from "./markers"
 
 const lowlight = createLowlight(common)
 
@@ -24,13 +19,29 @@ const highlighter = {
   highlightAuto: () => ({ type: "root", children: [] }),
 }
 
+type Line = "opening" | "closing"
+
+/** The text field of one of a code block's two lines of backticks. */
+function fenceField(view: EditorView, line: Line): HTMLInputElement | null {
+  const { $head } = view.state.selection
+  if ($head.parent.type.name !== "codeBlock") return null
+  const dom = view.nodeDOM($head.before())
+  if (!(dom instanceof HTMLElement)) return null
+  return dom.querySelector(`input[data-line="${line}"]`)
+}
+
 /**
  * A code block with coloured syntax, which shows its markdown while the
  * cursor is in it: the two lines of backticks, and the language after the
- * first one as a field that can be edited.
+ * first one.
  *
  * Both lines always take up their room and are only invisible otherwise, so
  * the code does not move when they appear.
+ *
+ * The lines are text fields. Changing the language takes effect at once.
+ * A line that no longer opens or closes a code block (a backtick was
+ * deleted) is only held in its field; when the field is left, the block
+ * falls apart into plain paragraphs, as it would in the file.
  */
 export const CodeBlock = CodeBlockLowlight.extend({
   renderMarkdown(node, helpers) {
@@ -40,78 +51,199 @@ export const CodeBlock = CodeBlockLowlight.extend({
     return `${fence}${language}\n${body}\n${fence}`
   },
 
+  addKeyboardShortcuts() {
+    const into = (line: Line) => () => {
+      const { view } = this.editor
+      if (!view.state.selection.empty) return false
+      const field = fenceField(view, line)
+      // Only from the first line upwards and from the last line downwards.
+      if (!field || !view.endOfTextblock(line === "opening" ? "up" : "down")) return false
+      field.focus({ preventScroll: true })
+      field.setSelectionRange(field.value.length, field.value.length)
+      return true
+    }
+    return { ...this.parent?.(), ArrowUp: into("opening"), ArrowDown: into("closing") }
+  },
+
   addNodeView() {
     return ({ node, getPos, editor }) => {
       const type = node.type
+      let current: PMNode = node
+      // True while this view changes the document itself.
+      let busy = false
 
       const dom = document.createElement("pre")
       dom.className = "lateral-code-block"
 
-      const fenceLine = () => {
-        const line = document.createElement("div")
-        line.className = "lateral-code-fence"
-        line.contentEditable = "false"
-        const ticks = document.createElement("span")
-        line.append(ticks)
-        return { line, ticks }
+      const field = (line: Line, label: string) => {
+        const row = document.createElement("div")
+        row.className = "lateral-code-fence"
+        row.contentEditable = "false"
+        const input = document.createElement("input")
+        input.dataset.line = line
+        input.spellcheck = false
+        input.autocapitalize = "off"
+        input.autocomplete = "off"
+        input.setAttribute("aria-label", label)
+        row.append(input)
+        return { row, input }
       }
-
-      const opening = fenceLine()
-      const language = document.createElement("input")
-      language.className = "lateral-code-language"
-      language.placeholder = "language"
-      language.spellcheck = false
-      language.autocapitalize = "off"
-      language.autocomplete = "off"
-      language.setAttribute("aria-label", "Language of this code block")
-      opening.line.append(language)
-
+      const opening = field("opening", "Opening line of this code block, with its language")
+      const closing = field("closing", "Closing line of this code block")
       const code = document.createElement("code")
-      const closing = fenceLine()
-      dom.append(opening.line, code, closing.line)
+      dom.append(opening.row, code, closing.row)
 
-      const render = (attrs: Record<string, unknown>, text: string) => {
-        const name = String(attrs.language ?? "")
-        // While someone types in the field, leave what they typed alone.
-        if (language.value.trim() !== name) language.value = name
-        // As wide as its text, or as its hint when it is empty.
-        language.style.width = `${Math.max(language.value.length, name ? 1 : 8) + 1}ch`
-        const fence = fenceFor(text)
-        opening.ticks.textContent = fence
-        closing.ticks.textContent = fence
+      const isValid = (line: Line, text: string) =>
+        line === "opening" ? readOpeningFence(text) !== null : isClosingFence(text)
+
+      const show = (line: Line, text: string) => {
+        const { input } = line === "opening" ? opening : closing
+        if (input.value !== text) input.value = text
+        // The font has one width for all characters, so this fits.
+        input.style.width = `${Math.max(text.length, 3) + 1}ch`
+        input.classList.toggle("is-broken", !isValid(line, text))
       }
-      render(node.attrs, node.textContent)
 
-      language.addEventListener("input", () => {
+      /** The two lines as the file will have them. */
+      const lines = (block: PMNode) => {
+        const fence = fenceFor(block.textContent)
+        return { opening: fence + String(block.attrs.language ?? ""), closing: fence }
+      }
+
+      const render = () => {
+        const text = lines(current)
+        // While someone types in a field, leave their text alone.
+        if (document.activeElement !== opening.input) show("opening", text.opening)
+        if (document.activeElement !== closing.input) show("closing", text.closing)
+      }
+      render()
+
+      const dispatch = (change: (tr: typeof editor.state.tr) => void) => {
+        const tr = editor.state.tr
+        change(tr)
+        busy = true
+        try {
+          editor.view.dispatch(tr)
+        } finally {
+          busy = false
+        }
+      }
+
+      /** Moves the cursor into the document. */
+      const toDocument = (selection: (doc: PMNode) => Selection | null) => {
+        const found = selection(editor.state.doc)
+        if (found) dispatch((tr) => tr.setSelection(found))
+        editor.view.focus()
+      }
+      const toCode = (end: boolean) => {
         const pos = getPos()
         if (pos === undefined) return
-        const name = language.value.trim()
-        editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, "language", name || null))
-      })
+        const at = end ? pos + current.nodeSize - 1 : pos + 1
+        toDocument((doc) => TextSelection.create(doc, at))
+      }
 
-      // These keys leave the field and put the cursor into the code.
-      language.addEventListener("keydown", (event) => {
-        if (!["Enter", "ArrowDown", "Escape", "Tab"].includes(event.key)) return
-        if (event.isComposing) return
-        event.preventDefault()
+      /**
+       * Settles a line that no longer opens or closes a code block: the
+       * block becomes plain paragraphs. `caret` is where in that line's text
+       * the cursor goes. Returns false if there was nothing to settle.
+       */
+      const settle = (line: Line, caret: number, focus = true): boolean => {
+        const { input } = line === "opening" ? opening : closing
+        if (isValid(line, input.value)) return false
         const pos = getPos()
-        if (pos !== undefined) editor.chain().focus().setTextSelection(pos + 1).run()
-      })
+        if (pos === undefined) return false
+        const text = { ...lines(current), [line]: input.value }
+        dispatch((tr) => {
+          const starts = unfence(tr, pos, current, text.opening, text.closing)
+          const at = starts[line] + Math.min(caret, input.value.length)
+          tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(at, tr.doc.content.size))))
+        })
+        if (focus) editor.view.focus()
+        return true
+      }
+
+      for (const line of ["opening", "closing"] as const) {
+        const { input } = line === "opening" ? opening : closing
+
+        input.addEventListener("input", () => {
+          show(line, input.value)
+          if (line !== "opening") return
+          // A line that is broken is held until the field is left.
+          const fence = readOpeningFence(input.value)
+          const pos = getPos()
+          if (!fence || pos === undefined) return
+          if (fence.language === String(current.attrs.language ?? "")) return
+          dispatch((tr) => tr.setNodeAttribute(pos, "language", fence.language || null))
+        })
+
+        input.addEventListener("keydown", (event) => {
+          if (event.isComposing) return
+          const caret = input.selectionStart ?? 0
+          const done = () => event.preventDefault()
+
+          // Undo belongs to the document, not to this field.
+          if ((event.metaKey || event.ctrlKey) && ["z", "y"].includes(event.key.toLowerCase())) {
+            done()
+            show(line, lines(current)[line])
+            editor.view.focus()
+            if (event.key.toLowerCase() === "y" || event.shiftKey) editor.commands.redo()
+            else editor.commands.undo()
+            return
+          }
+          if (event.metaKey || event.ctrlKey || event.altKey) return
+
+          // Towards the code, away from it, or neither.
+          const inward = line === "opening" ? "ArrowDown" : "ArrowUp"
+          const outward = line === "opening" ? "ArrowUp" : "ArrowDown"
+
+          if (event.key === "Escape") {
+            // Give up what was typed.
+            done()
+            show(line, lines(current)[line])
+            toCode(line === "closing")
+          } else if (event.key === inward || event.key === "Enter" || event.key === "Tab") {
+            done()
+            if (!settle(line, caret)) toCode(line === "closing")
+          } else if (event.key === outward) {
+            done()
+            if (settle(line, caret)) return
+            const pos = getPos()
+            if (pos === undefined) return
+            const edge = line === "opening" ? pos : pos + current.nodeSize
+            const found = Selection.findFrom(
+              editor.state.doc.resolve(edge),
+              line === "opening" ? -1 : 1,
+              true,
+            )
+            if (found) toDocument(() => found)
+            // Nothing below the block: make a line to go to.
+            else if (line === "closing") editor.chain().focus().exitCode().run()
+          }
+        })
+
+        // Leaving in any other way, such as a click elsewhere, settles it too.
+        input.addEventListener("blur", () => {
+          // Switching to another window is not leaving the field.
+          if (busy || !dom.isConnected || !document.hasFocus()) return
+          if (!settle(line, 0, false)) show(line, lines(current)[line])
+        })
+      }
 
       return {
         dom,
         contentDOM: code,
-        // The field handles its own typing and clicks.
-        stopEvent: (event) => event.target === language,
-        // What happens inside the two fence lines is this view's business.
+        // The two fields handle their own typing and clicks.
+        stopEvent: (event) => event.target === opening.input || event.target === closing.input,
+        // What happens inside the two lines is this view's business.
         // Everything else the editor must see: a browser can put typed text
         // next to the code element, and the editor has to tidy that up.
         ignoreMutation: (mutation) =>
           mutation.type !== "selection" &&
-          (opening.line.contains(mutation.target) || closing.line.contains(mutation.target)),
+          (opening.row.contains(mutation.target) || closing.row.contains(mutation.target)),
         update(updated) {
           if (updated.type !== type) return false
-          render(updated.attrs, updated.textContent)
+          current = updated
+          render()
           return true
         },
       }

@@ -17,7 +17,7 @@ Each second-level heading starts a new column. In the file it is just a line tha
 
 ### Remove a column
 
-Put the cursor at the start of a column's title and press Backspace. The title becomes normal text and the column joins the one on its left.
+A column lasts as long as its `##` does. Put the cursor into a column's title: the `##` shows in front of it. Delete it with Backspace, and the title becomes normal text and the column joins the one on its left.
 
 ### Scrolling
 
@@ -68,7 +68,7 @@ Use the toolbar, the usual shortcuts, or type markdown as you go:
 const columns = document.split("## ")
 ```
 
-Put the cursor into a heading or into the code above: its markdown shows, and the language of a code block can be changed right there.
+Put the cursor into a heading, a list item or the code above: its markdown shows, and you can edit it. One `#` more makes a heading smaller, `1.` in place of `-` numbers a list, and the word after the backticks is the code's language.
 
 ## Your own file
 

@@ -84,21 +84,6 @@ export const Column = Node.create({
     }
   },
 
-  addKeyboardShortcuts() {
-    return {
-      // Backspace at the start of a column's heading turns it into normal
-      // text. The column rule then merges it into the column on its left.
-      Backspace: ({ editor }) => {
-        const { selection } = editor.state
-        if (!selection.empty) return false
-        const { $from } = selection
-        if ($from.parentOffset !== 0 || $from.depth !== 2) return false
-        if (!isColumnHeading($from.parent) || $from.index(1) !== 0) return false
-        return editor.commands.setParagraph()
-      },
-    }
-  },
-
   addCommands() {
     return {
       addColumn:
