@@ -215,6 +215,7 @@ export default function App() {
       <LateralEditor
         key={editorKey}
         initialContent={doc.content}
+        title={doc.title}
         onChange={(content) => {
           contentRef.current = content
           saveSoon()
