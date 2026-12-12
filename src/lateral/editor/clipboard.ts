@@ -1,5 +1,5 @@
-import { Extension, type Editor } from "@tiptap/core"
-import { Fragment, Slice, type Schema } from "@tiptap/pm/model"
+import { Extension, isNodeEmpty, type Editor } from "@tiptap/core"
+import { Fragment, Slice, type Node as PMNode, type Schema } from "@tiptap/pm/model"
 import { Plugin, PluginKey, Selection } from "@tiptap/pm/state"
 import { parseMarkdownBlocks, serializeMarkdown } from "../model/markdown"
 
@@ -60,18 +60,44 @@ export function sliceOfMarkdown(text: string, schema: Schema): Slice | null {
   }
 }
 
+/**
+ * A paste that begins with a `#` heading, into a document that has neither
+ * text nor a title: the heading is the document's title, as it would be in
+ * a file that is opened. Returns the title and the rest of what was pasted,
+ * or null if this is not such a paste.
+ */
+export function titleOfPaste(
+  slice: Slice,
+  doc: PMNode,
+  title: string,
+): { title: string; rest: Slice } | null {
+  if (title.trim() !== "" || !isNodeEmpty(doc)) return null
+  const first = slice.content.firstChild
+  if (first?.type.name !== "heading" || first.attrs.level !== 1) return null
+  const found = first.textContent.trim()
+  if (!found) return null
+  const rest = slice.content.cut(first.nodeSize)
+  return { title: found, rest: rest.size ? new Slice(rest, 0, slice.openEnd) : Slice.empty }
+}
+
 export interface CopyMarkdownStorage {
   /**
    * The document's title as it is now. It is not part of the editor's text,
    * so whoever shows the title keeps this up to date.
    */
   title: string
+  /** Called when a paste brings a title along. */
+  onTitle: ((title: string) => void) | null
 }
 
-/** Tells the editor the document's title, for copying the whole document. */
-export function setCopyTitle(editor: Editor, title: string) {
+/**
+ * Tells the editor the document's title, for copying the whole document,
+ * and whom to tell when a paste brings a new one.
+ */
+export function connectTitle(editor: Editor, title: string, onTitle: (title: string) => void) {
   const storage = editor.storage as unknown as { lateralCopyMarkdown: CopyMarkdownStorage }
   storage.lateralCopyMarkdown.title = title
+  storage.lateralCopyMarkdown.onTitle = onTitle
 }
 
 /**
@@ -82,11 +108,12 @@ export const CopyMarkdown = Extension.create<Record<string, never>, CopyMarkdown
   name: "lateralCopyMarkdown",
 
   addStorage() {
-    return { title: "" }
+    return { title: "", onTitle: null }
   },
 
   addProseMirrorPlugins() {
     const title = () => this.storage.title
+    const storage = this.storage
     return [
       new Plugin({
         key: new PluginKey("lateralCopyMarkdown"),
@@ -100,6 +127,17 @@ export const CopyMarkdown = Extension.create<Record<string, never>, CopyMarkdown
               return slice.content.textBetween(0, slice.content.size, "\n\n")
             }
             return markdownOfSelection(selection, title())
+          },
+
+          // A `#` heading at the start of what is pasted into an empty
+          // document is its title. Pasting without formatting never makes
+          // a heading, so it never gets a title this way.
+          transformPasted(slice, view, plain) {
+            if (plain || !storage.onTitle) return slice
+            const found = titleOfPaste(slice, view.state.doc, storage.title)
+            if (!found) return slice
+            storage.onTitle(found.title)
+            return found.rest
           },
 
           // Called for text that comes without a formatted copy, such as
