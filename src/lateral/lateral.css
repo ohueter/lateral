@@ -5,7 +5,8 @@
  */
 
 :root {
-  --lateral-column-width: 480px;
+  /* 800px, or less when the window is narrower than that. */
+  --lateral-column-width: min(800px, calc(100vw - 2rem));
   --lateral-column-gap: 24px;
   --lateral-header-height: 3.25rem;
 
@@ -269,8 +270,48 @@ body {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
+/* ---------- Dragging a column ---------- */
+
+/* While a column is dragged, the others slide aside to show where it would
+   land. Only transforms change, so the document itself stays untouched until
+   the column is dropped. */
+.lateral-canvas.is-dragging-column .lateral-column {
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+  will-change: transform;
+}
+
+/* The dragged column's own place becomes the empty slot that moves around. */
 .lateral-column.is-being-dragged {
-  opacity: 0.4;
+  background: color-mix(in srgb, var(--lateral-accent) 7%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--lateral-accent) 55%, transparent);
+  box-shadow: none;
+}
+
+.lateral-column.is-being-dragged > * {
+  visibility: hidden;
+}
+
+/* A smaller copy of the dragged column that follows the pointer. It carries
+   the editor's classes for its text styles, so these rules need the same
+   classes to win over the editor's own layout. */
+.tiptap.ProseMirror.lateral-editor.lateral-column-ghost {
+  position: fixed;
+  display: block;
+  gap: 0;
+  padding: 0;
+  top: 0;
+  left: 0;
+  z-index: 70;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.lateral-column-ghost .lateral-column {
+  height: 100%;
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.22), 0 2px 8px rgb(0 0 0 / 0.12);
+  border-color: var(--lateral-accent);
 }
 
 .lateral-column-bar {
@@ -370,8 +411,7 @@ body {
   background: var(--tt-gray-dark-a-100);
 }
 
-.lateral-block-drop-indicator,
-.lateral-column-drop-indicator {
+.lateral-block-drop-indicator {
   position: fixed;
   z-index: 60;
   display: none;
@@ -386,10 +426,6 @@ body {
 
 .lateral-block-drop-indicator.is-visible {
   display: block;
-}
-
-.lateral-column-drop-indicator {
-  width: 4px;
 }
 
 /* ---------- Content the template has no styles for ---------- */
@@ -516,7 +552,7 @@ body {
 
 /* ---------- While a block is dragged ---------- */
 
-.lateral-drag-ghost {
+.tiptap.ProseMirror.lateral-editor.lateral-drag-ghost {
   position: fixed;
   top: 0;
   left: 0;
@@ -534,7 +570,7 @@ body {
   pointer-events: none;
 }
 
-.lateral-drag-ghost > :first-child {
+.tiptap.ProseMirror.lateral-editor.lateral-drag-ghost > :first-child {
   margin-top: 0 !important;
 }
 

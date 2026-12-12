@@ -3,6 +3,7 @@ import type { Node as PMNode } from "@tiptap/pm/model"
 import { EditorState } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
 import { parseMarkdown, serializeMarkdown } from "../model/markdown"
+import { slideSteps } from "./column-drag"
 import { dragRange, moveBlocks, moveColumn } from "./moves"
 import { normalizeColumns } from "./normalize-columns"
 import { editorSchema } from "./schema"
@@ -199,5 +200,36 @@ describe("normalizeColumns", () => {
       "##E",
       "##F",
     ])
+  })
+})
+
+describe("slideSteps", () => {
+  // The row as it looks while dragging: every column at its slot plus its slide.
+  const shown = (count: number, from: number, target: number) => {
+    const row: number[] = []
+    slideSteps(count, from, target).forEach((steps, i) => {
+      row[i + steps] = i
+    })
+    return row
+  }
+  // The row after the real move.
+  const moved = (count: number, from: number, target: number) => {
+    const row = Array.from({ length: count }, (_, i) => i)
+    const [column] = row.splice(from, 1)
+    row.splice(target > from ? target - 1 : target, 0, column)
+    return row
+  }
+
+  test("shows the row exactly as the move will leave it", () => {
+    for (let from = 1; from < 6; from++) {
+      for (let target = 1; target <= 6; target++) {
+        expect(shown(6, from, target)).toEqual(moved(6, from, target))
+      }
+    }
+  })
+
+  test("nothing slides when the column stays where it is", () => {
+    expect(slideSteps(4, 2, 2)).toEqual([0, 0, 0, 0])
+    expect(slideSteps(4, 2, 3)).toEqual([0, 0, 0, 0])
   })
 })

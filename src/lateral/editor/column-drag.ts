@@ -1,8 +1,22 @@
 import type { EditorView } from "@tiptap/pm/view"
 import { moveColumn } from "./moves"
 
+/**
+ * Dragging a column to a new place in the row (FR-16).
+ *
+ * While the drag goes on, a smaller copy of the column follows the pointer.
+ * The other columns slide aside, so there is always an empty slot that shows
+ * where the column would land. All of this is done with CSS transforms: the
+ * document only changes once, when the column is dropped. By then every
+ * column already sits where the document will put it, so nothing jumps.
+ *
+ * No drag-and-drop library is used. The ones made for sortable lists move
+ * the real elements around, and the editor owns these elements.
+ */
+
 const EDGE = 96 // px from the canvas edge where dragging starts to scroll
 const MAX_SPEED = 18 // px per frame
+const GHOST_SCALE = 0.6
 
 function scrollerOf(view: EditorView): HTMLElement {
   return (view.dom.closest(".lateral-canvas") as HTMLElement | null) ?? view.dom
@@ -14,14 +28,47 @@ function columnElements(view: EditorView): HTMLElement[] {
   )
 }
 
-function dropColumn(view: EditorView, from: number, to: number) {
-  const tr = view.state.tr
-  if (!moveColumn(tr, from, to)) return
-  view.dispatch(tr)
+/**
+ * How far each column has to slide so that the row looks as if the column
+ * `from` had already been put before the column `target`.
+ * Returns one distance per column, in steps of one column.
+ */
+export function slideSteps(count: number, from: number, target: number): number[] {
+  const steps = new Array<number>(count).fill(0)
+  if (target > from + 1) {
+    // Moving right: the columns in between close the gap on their left.
+    for (let i = from + 1; i < target; i++) steps[i] = -1
+    steps[from] = target - 1 - from
+  } else if (target < from) {
+    // Moving left: the columns in between make room on their left.
+    for (let i = target; i < from; i++) steps[i] = 1
+    steps[from] = target - from
+  }
+  return steps
+}
 
-  const newIndex = to > from ? to - 1 : to
+/** Makes a copy of a column for showing under the pointer. */
+function createGhost(column: HTMLElement): HTMLElement {
+  const rect = column.getBoundingClientRect()
+  const ghost = document.createElement("div")
+  // The editor's classes give the copy the same text styles as the original.
+  ghost.className = "lateral-column-ghost tiptap ProseMirror lateral-editor"
+  ghost.style.width = `${rect.width}px`
+  ghost.style.height = `${rect.height}px`
+
+  const copy = column.cloneNode(true) as HTMLElement
+  copy.classList.remove("is-being-dragged")
+  copy.style.transform = ""
+  ghost.append(copy)
+  document.body.append(ghost)
+  // Show the same part of a long column that was visible in the original.
+  copy.scrollTop = column.scrollTop
+  return ghost
+}
+
+function centerColumn(view: EditorView, index: number) {
   requestAnimationFrame(() => {
-    columnElements(view)[newIndex]?.scrollIntoView({
+    columnElements(view)[index]?.scrollIntoView({
       behavior: "smooth",
       inline: "center",
       block: "nearest",
@@ -43,41 +90,56 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
   const dragged = columns[from]
   if (!dragged) return
 
-  const indicator = document.createElement("div")
-  indicator.className = "lateral-column-drop-indicator"
-  document.body.append(indicator)
+  // Where the columns are before anything slides, measured in the canvas's
+  // own scrolling space so that scrolling during the drag does not matter.
+  const scrollerLeft = () => scroller.getBoundingClientRect().left - scroller.scrollLeft
+  const origin = scrollerLeft()
+  const slots = columns.map((el) => {
+    const rect = el.getBoundingClientRect()
+    return { left: rect.left - origin, width: rect.width }
+  })
+  const step = slots.length > 1 ? slots[1].left - slots[0].left : slots[0].width
 
+  const draggedRect = dragged.getBoundingClientRect()
+  // The point of the column that stays under the pointer.
+  const grab = { x: event.clientX - draggedRect.left, y: event.clientY - draggedRect.top }
+
+  const ghost = createGhost(dragged)
   scroller.classList.add("is-dragging-column")
   dragged.classList.add("is-being-dragged")
 
-  let pointerX = event.clientX
+  let pointer = { x: event.clientX, y: event.clientY }
   let target = from
   let frame = 0
 
   const update = () => {
-    // The insertion point is before the first column whose middle is right of
-    // the pointer. Index 0 is the introduction, which always stays first.
-    const rects = columnElements(view).map((el) => el.getBoundingClientRect())
-    let index = rects.findIndex((rect) => pointerX < rect.left + rect.width / 2)
-    if (index === -1) index = rects.length
-    target = Math.max(1, index)
+    ghost.style.transform =
+      `translate(${pointer.x - grab.x * GHOST_SCALE}px, ${pointer.y - grab.y * GHOST_SCALE}px) ` +
+      `scale(${GHOST_SCALE}) rotate(-1.5deg)`
 
-    const gap = rects.length > 1 ? rects[1].left - rects[0].right : 24
-    const x = target < rects.length ? rects[target].left - gap / 2 : rects[rects.length - 1].right + gap / 2
-    const bounds = scroller.getBoundingClientRect()
-    indicator.style.left = `${x - 2}px`
-    indicator.style.top = `${bounds.top + 8}px`
-    indicator.style.height = `${bounds.height - 16}px`
-    indicator.style.display = target === from || target === from + 1 ? "none" : "block"
+    // The column takes the place whose middle is closest to the pointer, so
+    // moving half a column's width is enough to swap with a neighbour.
+    // Place 0 belongs to the introduction, which always stays first.
+    const x = pointer.x - scrollerLeft()
+    const firstMiddle = slots[0].left + slots[0].width / 2
+    const place = Math.min(slots.length - 1, Math.max(1, Math.round((x - firstMiddle) / step)))
+    // `target` is the column it is put in front of, counted before the move.
+    const index = place > from ? place + 1 : place
+    if (index === target && frame !== 0) return
+    target = index
+
+    slideSteps(columns.length, from, target).forEach((steps, i) => {
+      columns[i].style.transform = steps ? `translateX(${steps * step}px)` : ""
+    })
   }
 
   const tick = () => {
     const bounds = scroller.getBoundingClientRect()
     let speed = 0
-    if (pointerX < bounds.left + EDGE) {
-      speed = -MAX_SPEED * Math.min(1, (bounds.left + EDGE - pointerX) / EDGE)
-    } else if (pointerX > bounds.right - EDGE) {
-      speed = MAX_SPEED * Math.min(1, (pointerX - (bounds.right - EDGE)) / EDGE)
+    if (pointer.x < bounds.left + EDGE) {
+      speed = -MAX_SPEED * Math.min(1, (bounds.left + EDGE - pointer.x) / EDGE)
+    } else if (pointer.x > bounds.right - EDGE) {
+      speed = MAX_SPEED * Math.min(1, (pointer.x - (bounds.right - EDGE)) / EDGE)
     }
     if (speed !== 0) scroller.scrollLeft += speed
     update()
@@ -90,14 +152,40 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
     window.removeEventListener("pointerup", onUp)
     window.removeEventListener("pointercancel", onCancel)
     window.removeEventListener("keydown", onKey, true)
-    indicator.remove()
-    dragged.classList.remove("is-being-dragged")
-    scroller.classList.remove("is-dragging-column")
-    if (commit) dropColumn(view, from, target)
+
+    const tr = view.state.tr
+    const moved = commit && !view.isDestroyed && moveColumn(tr, from, target)
+    // Where the ghost flies to: the empty slot, or back home.
+    const landing = dragged.getBoundingClientRect()
+
+    if (moved) {
+      // Take the transforms away and change the document in the same frame.
+      // The columns then stand exactly where they were shown a moment ago.
+      scroller.classList.remove("is-dragging-column")
+      for (const el of columns) el.style.transform = ""
+      dragged.classList.remove("is-being-dragged")
+      view.dispatch(tr)
+      view.focus()
+      centerColumn(view, target > from ? target - 1 : target)
+    } else {
+      // Nothing changes: let the columns slide back first.
+      for (const el of columns) el.style.transform = ""
+      dragged.classList.remove("is-being-dragged")
+      window.setTimeout(() => scroller.classList.remove("is-dragging-column"), 200)
+    }
+
+    const fly = ghost.animate(
+      [
+        { transform: ghost.style.transform, opacity: 1 },
+        { transform: `translate(${landing.left}px, ${landing.top}px) scale(1)`, opacity: 0 },
+      ],
+      { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+    )
+    fly.onfinish = fly.oncancel = () => ghost.remove()
   }
 
   const onMove = (e: PointerEvent) => {
-    pointerX = e.clientX
+    pointer = { x: e.clientX, y: e.clientY }
   }
   const onUp = () => finish(true)
   const onCancel = () => finish(false)
@@ -112,5 +200,6 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
   window.addEventListener("pointerup", onUp)
   window.addEventListener("pointercancel", onCancel)
   window.addEventListener("keydown", onKey, true)
+  update()
   frame = requestAnimationFrame(tick)
 }
