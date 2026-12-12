@@ -2,7 +2,7 @@
 import { AllSelection, NodeSelection, TextSelection } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
 import { parseMarkdown, serializeMarkdown } from "../model/markdown"
-import { markdownOfSelection, sliceOfMarkdown } from "./clipboard"
+import { markdownOfSelection, sliceOfMarkdown, titleOfPaste } from "./clipboard"
 import { editorSchema } from "./schema"
 
 const md = [
@@ -154,5 +154,39 @@ describe("pasting reads markdown", () => {
       "paragraph:first line\nsecond line",
       "paragraph:new paragraph",
     ])
+  })
+})
+
+describe("a title in what is pasted", () => {
+  const schema = editorSchema()
+  const empty = schema.nodeFromJSON(parseMarkdown("").content)
+  const pasted = (text: string) => sliceOfMarkdown(text, schema) as NonNullable<ReturnType<typeof sliceOfMarkdown>>
+  const kinds = (slice: { content: { forEach: (f: (node: { type: { name: string }; textContent: string }) => void) => void } }) => {
+    const found: string[] = []
+    slice.content.forEach((node) => found.push(`${node.type.name}:${node.textContent}`))
+    return found
+  }
+
+  test("becomes the document's title when the document is empty", () => {
+    const found = titleOfPaste(pasted("# The *new* title\n\ntext\n\n## Column"), empty, "")
+    expect(found?.title).toBe("The new title")
+    expect(kinds(found?.rest as never)).toEqual(["paragraph:text", "heading:Column"])
+  })
+
+  test("a title alone leaves nothing to paste", () => {
+    const found = titleOfPaste(pasted("# Only a title"), empty, " ")
+    expect(found?.title).toBe("Only a title")
+    expect(found?.rest.size).toBe(0)
+  })
+
+  test("stays a heading when the document has text or a title already", () => {
+    const slice = pasted("# Heading\n\ntext")
+    expect(titleOfPaste(slice, empty, "My title")).toBeNull()
+    expect(titleOfPaste(slice, doc, "")).toBeNull()
+  })
+
+  test("only a first-level heading at the very start counts", () => {
+    expect(titleOfPaste(pasted("text\n\n# Heading"), empty, "")).toBeNull()
+    expect(titleOfPaste(pasted("## Column\n\ntext"), empty, "")).toBeNull()
   })
 })

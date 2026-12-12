@@ -62,6 +62,18 @@ export default function App() {
     saveTimer.current = window.setTimeout(saveNow, SAVE_DELAY)
   }, [saveNow])
 
+  // The title field changes the title, and so does a paste that brings one.
+  const changeTitle = useCallback(
+    (title: string) => {
+      if (!docRef.current) return
+      const next = { ...docRef.current, title }
+      docRef.current = next
+      setDoc(next)
+      saveSoon()
+    },
+    [saveSoon],
+  )
+
   // Do not lose the last few keystrokes when the tab is closed or hidden.
   useEffect(() => {
     const onHide = () => {
@@ -154,12 +166,7 @@ export default function App() {
           placeholder="Untitled"
           aria-label="Document title"
           spellCheck={false}
-          onChange={(event) => {
-            const next = { ...doc, title: event.target.value }
-            docRef.current = next
-            setDoc(next)
-            saveSoon()
-          }}
+          onChange={(event) => changeTitle(event.target.value)}
         />
         <div className="flex flex-none items-center gap-2">
           <button type="button" className="lateral-button" onClick={startNew}>
@@ -216,6 +223,7 @@ export default function App() {
         key={editorKey}
         initialContent={doc.content}
         title={doc.title}
+        onTitleChange={changeTitle}
         onChange={(content) => {
           contentRef.current = content
           saveSoon()

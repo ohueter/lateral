@@ -15,7 +15,7 @@ import "@/components/tiptap-node/paragraph-node/paragraph-node.css"
 import { BlockDrag } from "../editor/block-drag"
 import { Column, ColumnsDocument, isColumnHeading } from "../editor/column"
 import { contentExtensions } from "../editor/content-extensions"
-import { CopyMarkdown, setCopyTitle } from "../editor/clipboard"
+import { CopyMarkdown, connectTitle } from "../editor/clipboard"
 import { FollowCursor } from "../editor/follow-cursor"
 import { InlineMarkdown } from "../editor/inline-markdown"
 import { MarkdownMarks } from "../editor/markdown-marks"
@@ -30,6 +30,8 @@ interface LateralEditorProps {
   onChange: (content: JSONContent) => void
   /** The document's title. Copying the whole document includes it. */
   title: string
+  /** Called when a paste into the empty document brings a title along. */
+  onTitleChange: (title: string) => void
 }
 
 /**
@@ -38,7 +40,12 @@ interface LateralEditorProps {
  * It knows nothing about files or storage. It gets content, reports changes,
  * and leaves the rest to whoever uses it.
  */
-export function LateralEditor({ initialContent, onChange, title }: LateralEditorProps) {
+export function LateralEditor({
+  initialContent,
+  onChange,
+  title,
+  onTitleChange,
+}: LateralEditorProps) {
   const editor = useEditor({
     extensions: [
       ColumnsDocument,
@@ -77,10 +84,11 @@ export function LateralEditor({ initialContent, onChange, title }: LateralEditor
     onUpdate: ({ editor }) => onChange(editor.getJSON()),
   })
 
-  // The title is not part of the editor's text. Copying needs it.
+  // The title is not part of the editor's text. Copying needs it, and
+  // pasting can set it.
   useEffect(() => {
-    if (editor) setCopyTitle(editor, title)
-  }, [editor, title])
+    if (editor) connectTitle(editor, title, onTitleChange)
+  }, [editor, title, onTitleChange])
 
   const context = useMemo(() => ({ editor }), [editor])
   // The canvas element, once it exists. The minimap watches and scrolls it.
