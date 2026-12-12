@@ -2,7 +2,7 @@ import type { JSONContent } from "@tiptap/core"
 import { FindAndReplace } from "@tiptap/extension-find-and-replace"
 import { Placeholder, Selection } from "@tiptap/extensions"
 import { EditorContent, EditorContext, useEditor } from "@tiptap/react"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 import "@/components/tiptap-node/blockquote-node/blockquote-node.css"
 import "@/components/tiptap-node/code-block-node/code-block-node.css"
@@ -15,6 +15,7 @@ import "@/components/tiptap-node/paragraph-node/paragraph-node.css"
 import { BlockDrag } from "../editor/block-drag"
 import { Column, ColumnsDocument, isColumnHeading } from "../editor/column"
 import { contentExtensions } from "../editor/content-extensions"
+import { CopyMarkdown, setCopyTitle } from "../editor/copy-markdown"
 import { FollowCursor } from "../editor/follow-cursor"
 import { InlineMarkdown } from "../editor/inline-markdown"
 import { MarkdownMarks } from "../editor/markdown-marks"
@@ -27,6 +28,8 @@ interface LateralEditorProps {
   initialContent: JSONContent
   /** Called with the new content after every change. */
   onChange: (content: JSONContent) => void
+  /** The document's title. Copying the whole document includes it. */
+  title: string
 }
 
 /**
@@ -35,7 +38,7 @@ interface LateralEditorProps {
  * It knows nothing about files or storage. It gets content, reports changes,
  * and leaves the rest to whoever uses it.
  */
-export function LateralEditor({ initialContent, onChange }: LateralEditorProps) {
+export function LateralEditor({ initialContent, onChange, title }: LateralEditorProps) {
   const editor = useEditor({
     extensions: [
       ColumnsDocument,
@@ -45,6 +48,7 @@ export function LateralEditor({ initialContent, onChange }: LateralEditorProps) 
       FollowCursor,
       MarkdownMarks,
       InlineMarkdown,
+      CopyMarkdown,
       ...contentExtensions(),
       Selection,
       FindAndReplace.configure({ searchDebounceMs: 500, injectCSS: false }),
@@ -72,6 +76,11 @@ export function LateralEditor({ initialContent, onChange }: LateralEditorProps) 
     },
     onUpdate: ({ editor }) => onChange(editor.getJSON()),
   })
+
+  // The title is not part of the editor's text. Copying needs it.
+  useEffect(() => {
+    if (editor) setCopyTitle(editor, title)
+  }, [editor, title])
 
   const context = useMemo(() => ({ editor }), [editor])
   // The canvas element, once it exists. The minimap watches and scrolls it.
