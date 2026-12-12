@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { AllSelection, NodeSelection, TextSelection } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
-import { parseMarkdown } from "../model/markdown"
-import { markdownOfSelection } from "./copy-markdown"
+import { parseMarkdown, serializeMarkdown } from "../model/markdown"
+import { markdownOfSelection, sliceOfMarkdown } from "./clipboard"
 import { editorSchema } from "./schema"
 
 const md = [
@@ -92,5 +92,67 @@ describe("copying puts markdown on the clipboard", () => {
 
   test("nothing selected is nothing", () => {
     expect(markdownOfSelection(TextSelection.create(doc, pos("Intro")), "T")).toBe("")
+  })
+})
+
+describe("pasting reads markdown", () => {
+  const schema = editorSchema()
+
+  /** The blocks a pasted text becomes. */
+  const pasted = (text: string) => {
+    const blocks: string[] = []
+    sliceOfMarkdown(text, schema)?.content.forEach((node) => {
+      blocks.push(`${node.type.name}:${node.textContent}`)
+    })
+    return blocks
+  }
+
+  test("headings, lists, quotes and code arrive as such", () => {
+    expect(pasted("### Section\n\n- one\n- two\n\n> quote\n\n```js\nlet a\n```\n\n1. first")).toEqual([
+      "heading:Section",
+      "bulletList:onetwo",
+      "blockquote:quote",
+      "codeBlock:let a",
+      "orderedList:first",
+    ])
+  })
+
+  test("a first-level heading stays a heading, and ## stays one too", () => {
+    const slice = sliceOfMarkdown("# Title\n\ntext\n\n## Column", schema)
+    expect(slice?.content.child(0).attrs.level).toBe(1)
+    expect(slice?.content.child(2).attrs.level).toBe(2)
+    expect(slice?.content.childCount).toBe(3)
+  })
+
+  test("formatting inside a line arrives too", () => {
+    const slice = sliceOfMarkdown("a **bold** [link](https://example.org)", schema)
+    const marks: string[] = []
+    slice?.content.firstChild?.forEach((node) => marks.push(node.marks.map((m) => m.type.name).join()))
+    expect(marks).toEqual(["", "bold", "", "link"])
+  })
+
+  test("what was copied comes back the same", () => {
+    const copied = markdownOfSelection(new AllSelection(doc), "")
+    const slice = sliceOfMarkdown(copied, schema)
+    const column = schema.nodes.column.create(null, slice?.content)
+    const back = serializeMarkdown({
+      title: "",
+      frontMatter: "",
+      content: schema.topNodeType.create(null, column).toJSON(),
+    })
+    expect(back.trim()).toBe(md)
+  })
+
+  test("plain words are one paragraph, and nothing is nothing", () => {
+    expect(pasted("just some words")).toEqual(["paragraph:just some words"])
+    expect(sliceOfMarkdown("", schema)).toBeNull()
+    expect(sliceOfMarkdown("  \n\n", schema)).toBeNull()
+  })
+
+  test("lines stay lines of one paragraph, as in a file that is opened", () => {
+    expect(pasted("first line\r\nsecond line\n\nnew paragraph")).toEqual([
+      "paragraph:first line\nsecond line",
+      "paragraph:new paragraph",
+    ])
   })
 })

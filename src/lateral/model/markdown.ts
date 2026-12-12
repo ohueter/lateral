@@ -146,6 +146,15 @@ export function parseMarkdown(text: string, fileName: string | null = null): Lat
 }
 
 /**
+ * Reads markdown text into a list of blocks, as for pasting. Nothing is set
+ * aside as title or front matter, and the blocks are not put into columns.
+ */
+export function parseMarkdownBlocks(text: string): JSONContent[] {
+  const body = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n")
+  return repaired(wrapStrayInlineContent(markdownManager().parse(body))).content ?? []
+}
+
+/**
  * Stands in for a space at the edge of inline code while the text is written.
  * A private-use character: it means nothing and is not trimmed as a space.
  */
