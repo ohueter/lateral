@@ -1,6 +1,6 @@
 import type { EditorView } from "@tiptap/pm/view"
 import { moveColumn } from "./moves"
-import { centerColumn, edgePull, scrollerOf, steadyScroll } from "./scroll"
+import { centerColumn, edgePull, scrollerOf, speedUp, steadyScroll } from "./scroll"
 
 /**
  * Dragging a column to a new place in the row (FR-16).
@@ -16,7 +16,9 @@ import { centerColumn, edgePull, scrollerOf, steadyScroll } from "./scroll"
  */
 
 const EDGE = 96 // px from the canvas edge where dragging starts to scroll
-const MAX_SPEED = 1080 // px per second, with the pointer at the edge
+// How fast the scrolling picks up where that zone begins, in px per second
+// for a full zone's width. At the edge itself it is twice this.
+const SPEED = 1080
 const GHOST_SCALE = 0.6
 
 function columnElements(view: EditorView): HTMLElement[] {
@@ -100,6 +102,8 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
 
   const ghost = createGhost(dragged, scroller.clientHeight)
   scroller.classList.add("is-dragging-column")
+  // The stylesheet tints the two zones that scroll. It gets their width here.
+  scroller.parentElement?.style.setProperty("--lateral-scroll-zone", `${EDGE}px`)
   dragged.classList.add("is-being-dragged")
 
   let pointer = { x: event.clientX, y: event.clientY }
@@ -132,13 +136,21 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
   const scroll = steadyScroll(scroller)
   const tick = () => {
     const bounds = scroller.getBoundingClientRect()
-    scroll(MAX_SPEED * edgePull(pointer.x, bounds.left, bounds.right, EDGE), 0)
+    const pull = edgePull(pointer.x, bounds.left, bounds.right, EDGE)
+    scroll(SPEED * speedUp(pull), 0)
+    // Lets the stylesheet show which zone is at work.
+    const side = pull < 0 ? "left" : pull > 0 ? "right" : ""
+    if (side !== (scroller.dataset.pull ?? "")) {
+      if (side) scroller.dataset.pull = side
+      else delete scroller.dataset.pull
+    }
     update()
     frame = requestAnimationFrame(tick)
   }
 
   const finish = (commit: boolean) => {
     cancelAnimationFrame(frame)
+    delete scroller.dataset.pull
     window.removeEventListener("pointermove", onMove)
     window.removeEventListener("pointerup", onUp)
     window.removeEventListener("pointercancel", onCancel)

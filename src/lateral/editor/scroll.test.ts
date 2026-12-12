@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { edgePull, steadyScroll } from "./scroll"
+import { edgePull, speedUp, steadyScroll } from "./scroll"
 
 describe("edgePull", () => {
   // A canvas from 100 to 1100, pulling within 100px of an edge.
@@ -20,6 +20,25 @@ describe("edgePull", () => {
     expect(pull(100)).toBe(-1)
     expect(pull(20)).toBe(-1)
     expect(pull(1300)).toBe(1)
+  })
+})
+
+describe("speedUp", () => {
+  test("starts like a straight line", () => {
+    expect(speedUp(0)).toBe(0)
+    expect(speedUp(0.05)).toBeCloseTo(0.05, 1)
+    expect(speedUp(-0.05)).toBeCloseTo(-0.05, 1)
+  })
+
+  test("is twice as fast at the edge", () => {
+    expect(speedUp(1)).toBe(2)
+    expect(speedUp(-1)).toBe(-2)
+  })
+
+  test("never slows down on the way to the edge", () => {
+    for (let pull = 0; pull < 1; pull += 0.1) {
+      expect(speedUp(pull + 0.1)).toBeGreaterThan(speedUp(pull))
+    }
   })
 })
 
