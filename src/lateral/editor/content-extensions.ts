@@ -1,6 +1,5 @@
 import type { Extensions } from "@tiptap/core"
 import { Code } from "@tiptap/extension-code"
-import { CodeBlock } from "@tiptap/extension-code-block"
 import { Heading } from "@tiptap/extension-heading"
 import { Highlight } from "@tiptap/extension-highlight"
 import { Link } from "@tiptap/extension-link"
@@ -11,6 +10,7 @@ import { Superscript } from "@tiptap/extension-superscript"
 import { renderTableToMarkdown, Table, TableKit } from "@tiptap/extension-table"
 import { StarterKit } from "@tiptap/starter-kit"
 import { HorizontalRule } from "@/components/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension"
+import { CodeBlock } from "./code-block"
 import { HtmlBlock } from "./html-block"
 import { MarkdownImage } from "./image"
 import { CharacterNames, RawInline } from "./raw-inline"
@@ -63,16 +63,7 @@ export function contentExtensions(): Extensions {
     // impossible to load. The low priority makes inline code the innermost
     // formatting when the file is written: ==`code`==, not `==code==`.
     Code.extend({ excludes: "code", priority: 50 }),
-    CodeBlock.extend({
-      // The fence must be longer than any run of backticks inside the block.
-      renderMarkdown(node, helpers) {
-        const language = node.attrs?.language || ""
-        const body = node.content ? helpers.renderChildren(node.content) : ""
-        const longest = Math.max(0, ...(body.match(/`+/g) ?? []).map((run) => run.length))
-        const fence = "`".repeat(Math.max(3, longest + 1))
-        return `${fence}${language}\n${body}\n${fence}`
-      },
-    }),
+    CodeBlock,
     Heading.extend({
       // `## Title #` would lose its last character: markdown reads a `#` at
       // the end of a heading as decoration.

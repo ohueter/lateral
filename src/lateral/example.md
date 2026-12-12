@@ -68,6 +68,8 @@ Use the toolbar, the usual shortcuts, or type markdown as you go:
 const columns = document.split("## ")
 ```
 
+Put the cursor into a heading or into the code above: its markdown shows, and the language of a code block can be changed right there.
+
 ## Your own file
 
 Ready to try it with a real document?
