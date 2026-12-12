@@ -12,9 +12,15 @@ export function centerColumn(
   behavior: ScrollBehavior = "smooth",
 ) {
   const rect = column.getBoundingClientRect()
-  const bounds = scroller.getBoundingClientRect()
-  const distance = rect.left + rect.width / 2 - (bounds.left + bounds.width / 2)
-  if (Math.abs(distance) >= 1) scroller.scrollBy({ left: distance, behavior })
+  // The middle of what the canvas shows. A scrollbar at its side is not part
+  // of that, and counting it would put the column half a scrollbar off.
+  const middle =
+    scroller.getBoundingClientRect().left + scroller.clientLeft + scroller.clientWidth / 2
+  const distance = rect.left + rect.width / 2 - middle
+  if (Math.abs(distance) < 2) return
+  // Name the place to go to, not the distance: asked to scroll "a little to
+  // the left", a browser that snaps to columns goes a whole column left.
+  scroller.scrollTo({ left: scroller.scrollLeft + distance, behavior })
 }
 
 /**
