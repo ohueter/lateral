@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { describe, expect, test } from "vitest"
+import { editorSchema, isValidContent } from "../editor/schema"
+import { parseMarkdown, serializeMarkdown } from "./markdown"
+import sample from "./sample.test.md?raw"
+
+function columnHeadings(md: string) {
+  return (parseMarkdown(md).content.content ?? []).map((col) => {
+    const first = col.content?.[0]
+    return first?.type === "heading" && first.attrs?.level === 2
+      ? (first.content?.[0]?.text ?? "")
+      : null
+  })
+}
+
+describe("parseMarkdown", () => {
+  test("takes the first-level heading at the start as the title", () => {
+    expect(parseMarkdown("# Hello *there*\n\ntext").title).toBe("Hello there")
+    expect(parseMarkdown("text\n\n# Later").title).toBe("")
+  })
+
+  test("splits at second-level headings, with the introduction first", () => {
+    expect(columnHeadings("# T\n\nintro\n\n## A\n\na\n\n### a1\n\n## B\n\nb")).toEqual([
+      null,
+      "A",
+      "B",
+    ])
+  })
+
+  test("always has an introduction column, even when it is empty", () => {
+    expect(columnHeadings("## A\n\na")).toEqual([null, "A"])
+    expect(columnHeadings("")).toEqual([null])
+  })
+
+  test("keeps further first-level headings inside their column", () => {
+    const doc = parseMarkdown("# T\n\n## A\n\n# Other\n\ntext")
+    expect(doc.title).toBe("T")
+    expect(doc.content.content?.[1].content?.map((n) => n.type)).toEqual([
+      "heading",
+      "heading",
+      "paragraph",
+    ])
+  })
+
+  test("keeps front matter out of the content", () => {
+    const doc = parseMarkdown("---\ntitle: x\n---\n\n# T\n")
+    expect(doc.frontMatter).toBe("---\ntitle: x\n---\n")
+    expect(doc.title).toBe("T")
+  })
+})
+
+describe("the parsed document", () => {
+  const check = (md: string) => editorSchema().nodeFromJSON(parseMarkdown(md).content).check()
+
+  test("is valid for the editor", () => {
+    expect(() => check(sample)).not.toThrow()
+  })
+
+  test("is valid when a picture stands alone", () => {
+    expect(() => check("![a](./a.png)\n\n- ![b](https://example.com/b.png)\n\n> ![c](c.png)")).not.toThrow()
+    expect(serializeMarkdown(parseMarkdown("![a](./a.png)\n"))).toBe("![a](./a.png)\n")
+  })
+
+  test("is checked before it reaches the editor", () => {
+    expect(isValidContent(parseMarkdown(sample).content)).toBe(true)
+    expect(isValidContent({ type: "doc", content: [{ type: "paragraph" }] })).toBe(false)
+  })
+})
+
+describe("serializeMarkdown", () => {
+  test("writes front matter unchanged and the title first", () => {
+    const md = "---\ntags: [a, b]\n---\n\n# T\n\nintro\n\n## A\n\ntext\n"
+    expect(serializeMarkdown(parseMarkdown(md))).toBe(md)
+  })
+
+  test("writes no title when there is none", () => {
+    expect(serializeMarkdown(parseMarkdown("## A\n\ntext\n"))).toBe("## A\n\ntext\n")
+  })
+
+  test("writes an empty document as an empty file", () => {
+    expect(serializeMarkdown(parseMarkdown(""))).toBe("")
+  })
+
+  test("keeps HTML blocks and comments as they were", () => {
+    const md = "<!-- note -->\n\n<details><summary>More</summary>\n\nHidden\n\n</details>\n"
+    expect(serializeMarkdown(parseMarkdown(md))).toBe(md)
+  })
+
+  test("keeps subscript and superscript", () => {
+    const md = "H<sub>2</sub>O and x<sup>2</sup>\n"
+    expect(serializeMarkdown(parseMarkdown(md))).toBe(md)
+  })
+})
+
+describe("round trip of a mixed document", () => {
+  const once = serializeMarkdown(parseMarkdown(sample))
+
+  test("is stable after the first export", () => {
+    expect(serializeMarkdown(parseMarkdown(once))).toBe(once)
+  })
+
+  test("loses no text", () => {
+    const words = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").sort()
+    expect(words(once)).toEqual(words(sample))
+  })
+
+  test("matches the expected output", () => {
+    expect(once).toMatchSnapshot()
+  })
+})
+
+describe("inline code", () => {
+  const roundTrip = (markdown: string) => serializeMarkdown(parseMarkdown(markdown))
+
+  test.each([
+    ["a space at the end", "Type `## ` to start.\n"],
+    ["a space at the start", "Ends with ` --flag` here.\n"],
+    ["spaces on both sides", "Keep `  padded  ` as it is.\n"],
+    ["only a space", "A lone ` ` in code.\n"],
+    ["no spaces", "Plain `code` here.\n"],
+    ["backticks inside", "Write `` `code` `` like this.\n"],
+  ])("keeps %s", (_name, markdown) => {
+    const once = roundTrip(markdown)
+    expect(once).toBe(markdown)
+    expect(roundTrip(once)).toBe(once)
+  })
+})

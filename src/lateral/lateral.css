@@ -1,0 +1,617 @@
+/*
+ * Lateral's own styles: page, canvas, columns and handles.
+ * Colours come from the Simple Editor's variables (--tt-*), so light and
+ * dark theme follow the template.
+ */
+
+:root {
+  --lateral-column-width: 480px;
+  --lateral-column-gap: 24px;
+  --lateral-header-height: 3.25rem;
+
+  --lateral-canvas-bg: var(--tt-gray-light-100);
+  --lateral-muted: var(--tt-gray-light-500);
+  --lateral-accent: var(--tt-brand-color-500);
+}
+
+.dark {
+  --lateral-canvas-bg: var(--tt-gray-dark-50);
+  --lateral-muted: var(--tt-gray-dark-500);
+  --lateral-accent: var(--tt-brand-color-400);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--tt-gray-light-900);
+  background-color: var(--tt-bg-color);
+  overscroll-behavior: none;
+}
+
+.dark body {
+  color: var(--tt-gray-dark-900);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--tt-scrollbar-color) transparent;
+}
+
+/* ---------- Header ---------- */
+
+.lateral-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+  height: var(--lateral-header-height);
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--tt-border-color-tint);
+}
+
+.lateral-logo {
+  flex: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lateral-muted);
+}
+
+.lateral-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  background: transparent;
+  border: 0;
+  outline: none;
+  border-radius: var(--tt-radius-sm);
+  padding: 0.25rem 0.5rem;
+  text-overflow: ellipsis;
+}
+
+.lateral-title::placeholder {
+  color: var(--lateral-muted);
+  opacity: 0.7;
+}
+
+.lateral-title:hover,
+.lateral-title:focus {
+  background: var(--tt-gray-light-a-50);
+}
+
+.dark .lateral-title:hover,
+.dark .lateral-title:focus {
+  background: var(--tt-gray-dark-a-50);
+}
+
+.lateral-button {
+  flex: none;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border-color);
+  background: var(--tt-bg-color);
+  cursor: pointer;
+  transition: background-color var(--tt-transition-duration-short);
+}
+
+.lateral-button:hover {
+  background: var(--tt-gray-light-a-50);
+}
+
+.dark .lateral-button:hover {
+  background: var(--tt-gray-dark-a-100);
+}
+
+.lateral-button.is-primary {
+  color: white;
+  background: var(--tt-brand-color-500);
+  border-color: transparent;
+}
+
+.lateral-button.is-primary:hover {
+  background: var(--tt-brand-color-600);
+}
+
+.lateral-button:focus-visible,
+.lateral-add-column:focus-visible,
+.lateral-dropzone:focus-visible {
+  outline: 2px solid var(--lateral-accent);
+  outline-offset: 2px;
+}
+
+.lateral-error {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.375rem 1rem;
+  font-size: 0.875rem;
+  color: #b42318;
+  background: #fef3f2;
+}
+
+.lateral-error button {
+  cursor: pointer;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.lateral-file-overlay {
+  position: fixed;
+  inset: 0.75rem;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--lateral-accent);
+  background: color-mix(in srgb, var(--tt-bg-color) 85%, transparent);
+  border: 2px dashed var(--lateral-accent);
+  border-radius: var(--tt-radius-xl);
+  pointer-events: none;
+}
+
+/* ---------- Start page ---------- */
+
+.lateral-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: min(32rem, 100%);
+  height: 14rem;
+  border: 2px dashed var(--tt-border-color);
+  border-radius: var(--tt-radius-xl);
+  cursor: pointer;
+  transition:
+    border-color var(--tt-transition-duration-short),
+    background-color var(--tt-transition-duration-short);
+}
+
+.lateral-dropzone:hover,
+.lateral-dropzone.is-over {
+  border-color: var(--lateral-accent);
+  background: color-mix(in srgb, var(--lateral-accent) 6%, transparent);
+}
+
+/* ---------- Canvas ---------- */
+
+/* The space left and right of a centred column. It is also the padding that
+   lets the first and the last column reach the centre of the window. */
+.lateral-canvas {
+  --lateral-side: max(1rem, calc(50vw - var(--lateral-column-width) / 2));
+
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-left: var(--lateral-side);
+  background: var(--lateral-canvas-bg);
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+
+/* Snapping would fight the scrolling that happens while something is dragged. */
+.lateral-canvas.is-dragging-column,
+.lateral-canvas.is-dragging-block {
+  scroll-snap-type: none;
+}
+
+.lateral-editor-content {
+  display: flex;
+  flex: none;
+  height: 100%;
+}
+
+.tiptap.ProseMirror.lateral-editor {
+  display: flex;
+  flex: none;
+  gap: var(--lateral-column-gap);
+  height: 100%;
+  padding: 1rem 0;
+  outline: none;
+}
+
+.lateral-canvas-end {
+  flex: none;
+  width: var(--lateral-side);
+  min-width: 10rem;
+  padding: 1rem var(--lateral-column-gap);
+}
+
+.lateral-add-column {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--lateral-muted);
+  white-space: nowrap;
+  border: 1px dashed var(--tt-border-color);
+  border-radius: var(--tt-radius-lg);
+  cursor: pointer;
+}
+
+.lateral-add-column:hover {
+  color: var(--lateral-accent);
+  border-color: var(--lateral-accent);
+}
+
+/* ---------- Columns ---------- */
+
+.lateral-column {
+  position: relative;
+  flex: none;
+  width: var(--lateral-column-width);
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-align: center;
+  background: var(--tt-bg-color);
+  border: 1px solid var(--tt-border-color-tint);
+  border-radius: var(--tt-radius-lg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+.lateral-column.is-being-dragged {
+  opacity: 0.4;
+}
+
+.lateral-column-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
+  background: linear-gradient(var(--tt-bg-color) 60%, transparent);
+  user-select: none;
+}
+
+.lateral-column-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 1.25rem;
+  color: var(--lateral-muted);
+  border-radius: var(--tt-radius-sm);
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity var(--tt-transition-duration-short);
+}
+
+.lateral-column:hover .lateral-column-handle,
+.lateral-column-handle:focus-visible {
+  opacity: 0.6;
+}
+
+.lateral-column-handle:hover {
+  opacity: 1;
+  background: var(--tt-gray-light-a-100);
+}
+
+.dark .lateral-column-handle:hover {
+  background: var(--tt-gray-dark-a-100);
+}
+
+.lateral-canvas.is-dragging-column,
+.lateral-canvas.is-dragging-column * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* The introduction always stays first, so it has no handle. */
+.lateral-column[data-kind="intro"] .lateral-column-handle {
+  visibility: hidden;
+}
+
+.lateral-column-body {
+  /* Room at the bottom so the last lines can be scrolled up into view. */
+  padding: 0.25rem 1.75rem 40vh 2rem;
+  min-height: calc(100% - 1.75rem);
+}
+
+.tiptap.ProseMirror.lateral-editor .lateral-column-body > :first-child {
+  margin-top: 0;
+}
+
+/* The heading that names a column. */
+.tiptap.ProseMirror.lateral-editor .lateral-column[data-kind="section"] > .lateral-column-body > h2:first-child {
+  font-size: 1.5em;
+  line-height: 1.25;
+  margin-bottom: 0.25em;
+}
+
+/* ---------- Drag handles and drop markers ---------- */
+
+.lateral-block-handle {
+  position: fixed;
+  z-index: 40;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.5rem;
+  color: var(--lateral-muted);
+  border-radius: var(--tt-radius-xs);
+  cursor: grab;
+  opacity: 0.6;
+}
+
+.lateral-block-handle.is-visible {
+  display: flex;
+}
+
+.lateral-block-handle:hover {
+  opacity: 1;
+  background: var(--tt-gray-light-a-100);
+}
+
+.dark .lateral-block-handle:hover {
+  background: var(--tt-gray-dark-a-100);
+}
+
+.lateral-block-drop-indicator,
+.lateral-column-drop-indicator {
+  position: fixed;
+  z-index: 60;
+  display: none;
+  background: var(--lateral-accent);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.lateral-block-drop-indicator {
+  height: 3px;
+}
+
+.lateral-block-drop-indicator.is-visible {
+  display: block;
+}
+
+.lateral-column-drop-indicator {
+  width: 4px;
+}
+
+/* ---------- Content the template has no styles for ---------- */
+
+.tiptap.ProseMirror.lateral-editor .lateral-image img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--tt-radius-sm);
+}
+
+.tiptap.ProseMirror.lateral-editor .lateral-image.is-missing {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--lateral-muted);
+  overflow-wrap: anywhere;
+  border: 1px dashed var(--tt-border-color);
+  border-radius: var(--tt-radius-sm);
+}
+
+.tiptap.ProseMirror.lateral-editor .lateral-image.is-missing::before {
+  content: "Image: ";
+  font-weight: 600;
+}
+
+.tiptap.ProseMirror.lateral-editor .lateral-image.ProseMirror-selectednode {
+  outline: 2px solid var(--lateral-accent);
+  border-radius: var(--tt-radius-sm);
+}
+
+.tiptap.ProseMirror.lateral-editor pre[data-type="html-block"] {
+  position: relative;
+  margin: 1.25rem 0;
+  padding: 1.5rem 0.75rem 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  color: var(--lateral-muted);
+  border: 1px dashed var(--tt-border-color);
+  border-radius: var(--tt-radius-md);
+}
+
+.tiptap.ProseMirror.lateral-editor pre[data-type="html-block"]::before {
+  content: "HTML";
+  position: absolute;
+  top: 0.25rem;
+  left: 0.75rem;
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.tiptap.ProseMirror.lateral-editor .tableWrapper {
+  margin: 1.25rem 0;
+  overflow-x: auto;
+}
+
+.tiptap.ProseMirror.lateral-editor table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.9375rem;
+}
+
+.tiptap.ProseMirror.lateral-editor th,
+.tiptap.ProseMirror.lateral-editor td {
+  position: relative;
+  padding: 0.375rem 0.625rem;
+  vertical-align: top;
+  border: 1px solid var(--tt-border-color);
+}
+
+.tiptap.ProseMirror.lateral-editor th {
+  font-weight: 600;
+  text-align: left;
+  background: var(--tt-gray-light-a-50);
+}
+
+.dark .tiptap.ProseMirror.lateral-editor th {
+  background: var(--tt-gray-dark-a-50);
+}
+
+.tiptap.ProseMirror.lateral-editor .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tt-selection-color);
+  pointer-events: none;
+}
+
+.tiptap.ProseMirror.lateral-editor mark {
+  padding: 0.05em 0.15em;
+  border-radius: 0.2em;
+  background: rgb(255 212 0 / 0.4);
+  color: inherit;
+}
+
+/* ---------- Find and replace panel ---------- */
+
+/* Two classes, so this wins over the template's own `position: relative`. */
+.tiptap-card.lateral-search-and-replace {
+  position: fixed;
+  width: 20rem;
+  overflow-y: auto;
+  top: calc(var(--lateral-header-height) + var(--tt-toolbar-height) + 0.5rem);
+  right: 0.5rem;
+  z-index: 51;
+  max-height: calc(100dvh - var(--lateral-header-height) - var(--tt-toolbar-height) - 1rem);
+}
+
+/* Tiptap now renders the label's text for screen readers only, so the
+   template's drawn checkbox no longer appears. Show the real checkbox. */
+.tiptap.ProseMirror.lateral-editor ul[data-type="taskList"] li label input[type="checkbox"] {
+  position: static;
+  width: 1rem;
+  height: 1rem;
+  opacity: 1;
+  cursor: pointer;
+  accent-color: var(--lateral-accent);
+}
+
+/* ---------- While a block is dragged ---------- */
+
+.lateral-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 70;
+  display: block !important;
+  height: auto !important;
+  max-height: 14rem;
+  padding: 0.5rem 0.75rem !important;
+  overflow: hidden;
+  opacity: 0.85;
+  background: var(--tt-bg-color);
+  border: 1px solid var(--tt-border-color);
+  border-radius: var(--tt-radius-md);
+  box-shadow: var(--tt-shadow-elevated-md);
+  pointer-events: none;
+}
+
+.lateral-drag-ghost > :first-child {
+  margin-top: 0 !important;
+}
+
+.tiptap.ProseMirror.lateral-editor .lateral-drag-source {
+  opacity: 0.3;
+}
+
+.lateral-canvas.is-dragging-block,
+.lateral-canvas.is-dragging-block * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.lateral-block-handle {
+  touch-action: none;
+}
+
+/* ---------- Dialog ---------- */
+
+.lateral-dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.5rem;
+  color: inherit;
+  background: var(--tt-bg-color);
+  border: 1px solid var(--tt-border-color);
+  border-radius: var(--tt-radius-xl);
+  box-shadow: var(--tt-shadow-elevated-md);
+}
+
+.lateral-dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.lateral-dialog h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.lateral-dialog p {
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+  color: var(--lateral-muted);
+}
+
+.lateral-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+/* Placeholders sit where the text will go, inside the column's padding. */
+.tiptap.ProseMirror.lateral-editor .lateral-column-body > * {
+  position: relative;
+}
+
+.tiptap.ProseMirror.lateral-editor
+  .lateral-column[data-kind="intro"]
+  > .lateral-column-body
+  > p.is-empty:only-child::before {
+  content: "Introduction: text before the first column";
+}
+
+/* A piece of the file's source that is kept as it is: an HTML tag inside a
+   line, or a footnote marker. */
+.tiptap.ProseMirror.lateral-editor .lateral-raw-inline {
+  padding: 0.05em 0.3em;
+  border: 1px solid var(--tt-border-color);
+  border-radius: 0.3em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78em;
+  color: var(--lateral-muted);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.tiptap.ProseMirror.lateral-editor .lateral-raw-inline.ProseMirror-selectednode {
+  outline: 2px solid var(--tt-brand-color-400);
+}

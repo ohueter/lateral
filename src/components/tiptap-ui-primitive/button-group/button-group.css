@@ -1,0 +1,154 @@
+@charset "UTF-8";
+:root {
+  --tt-segmented-control-bg: var(--tt-gray-light-a-100);
+  --tt-segmented-control-active-bg: var(--white);
+  --tt-segmented-control-text-color: var(--tt-gray-light-a-600);
+  --tt-segmented-control-active-text-color: var(--tt-gray-light-a-900);
+  --tt-segmented-control-active-shadow:
+    0 0.54px 1.49px rgb(0 0 0 / 2%), 0 1.5px 4.13px rgb(0 0 0 / 3%);
+}
+
+.dark {
+  --tt-segmented-control-bg: var(--tt-gray-dark-a-100);
+  --tt-segmented-control-active-bg: var(--black);
+  --tt-segmented-control-text-color: var(--tt-gray-dark-a-600);
+  --tt-segmented-control-active-text-color: var(--tt-gray-dark-a-900);
+}
+
+.tiptap-button-group.tiptap-segmented-control {
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border-radius: var(--tt-radius-lg);
+  background-color: var(--tt-segmented-control-bg);
+}
+
+.tiptap-button-group.tiptap-segmented-control > .tiptap-button {
+  --tt-button-default-icon-color: currentColor;
+  --tt-button-hover-icon-color: currentColor;
+  --tt-button-active-icon-color: currentColor;
+  --tt-button-active-hover-icon-color: currentColor;
+  flex-shrink: 0;
+  white-space: nowrap;
+  background-color: transparent;
+  color: var(--tt-segmented-control-text-color);
+}
+
+.tiptap-button-group.tiptap-segmented-control > .tiptap-button[data-size=small] {
+  font-size: 0.6875rem;
+}
+
+.tiptap-button-group.tiptap-segmented-control > .tiptap-button:hover:not(:disabled) {
+  color: var(--tt-segmented-control-active-text-color);
+}
+
+.tiptap-button-group.tiptap-segmented-control > .tiptap-button:is([data-active=true],
+[aria-pressed=true],
+[aria-selected=true]) {
+  background-color: var(--tt-segmented-control-active-bg);
+  color: var(--tt-segmented-control-active-text-color);
+  box-shadow: var(--tt-segmented-control-active-shadow);
+}
+
+.tiptap-button-group.tiptap-segmented-control > .tiptap-button:focus-visible {
+  outline: 2px solid var(--tt-brand-color-500);
+  outline-offset: 2px;
+}
+
+.tiptap-button-group.tiptap-segmented-control > .tiptap-button:disabled {
+  color: var(--tt-button-disabled-text-color);
+}
+
+.tiptap-button-group {
+  display: flex;
+  width: fit-content;
+  align-items: stretch;
+  /* nested tiptap-button-group gets a gap */
+}
+.tiptap-button-group:has(> [data-slot=tiptap-button-group]) {
+  gap: 0.125rem;
+}
+.tiptap-button-group {
+  /* focus-visible children stack correctly */
+}
+.tiptap-button-group > *:focus-visible {
+  position: relative;
+  z-index: 10;
+}
+.tiptap-button-group {
+  /* select trigger without explicit width becomes fit-content */
+}
+.tiptap-button-group > [data-slot=select-trigger]:not([class*=w-]) {
+  width: fit-content;
+}
+.tiptap-button-group {
+  /* input children fill remaining space */
+}
+.tiptap-button-group > input {
+  flex: 1;
+}
+
+/* Corners are only squared where two children meet, so first/last children
+   keep their own size-appropriate radius (e.g. small buttons use
+   --tt-radius-md, default buttons --tt-radius-lg, input-group buttons a
+   pill) instead of a hardcoded group radius. */
+/* ─── Horizontal ────────────────────────────────────────── */
+.tiptap-button-group-horizontal:where(:not(.tiptap-segmented-control)) {
+  /* [data-slot] children followed by another: remove right radius */
+}
+.tiptap-button-group-horizontal:where(:not(.tiptap-segmented-control)) > [data-slot]:has(~ [data-slot]) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.tiptap-button-group-horizontal:where(:not(.tiptap-segmented-control)) {
+  /* non-first [data-slot] children: remove left radius + left border */
+}
+.tiptap-button-group-horizontal:where(:not(.tiptap-segmented-control)) > [data-slot] ~ [data-slot] {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left-width: 0;
+}
+
+/* ─── Vertical ──────────────────────────────────────────── */
+.tiptap-button-group-vertical {
+  flex-direction: column;
+}
+
+.tiptap-button-group-vertical:where(:not(.tiptap-segmented-control)) {
+  /* [data-slot] children followed by another: remove bottom radius */
+}
+.tiptap-button-group-vertical:where(:not(.tiptap-segmented-control)) > [data-slot]:has(~ [data-slot]) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.tiptap-button-group-vertical:where(:not(.tiptap-segmented-control)) {
+  /* non-first [data-slot] children: remove top radius + top border */
+}
+.tiptap-button-group-vertical:where(:not(.tiptap-segmented-control)) > [data-slot] ~ [data-slot] {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-top-width: 0;
+}
+
+/* ─── Separator ──────────────────────────────────────────── */
+.tiptap-button-group-separator {
+  position: relative;
+  align-self: stretch;
+}
+
+.tiptap-button-group-separator[data-orientation=horizontal] {
+  margin-left: 1px;
+  margin-right: 1px;
+}
+
+.tiptap-button-group-separator[data-orientation=horizontal] {
+  width: auto;
+}
+
+.tiptap-button-group-separator[data-orientation=vertical] {
+  margin-top: 1px;
+  margin-bottom: 1px;
+}
+
+.tiptap-button-group-separator[data-orientation=vertical] {
+  height: auto;
+}

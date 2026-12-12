@@ -1,0 +1,207 @@
+import { getSchema, type JSONContent, Node } from "@tiptap/core"
+import type { Mark, Node as DocumentNode, Schema } from "@tiptap/pm/model"
+import { MarkdownManager } from "@tiptap/markdown"
+import { contentExtensions } from "../editor/content-extensions"
+import { isHeading, joinColumns, splitIntoColumns } from "./columns"
+import type { LateralDocument } from "./document"
+
+// In a markdown file the blocks simply follow each other, so the converter
+// works on a flat document. The columns are added and removed around it.
+const FlatDocument = Node.create({
+  name: "doc",
+  topNode: true,
+  content: "block+",
+  renderMarkdown: (node, helpers) => helpers.renderChildren(node.content ?? [], "\n\n"),
+})
+
+const flatExtensions = () => [FlatDocument, ...contentExtensions()]
+
+let flatSchema: Schema | null = null
+
+const schema = () => (flatSchema ??= getSchema(flatExtensions()))
+
+/**
+ * The markdown parser returns a picture that stands alone in a paragraph
+ * without the paragraph around it. That is not allowed in a document, where
+ * a picture is part of a line of text, so such stray inline content gets its
+ * paragraph back. This is done for every level: document, list items, quotes.
+ */
+function wrapStrayInlineContent(node: JSONContent): JSONContent {
+  const type = node.type ? schema().nodes[node.type] : undefined
+  if (!node.content || !type) return node
+
+  const children = node.content.map(wrapStrayInlineContent)
+  if (type.inlineContent) return { ...node, content: children }
+
+  const isInline = (child: JSONContent) =>
+    child.type === "text" || (child.type ? schema().nodes[child.type]?.isInline : false)
+
+  const content: JSONContent[] = []
+  for (const child of children) {
+    const last = content[content.length - 1]
+    if (!isInline(child)) content.push(child)
+    else if (last?.type === "paragraph" && last.attrs?.wrapped) last.content?.push(child)
+    else content.push({ type: "paragraph", attrs: { wrapped: true }, content: [child] })
+  }
+  // The marker was only needed to join neighbours while wrapping.
+  for (const child of content) if (child.attrs?.wrapped) delete child.attrs
+
+  return { ...node, content }
+}
+
+/** The marks of a piece of content, without the ones that cannot go together. */
+function marksOf(json: JSONContent): readonly Mark[] {
+  let marks: readonly Mark[] = []
+  for (const mark of json.marks ?? []) {
+    const type = schema().marks[mark.type]
+    if (type) marks = type.create(mark.attrs).addToSet(marks)
+  }
+  return marks
+}
+
+/** Builds real document nodes from parsed content, filling in what is missing. */
+function build(json: JSONContent): DocumentNode[] {
+  if (json.type === "text") {
+    return json.text ? [schema().text(json.text, marksOf(json))] : []
+  }
+
+  const type = json.type ? schema().nodes[json.type] : undefined
+  const built = (json.content ?? []).flatMap(build)
+  // Something the document has no place for: keep what is inside it.
+  if (!type) return built
+
+  const children = built.map((child) => child.mark(type.allowedMarks(child.marks)))
+  // Adds what the node needs but does not have, such as the empty line
+  // inside an empty quote.
+  const node = type.createAndFill(json.attrs, children, marksOf(json))
+  if (node) return [node]
+
+  // The content does not fit at all. Keep its text.
+  const text = children.map((child) => child.textContent).join(" ").trim()
+  return [schema().nodes.paragraph.create(null, text ? schema().text(text) : null)]
+}
+
+/**
+ * The parser sometimes returns content that a document cannot hold, for
+ * example an empty quote. Such content is repaired, so that an unusual file
+ * still opens. Content that is fine is returned untouched.
+ */
+function repaired(doc: JSONContent): JSONContent {
+  try {
+    schema().nodeFromJSON(doc).check()
+    return doc
+  } catch {
+    const [node] = build(doc)
+    node.check()
+    return node.toJSON() as JSONContent
+  }
+}
+
+let manager: MarkdownManager | null = null
+
+function markdownManager(): MarkdownManager {
+  manager ??= new MarkdownManager({
+    extensions: flatExtensions(),
+    markedOptions: { gfm: true },
+  })
+  return manager
+}
+
+// A front matter block: `---` on the first line, up to the next `---` line.
+// The line after the first `---` must not be empty. Otherwise a file that
+// starts with a horizontal line would lose its beginning to the front matter.
+const FRONT_MATTER =
+  /^\uFEFF?---[ \t]*\r?\n(?:(?![ \t]*\r?\n)[\s\S]*?\r?\n)?(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/
+
+function plainText(node: JSONContent): string {
+  if (node.type === "text") return node.text ?? ""
+  if (node.type === "hardBreak") return " "
+  return (node.content ?? []).map(plainText).join("")
+}
+
+/** Reads the text of a markdown file into a Lateral document. */
+export function parseMarkdown(text: string, fileName: string | null = null): LateralDocument {
+  const frontMatter = FRONT_MATTER.exec(text)?.[0] ?? ""
+  const body = text
+    .slice(frontMatter.length)
+    .replace(/^\uFEFF/, "")
+    // Empty lines at the start mean nothing, but would hide the title.
+    .replace(/^(?:[ \t]*\r?\n)+/, "")
+
+  const parsed = repaired(wrapStrayInlineContent(markdownManager().parse(body)))
+  const blocks = parsed.content ?? []
+
+  // A first-level heading at the very start is the document title.
+  let title = ""
+  if (isHeading(blocks[0], 1)) {
+    title = plainText(blocks.shift() as JSONContent).trim()
+  }
+
+  return {
+    title,
+    frontMatter,
+    fileName,
+    content: { type: "doc", content: splitIntoColumns(blocks) },
+  }
+}
+
+/**
+ * Stands in for a space at the edge of inline code while the text is written.
+ * A private-use character: it means nothing and is not trimmed as a space.
+ */
+const HELD_SPACE = "\uE000"
+
+const hasCodeMark = (node: JSONContent) => node.marks?.some((mark) => mark.type === "code")
+
+/**
+ * Tiptap moves spaces at the edge of formatted text outside the formatting,
+ * because `**bold **` is not valid markdown. Inside inline code those spaces
+ * are part of the code, so they are held back here and put in again later.
+ */
+function holdCodeSpaces(node: JSONContent): JSONContent {
+  if (node.type === "text" && node.text && hasCodeMark(node)) {
+    const text = node.text
+    const start = text.length - text.trimStart().length
+    const end = text.trimEnd().length
+    if (start === 0 && end === text.length) return node
+
+    const held = (part: string) => part.replace(/ /g, HELD_SPACE)
+    if (end === 0) return { ...node, text: held(text) }
+
+    // Markdown drops one space on each side when both sides have one.
+    const pad = text.startsWith(" ") && text.endsWith(" ") ? HELD_SPACE : ""
+    return {
+      ...node,
+      text: pad + held(text.slice(0, start)) + text.slice(start, end) + held(text.slice(end)) + pad,
+    }
+  }
+  if (!node.content) return node
+  return { ...node, content: node.content.map(holdCodeSpaces) }
+}
+
+/** Writes a Lateral document as the text of a markdown file. */
+export function serializeMarkdown(
+  doc: Pick<LateralDocument, "title" | "frontMatter" | "content">,
+): string {
+  const blocks = joinColumns(doc.content.content ?? [])
+
+  const title = doc.title.trim()
+  if (title) {
+    blocks.unshift({
+      type: "heading",
+      attrs: { level: 1 },
+      content: [{ type: "text", text: title }],
+    })
+  }
+
+  const root: JSONContent = { type: "doc", content: blocks }
+  // A document that uses the stand-in character itself is written as it is.
+  const canHold = !JSON.stringify(root).includes(HELD_SPACE)
+  const written = markdownManager().serialize(canHold ? holdCodeSpaces(root) : root)
+  const body = (canHold ? written.replaceAll(HELD_SPACE, " ") : written).trim()
+  const frontMatter =
+    doc.frontMatter && !doc.frontMatter.endsWith("\n") ? `${doc.frontMatter}\n` : doc.frontMatter
+  const separator = frontMatter && body ? "\n" : ""
+
+  return `${frontMatter}${separator}${body}${body ? "\n" : ""}`
+}

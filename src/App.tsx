@@ -1,0 +1,243 @@
+import type { JSONContent } from "@tiptap/core"
+import { useCallback, useEffect, useRef, useState } from "react"
+
+import { isValidContent } from "@/lateral/editor/schema"
+import { type LateralDocument, newDocument } from "@/lateral/model/document"
+import exampleMarkdown from "@/lateral/example.md?raw"
+import { downloadMarkdown, isMarkdownFile, readMarkdownFile } from "@/lateral/model/files"
+import { parseMarkdown } from "@/lateral/model/markdown"
+import { browserStore } from "@/lateral/model/storage"
+import { ConfirmDialog } from "@/lateral/ui/ConfirmDialog"
+import { LateralEditor } from "@/lateral/ui/LateralEditor"
+import { StartPage } from "@/lateral/ui/StartPage"
+
+const store = browserStore
+
+function loadStored(): LateralDocument | null {
+  const stored = store.load()
+  return stored && isValidContent(stored.content) ? stored : null
+}
+const SAVE_DELAY = 400 // ms
+
+export default function App() {
+  // `doc` holds what the editor started with, plus the current title. The
+  // editor's latest content lives in `contentRef`, so typing does not make
+  // the whole page render again.
+  const [doc, setDoc] = useState<LateralDocument | null>(loadStored)
+  const [editorKey, setEditorKey] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [isOver, setOver] = useState(false)
+  // True while the browser refuses to store the document (storage full or off).
+  const [saveFailed, setSaveFailed] = useState(false)
+  // The document waiting for the user's "yes" before it replaces the open one.
+  const [waiting, setWaiting] = useState<LateralDocument | null>(null)
+
+  const contentRef = useRef<JSONContent | null>(doc?.content ?? null)
+  // The same document as `doc`, readable from event handlers without waiting
+  // for the next render. Every place that calls `setDoc` updates it too.
+  const docRef = useRef(doc)
+  const saveTimer = useRef<number | undefined>(undefined)
+  // True from an edit until it is saved. A tab without changes never writes,
+  // so it cannot overwrite what another tab has saved.
+  const unsaved = useRef(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const current = useCallback((): LateralDocument | null => {
+    const base = docRef.current
+    return base ? { ...base, content: contentRef.current ?? base.content } : null
+  }, [])
+
+  const saveNow = useCallback(() => {
+    window.clearTimeout(saveTimer.current)
+    if (!unsaved.current) return
+    const latest = current()
+    if (!latest) return
+    unsaved.current = false
+    setSaveFailed(!store.save(latest))
+  }, [current])
+
+  const saveSoon = useCallback(() => {
+    unsaved.current = true
+    window.clearTimeout(saveTimer.current)
+    saveTimer.current = window.setTimeout(saveNow, SAVE_DELAY)
+  }, [saveNow])
+
+  // Do not lose the last few keystrokes when the tab is closed or hidden.
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === "hidden") saveNow()
+    }
+    window.addEventListener("pagehide", saveNow)
+    document.addEventListener("visibilitychange", onHide)
+    return () => {
+      window.removeEventListener("pagehide", saveNow)
+      document.removeEventListener("visibilitychange", onHide)
+    }
+  }, [saveNow])
+
+  const open = useCallback((next: LateralDocument) => {
+    window.clearTimeout(saveTimer.current)
+    contentRef.current = next.content
+    docRef.current = next
+    setDoc(next)
+    setEditorKey((key) => key + 1)
+    setError(null)
+    unsaved.current = false
+    setSaveFailed(!store.save(next))
+  }, [])
+
+  /** Opens a document, asking first if that would replace an open one. */
+  const openOrAsk = useCallback(
+    (next: LateralDocument) => {
+      if (docRef.current === null) open(next)
+      else setWaiting(next)
+    },
+    [open],
+  )
+
+  const openFile = useCallback(
+    async (file: File) => {
+      if (!isMarkdownFile(file)) {
+        setError(`"${file.name}" does not look like a markdown file.`)
+        return
+      }
+      try {
+        const next = await readMarkdownFile(file)
+        if (!isValidContent(next.content)) throw new Error("The file's content is not valid.")
+        openOrAsk(next)
+      } catch (cause) {
+        console.error(cause)
+        setError(`"${file.name}" could not be read.`)
+      }
+    },
+    [openOrAsk],
+  )
+
+  const startNew = useCallback(() => openOrAsk(newDocument()), [openOrAsk])
+
+  if (!doc) {
+    return (
+      <StartPage
+        onFile={openFile}
+        onNew={startNew}
+        onExample={() => open(parseMarkdown(exampleMarkdown, "lateral-tour.md"))}
+        error={error}
+      />
+    )
+  }
+
+  return (
+    <div
+      className="flex h-dvh flex-col"
+      onDragOver={(event) => {
+        // Only react to files from outside, not to blocks dragged in the editor.
+        if (!event.dataTransfer.types.includes("Files")) return
+        event.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false)
+      }}
+      onDrop={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return
+        event.preventDefault()
+        setOver(false)
+        const file = event.dataTransfer.files[0]
+        if (file) void openFile(file)
+      }}
+    >
+      <header className="lateral-header">
+        <span className="lateral-logo">Lateral</span>
+        <input
+          className="lateral-title"
+          value={doc.title}
+          placeholder="Untitled"
+          aria-label="Document title"
+          spellCheck={false}
+          onChange={(event) => {
+            const next = { ...doc, title: event.target.value }
+            docRef.current = next
+            setDoc(next)
+            saveSoon()
+          }}
+        />
+        <div className="flex flex-none items-center gap-2">
+          <button type="button" className="lateral-button" onClick={startNew}>
+            New
+          </button>
+          <button
+            type="button"
+            className="lateral-button"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Open…
+          </button>
+          <button
+            type="button"
+            className="lateral-button is-primary"
+            onClick={() => {
+              const latest = current()
+              if (latest) downloadMarkdown(latest)
+            }}
+          >
+            Download
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ""
+              if (file) void openFile(file)
+            }}
+          />
+        </div>
+      </header>
+
+      {saveFailed && (
+        <p role="alert" className="lateral-error">
+          This browser could not store the document, so a reload would lose your changes. Use
+          Download to keep them.
+        </p>
+      )}
+
+      {error && (
+        <p role="alert" className="lateral-error">
+          {error}
+          <button type="button" onClick={() => setError(null)} aria-label="Dismiss">
+            ×
+          </button>
+        </p>
+      )}
+
+      <LateralEditor
+        key={editorKey}
+        initialContent={doc.content}
+        onChange={(content) => {
+          contentRef.current = content
+          saveSoon()
+        }}
+      />
+
+      {isOver && <div className="lateral-file-overlay">Drop to open this file</div>}
+
+      <ConfirmDialog
+        open={waiting !== null}
+        title="Replace the open document?"
+        message={
+          waiting?.fileName
+            ? `"${waiting.fileName}" will take its place. Changes you have not downloaded will be lost.`
+            : "A new, empty document will take its place. Changes you have not downloaded will be lost."
+        }
+        confirmLabel="Replace"
+        onCancel={() => setWaiting(null)}
+        onConfirm={() => {
+          if (waiting) open(waiting)
+          setWaiting(null)
+        }}
+      />
+    </div>
+  )
+}
