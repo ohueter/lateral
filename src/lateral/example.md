@@ -70,6 +70,10 @@ const columns = document.split("## ")
 
 Put the cursor into a heading, a list item or the code above: its markdown shows, and you can edit it. One `#` more makes a heading smaller, `1.` in place of `-` numbers a list, and the word after the backticks is the code's language.
 
+> A quote shows its `>` the same way.
+
+Formatted text shows its markdown too while the cursor is in it: the stars around **bold** and *italic*, and the address of [a link](https://example.org), which you can edit right there. The arrow keys step over these characters, and Backspace behind one removes the formatting.
+
 ## Your own file
 
 Ready to try it with a real document?

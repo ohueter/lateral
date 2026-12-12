@@ -7,19 +7,22 @@ import {
   markedBlock,
   readHeadingMarker,
   readListMarker,
+  readQuoteMarker,
   unlistItem,
+  unquote,
   type MarkedHeading,
   type MarkedListItem,
+  type MarkedQuote,
 } from "./markers"
 
-type Marked = MarkedHeading | MarkedListItem
+type Marked = MarkedHeading | MarkedListItem | MarkedQuote
 
 /**
  * Shows the markdown of the block that is being edited, as text that can
  * be edited too.
  *
- * A heading shows its `#` signs and a list item its `-`, `1.` or `- [ ]`
- * in a small text field in front of the text. (A code block shows its
+ * A heading shows its `#` signs, a list item its `-`, `1.` or `- [ ]` and
+ * a quoted paragraph its `>` in a small text field in front of the text. (A code block shows its
  * backticks itself, see code-block.ts.) The rules of the field:
  *
  * - While its text is a marker markdown knows, every change takes effect
@@ -58,14 +61,18 @@ export const MarkdownMarks = Extension.create({
     // for a moment then, which must not count as leaving it.
     let busy = false
 
-    /** The heading or list item the cursor is in. */
+    /** The heading, list item or quoted paragraph the cursor is in. */
     const current = (): Marked | null => {
       const block = markedBlock(editor.state.selection)
       return block && block.kind !== "codeBlock" ? block : null
     }
 
     const isMarker = (block: Marked, text: string) =>
-      block.kind === "heading" ? readHeadingMarker(text) !== null : readListMarker(text) !== null
+      block.kind === "heading"
+        ? readHeadingMarker(text) !== null
+        : block.kind === "quote"
+          ? readQuoteMarker(text)
+          : readListMarker(text) !== null
 
     /** Puts text into the field. The wrapper takes its width from the copy. */
     const show = (text: string, block = current()) => {
@@ -109,6 +116,8 @@ export const MarkdownMarks = Extension.create({
         view.dispatch(view.state.tr.setNodeAttribute(block.from, "level", level))
         return
       }
+      // A quote has only the one marker.
+      if (block.kind === "quote") return
 
       const marker = readListMarker(text)
       if (marker === null) return
@@ -144,7 +153,11 @@ export const MarkdownMarks = Extension.create({
       const tr = view.state.tr
       const rest = input.value
       const start =
-        block.kind === "heading" ? headingToText(tr, block, rest) : unlistItem(tr, block, rest)
+        block.kind === "heading"
+          ? headingToText(tr, block, rest)
+          : block.kind === "quote"
+            ? unquote(tr, block, rest)
+            : unlistItem(tr, block, rest)
       if (start === null) return false
       tr.setSelection(TextSelection.create(tr.doc, start + Math.min(caret, rest.length)))
       busy = true
@@ -211,7 +224,7 @@ export const MarkdownMarks = Extension.create({
           if (!collapsed || caret > 0) return
           done()
           if (settle(0)) return
-          const before = block.kind === "heading" ? block.from : block.item.from
+          const before = block.kind === "list" ? block.item.from : block.from
           toDocument((doc) => Selection.findFrom(doc.resolve(before), -1, true))
           return
         }

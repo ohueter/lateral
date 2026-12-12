@@ -4,8 +4,8 @@ import { liftTarget } from "@tiptap/pm/transform"
 
 /**
  * The markdown in front of a block, as text that can be edited: the `#`
- * signs of a heading, the `-` or `1.` of a list item, the backticks around
- * a code block.
+ * signs of a heading, the `-` or `1.` of a list item, the `>` of a quote,
+ * the backticks around a code block.
  *
  * This file knows how to read such a marker and what to do to the document
  * when it changes. It knows nothing about the screen.
@@ -32,6 +32,11 @@ export function readListMarker(marker: string): ListMarker | null {
   const ordered = /^(\d{1,9})[.)] $/.exec(marker)
   if (ordered) return { type: "ordered", number: Number(ordered[1]) }
   return null
+}
+
+/** Whether this is the marker in front of a quoted paragraph. */
+export function readQuoteMarker(marker: string): boolean {
+  return marker === "> "
 }
 
 /**
@@ -78,15 +83,20 @@ export interface MarkedListItem extends Marked {
   index: number
 }
 
+export interface MarkedQuote extends Marked {
+  kind: "quote"
+}
+
 export interface MarkedCodeBlock extends Marked {
   kind: "codeBlock"
 }
 
-export type MarkedBlock = MarkedHeading | MarkedListItem | MarkedCodeBlock
+export type MarkedBlock = MarkedHeading | MarkedListItem | MarkedQuote | MarkedCodeBlock
 
 /**
  * The block the cursor is in, if it is one that shows its markdown: a
- * heading, a code block, or the first paragraph of a list item.
+ * heading, a code block, a paragraph of a quote, or the first paragraph of
+ * a list item.
  */
 export function markedBlock(selection: Selection): MarkedBlock | null {
   const { $head } = selection
@@ -101,8 +111,11 @@ export function markedBlock(selection: Selection): MarkedBlock | null {
   }
   if (block.type.name === "codeBlock") return { kind: "codeBlock", from, to, marker: "" }
 
-  if (block.type.name !== "paragraph" || $head.depth < 3) return null
+  if (block.type.name !== "paragraph" || $head.depth < 2) return null
   const item = $head.node(-1)
+  // In the file, every paragraph of a quote has its own `>`.
+  if (item.type.name === "blockquote") return { kind: "quote", from, to, marker: "> " }
+  if ($head.depth < 3) return null
   const isTask = item.type.name === "taskItem"
   if (!isTask && item.type.name !== "listItem") return null
   // Only the paragraph the marker stands in front of.
@@ -156,6 +169,21 @@ export function unlistItem(tr: Transaction, block: MarkedListItem, rest: string)
   const range = new NodeRange($start, $end, $start.depth)
   const target = liftTarget(range)
   if (target === null) return null
+  tr.lift(range, target)
+  const start = tr.mapping.map(block.from + 1)
+  if (rest) tr.insert(start, tr.doc.type.schema.text(rest))
+  return start
+}
+
+/**
+ * Takes a paragraph out of its quote. The paragraphs before and after it
+ * stay behind as two quotes. `rest` is what is left of the marker. Returns
+ * the position where the text begins, or null if it cannot be moved.
+ */
+export function unquote(tr: Transaction, block: MarkedQuote, rest: string): number | null {
+  const range = tr.doc.resolve(block.from + 1).blockRange()
+  const target = range ? liftTarget(range) : null
+  if (!range || target === null) return null
   tr.lift(range, target)
   const start = tr.mapping.map(block.from + 1)
   if (rest) tr.insert(start, tr.doc.type.schema.text(rest))

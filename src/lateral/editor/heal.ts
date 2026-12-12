@@ -137,9 +137,9 @@ export function healFence(state: EditorState): Healing | null {
 }
 
 /**
- * A paragraph becomes a heading or a list item again when its beginning is
- * edited into a marker: `####### Title` loses a `#`, `- [x]Text` gets its
- * space. `changedAt` is where the editing happened; only editing inside
+ * A paragraph becomes a heading, a list item or a quote again when its
+ * beginning is edited into a marker: `####### Title` loses a `#`,
+ * `- [x]Text` gets its space. `changedAt` is where the editing happened; only editing inside
  * the marker counts.
  */
 export function healMarker(state: EditorState, changedAt: number): Healing | null {
@@ -154,7 +154,8 @@ export function healMarker(state: EditorState, changedAt: number): Healing | nul
     /^#{1,6} /.exec(text)?.[0] ??
     /^[-*+] \[[ xX]\] /.exec(text)?.[0] ??
     /^[-*+] /.exec(text)?.[0] ??
-    /^\d{1,9}[.)] /.exec(text)?.[0]
+    /^\d{1,9}[.)] /.exec(text)?.[0] ??
+    /^> /.exec(text)?.[0]
   if (!marker) return null
 
   const pos = $head.before()
@@ -171,26 +172,30 @@ export function healMarker(state: EditorState, changedAt: number): Healing | nul
   if (level !== null) {
     if (!nodes.heading || !parent.canReplaceWith(index, index + 1, nodes.heading)) return null
     tr.setNodeMarkup(pos, nodes.heading, { level })
-  } else if (list) {
-    const type =
-      list.type === "task" ? nodes.taskList : list.type === "ordered" ? nodes.orderedList : nodes.bulletList
+  } else {
+    // A list of the right kind, or a quote for `> `.
+    const type = !list
+      ? nodes.blockquote
+      : list.type === "task"
+        ? nodes.taskList
+        : list.type === "ordered"
+          ? nodes.orderedList
+          : nodes.bulletList
     const range = tr.doc.resolve(start).blockRange()
     const wrapping = type && range ? findWrapping(range, type) : null
     if (!type || !range || !wrapping) return null
     tr.wrap(range, wrapping)
-    if (list.type === "task" && list.checked) tr.setNodeAttribute(pos + 1, "checked", true)
+    if (list?.type === "task" && list.checked) tr.setNodeAttribute(pos + 1, "checked", true)
 
-    // Next to a list of the same kind, the item is part of that list again.
+    // Next to a list or quote of the same kind, it is part of that one again.
     const end = pos + (tr.doc.nodeAt(pos)?.nodeSize ?? 0)
     if (tr.doc.nodeAt(end)?.type === type && canJoin(tr.doc, end)) tr.join(end)
     const joinsBefore = tr.doc.resolve(pos).nodeBefore?.type === type && canJoin(tr.doc, pos)
     if (joinsBefore) tr.join(pos)
     // A list of its own starts with the number that was typed.
-    else if (list.type === "ordered" && list.number !== 1) {
+    else if (list?.type === "ordered" && list.number !== 1) {
       tr.setNodeAttribute(pos, "start", list.number)
     }
-  } else {
-    return null
   }
 
   // The cursor stays at the character it was at.
