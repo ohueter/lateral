@@ -1,6 +1,7 @@
 import { Extension } from "@tiptap/core"
 import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
+import { healFence, healMarker, typedAt, type HealFocus } from "./heal"
 import {
   headingToText,
   markedBlock,
@@ -32,6 +33,9 @@ type Marked = MarkedHeading | MarkedListItem
  *   be in the file.
  *
  * The field is one element that moves to wherever the cursor is.
+ *
+ * The way back is here too: text that typing turns into valid markdown
+ * again becomes the block it stands for (see heal.ts).
  */
 export const MarkdownMarks = Extension.create({
   name: "lateralMarkdownMarks",
@@ -252,7 +256,59 @@ export const MarkdownMarks = Extension.create({
       if (block) show(block.marker, block)
     })
 
+    // Where to put the cursor after a block came back. Set by the change
+    // that brought it back and used once, when the screen has caught up.
+    const healed = new PluginKey<HealFocus | null>("lateralMarkdownHeal")
+
     return [
+      new Plugin<HealFocus | null>({
+        key: healed,
+        state: {
+          init: () => null,
+          apply: (tr) => (tr.getMeta(healed) as HealFocus | undefined) ?? null,
+        },
+        appendTransaction(transactions, _old, state) {
+          const changedAt = typedAt(transactions)
+          if (changedAt === null) return null
+          const healing = healFence(state) ?? healMarker(state, changedAt)
+          return healing ? healing.tr.setMeta(healed, healing.focus) : null
+        },
+        props: {
+          // Typing `- ` or `# ` at the start of a paragraph is the same repair.
+          // Doing it here, before the editor's own typing rules, lets a list
+          // item rejoin the lists on both sides of it.
+          handleTextInput(view, from, to, text) {
+            const $from = view.state.doc.resolve(from)
+            // Markers are short, so only the start of a paragraph matters.
+            if ($from.parent.type.name !== "paragraph" || $from.parentOffset > 12) return false
+            const typed = view.state.tr.insertText(text, from, to)
+            const { transactions } = view.state.applyTransaction(typed)
+            if (!transactions.some((tr) => tr.getMeta(healed) !== undefined)) return false
+            view.dispatch(typed.scrollIntoView())
+            return true
+          },
+        },
+        view: () => ({
+          update(view, previous) {
+            const focus = healed.getState(view.state)
+            if (!focus || view.state === previous) return
+            if (focus.kind === "marker") {
+              const block = current()
+              if (block) caretAt(Math.min(focus.caret, block.marker.length - 1), block.marker)
+              return
+            }
+            const dom = view.nodeDOM(focus.pos)
+            const field =
+              dom instanceof HTMLElement
+                ? dom.querySelector<HTMLInputElement>(`input[data-line="${focus.line}"]`)
+                : null
+            if (!field) return
+            field.focus({ preventScroll: true })
+            const caret = Math.min(focus.caret, field.value.length)
+            field.setSelectionRange(caret, caret)
+          },
+        }),
+      }),
       new Plugin({
         key: new PluginKey("lateralMarkdownMarks"),
         props: {

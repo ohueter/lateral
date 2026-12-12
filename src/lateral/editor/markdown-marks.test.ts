@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import type { Node as PMNode } from "@tiptap/pm/model"
-import { EditorState, TextSelection } from "@tiptap/pm/state"
+import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
 import { parseMarkdown, serializeMarkdown } from "../model/markdown"
+import { healFence, healMarker, typedAt } from "./heal"
 import {
   fenceFor,
   headingToText,
@@ -180,5 +181,113 @@ describe("a marker that is broken becomes text", () => {
     expect(tr.doc.resolve(starts.closing).parent.textContent).toBe("```")
     // The two lines of code are still two lines.
     expect(tr.doc.resolve(starts.opening).node(1).child(2).childCount).toBe(3)
+  })
+})
+
+describe("markdown that is put right comes back", () => {
+  /** Types text at the cursor, or deletes backwards for a negative count. */
+  function edit(state: EditorState, change: string | number) {
+    const { from } = state.selection
+    const tr = typeof change === "string" ? state.tr.insertText(change) : state.tr.delete(from + change, from)
+    const next = state.apply(tr)
+    const changedAt = typedAt([tr])
+    return { next, changedAt }
+  }
+
+  /** A document with the cursor `offset` characters into the block with this text. */
+  function cursorIn(md: string, text: string, offset: number) {
+    const state = stateAt(md, text)
+    return state.apply(state.tr.setSelection(TextSelection.create(state.doc, state.selection.from + offset)))
+  }
+
+  const blocks = (doc: PMNode) => {
+    const found: string[] = []
+    doc.descendants((node) => {
+      if (node.isTextblock) found.push(`${node.type.name}:${node.textContent}`)
+    })
+    return found
+  }
+
+  test("a code block comes back when its opening line is repaired", () => {
+    const code = "let a = 1\n  let b = 2\n\n\nlet c = 3"
+    const start = stateAt(`Before\n\n\`\`\`js\n${code}\n\`\`\`\n\nAfter`, "Before")
+    let pos = -1
+    start.doc.descendants((node, at) => {
+      if (node.type.name === "codeBlock") pos = at
+    })
+    const fallen = start.tr
+    const starts = unfence(fallen, pos, start.doc.nodeAt(pos) as PMNode, "``js", "```")
+    fallen.setSelection(TextSelection.create(fallen.doc, starts.opening + 2))
+    const broken = start.apply(fallen)
+    // Falling apart is not typing: nothing comes back by itself.
+    expect(typedAt([fallen])).toBeNull()
+    expect(healFence(broken)).toBeNull()
+
+    const { next, changedAt } = edit(broken, "`")
+    expect(changedAt).not.toBeNull()
+    const healing = healFence(next)
+    expect(healing?.focus).toMatchObject({ kind: "fence", line: "opening", caret: 3 })
+    const healed = next.apply(healing?.tr as Transaction)
+    expect(blocks(healed.doc)).toEqual(["paragraph:Before", `codeBlock:${code}`, "paragraph:After"])
+    expect(healed.selection.$head.parent.attrs.language).toBe("js")
+  })
+
+  test("and when its closing line is repaired", () => {
+    const state = cursorIn("\\`\\`\\`\n\ncode\n\n\\`\\`\n\nAfter", "``", 2)
+    expect(healFence(state)).toBeNull()
+    const { next } = edit(state, "`")
+    const healing = healFence(next)
+    expect(healing?.focus).toMatchObject({ line: "closing" })
+    expect(blocks(next.apply(healing?.tr as Transaction).doc)).toEqual(["codeBlock:code", "paragraph:After"])
+  })
+
+  test("lines of backticks elsewhere are left alone", () => {
+    // The cursor is in neither line of the pair.
+    const state = cursorIn("\\`\\`\\`\n\ncode\n\n\\`\\`\\`\n\nAfter", "After", 0)
+    expect(blocks(state.doc)).toEqual(["paragraph:```", "paragraph:code", "paragraph:```", "paragraph:After"])
+    expect(healFence(edit(state, "x").next)).toBeNull()
+  })
+
+  test("one # less makes seven # a heading", () => {
+    const state = cursorIn("####### Title", "####### Title", 7)
+    const { next, changedAt } = edit(state, -1)
+    const healing = healMarker(next, changedAt as number)
+    expect(healing?.focus).toEqual({ kind: "marker", caret: 6 })
+    const healed = next.apply(healing?.tr as Transaction)
+    expect(blocks(healed.doc)).toEqual(["heading:Title"])
+    expect(healed.selection.$head.parent.attrs.level).toBe(6)
+  })
+
+  test("the missing space makes a task again, in its old list", () => {
+    const state = cursorIn("- [ ] one\n\n\\- \\[x\\]two\n\n- [ ] three", "- [x]two", 5)
+    const { next, changedAt } = edit(state, " ")
+    const healing = healMarker(next, changedAt as number)
+    const healed = next.apply(healing?.tr as Transaction)
+    expect(markdownOf(healed.doc)).toBe("- [ ] one\n- [x] two\n- [ ] three")
+    expect(healed.selection.$head.parent.textContent).toBe("two")
+  })
+
+  test("a number starts a list with that number", () => {
+    const state = cursorIn("Text\n\n7.seven", "7.seven", 2)
+    const { next, changedAt } = edit(state, " ")
+    const healed = next.apply(healMarker(next, changedAt as number)?.tr as Transaction)
+    expect(markdownOf(healed.doc)).toBe("Text\n\n7. seven")
+  })
+
+  test("editing the text behind something that looks like a marker changes nothing", () => {
+    const state = cursorIn("\\# not a heading", "# not a heading", 5)
+    const { next, changedAt } = edit(state, "x")
+    expect(healMarker(next, changedAt as number)).toBeNull()
+  })
+
+  test("undo and pasting do not count as typing", () => {
+    const state = cursorIn("####### Title", "####### Title", 7)
+    const tr = state.tr.delete(state.selection.from - 1, state.selection.from)
+    expect(typedAt([tr])).not.toBeNull()
+    expect(typedAt([state.tr.delete(7, 8).setMeta("history$", {})])).toBeNull()
+    expect(typedAt([state.tr.delete(7, 8).setMeta("paste", true)])).toBeNull()
+    // Joining two paragraphs is not typing inside one.
+    const two = stateAt("one\n\ntwo", "two")
+    expect(typedAt([two.tr.join(two.selection.from - 1)])).toBeNull()
   })
 })

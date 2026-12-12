@@ -182,17 +182,14 @@ export function unfence(
   const paragraphs: PMNode[] = []
   if (opening) paragraphs.push(paragraph.create(null, schema.text(opening)))
 
-  for (const chunk of node.textContent.split(/\n[ \t]*\n/)) {
-    const lines = chunk.split("\n").filter((line) => line.trim() !== "")
-    if (lines.length === 0) continue
-    if (!hardBreak) {
-      for (const line of lines) paragraphs.push(paragraph.create(null, schema.text(line)))
-      continue
-    }
+  // An empty line starts a new paragraph. healFence() below is the exact
+  // way back, so nothing of the code is lost on the round trip.
+  for (const chunk of node.textContent.split("\n\n")) {
     const content: PMNode[] = []
-    lines.forEach((line, i) => {
-      if (i > 0) content.push(hardBreak.create())
-      content.push(schema.text(line))
+    chunk.split("\n").forEach((line, i) => {
+      if (i > 0 && hardBreak) content.push(hardBreak.create())
+      else if (i > 0) content.push(schema.text(" "))
+      if (line) content.push(schema.text(line))
     })
     paragraphs.push(paragraph.create(null, content))
   }
