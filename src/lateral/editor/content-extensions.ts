@@ -84,7 +84,9 @@ export function contentExtensions(): Extensions {
         )
         return helpers.applyMark("link", content, attrs)
       },
-    }).configure({ openOnClick: false, enableClickSelection: true }),
+    // A click puts the cursor into the link, where its address shows and
+    // can be edited (see inline-markdown.ts).
+    }).configure({ openOnClick: false }),
     Paragraph.extend({
       renderMarkdown(node, helpers, context) {
         const text: string = this.parent?.(node, helpers, context) ?? ""

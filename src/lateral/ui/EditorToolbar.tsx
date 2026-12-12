@@ -80,7 +80,9 @@ export function EditorToolbar() {
           <MarkButton type="code" />
           <MarkButton type="underline" />
           <HighlightButton />
-          <LinkPopover />
+          {/* A link shows its address in the text itself while the cursor is in
+              it, so the popup only opens from its button. */}
+          <LinkPopover autoOpenOnLinkActive={false} />
         </ToolbarGroup>
 
         <ToolbarSeparator />

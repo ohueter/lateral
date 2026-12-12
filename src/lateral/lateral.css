@@ -860,6 +860,27 @@ body {
   visibility: hidden;
 }
 
+/* The markdown around formatted text, such as the ** of bold. It is drawn
+   at the two ends of the formatting while the cursor is in it, see
+   inline-markdown.ts. */
+.lateral-md-inline {
+  color: color-mix(in srgb, currentColor 45%, transparent);
+  font-weight: 400;
+  font-style: normal;
+  font-variant-ligatures: none;
+  text-decoration: none;
+  white-space: pre;
+  user-select: none;
+}
+
+/* A link's address is a text field between the ]( and the ). A long one
+   scrolls inside the field. */
+.lateral-md-inline .lateral-md-url {
+  max-width: 24em;
+  overflow: hidden;
+  color: inherit;
+}
+
 /* A code block: a line for the opening backticks and the language, the
    code, a line for the closing backticks. The two lines are always there
    and only show while the cursor is in the block, so the code stays put.

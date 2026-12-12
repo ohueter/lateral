@@ -12,8 +12,10 @@ import {
   readHeadingMarker,
   readListMarker,
   readOpeningFence,
+  readQuoteMarker,
   unfence,
   unlistItem,
+  unquote,
 } from "./markers"
 import { editorSchema } from "./schema"
 
@@ -289,5 +291,44 @@ describe("markdown that is put right comes back", () => {
     // Joining two paragraphs is not typing inside one.
     const two = stateAt("one\n\ntwo", "two")
     expect(typedAt([two.tr.join(two.selection.from - 1)])).toBeNull()
+  })
+})
+
+describe("the > of a quote", () => {
+  const quote = "> one\n>\n> two\n>\n> three"
+
+  test("stands in front of every paragraph of the quote", () => {
+    expect(readQuoteMarker("> ")).toBe(true)
+    expect(readQuoteMarker(">")).toBe(false)
+    expect(marksAt(quote, "two")).toMatchObject({ kind: "quote", marker: "> " })
+    // A list in a quote shows the list's marker, which is nearer.
+    expect(marksAt("> - item", "item")).toMatchObject({ kind: "list", marker: "- " })
+  })
+
+  test("without it, the paragraph leaves the quote", () => {
+    const state = stateAt(quote, "two")
+    const block = markedBlock(state.selection)
+    if (block?.kind !== "quote") throw new Error("Not a quote")
+    const tr = state.tr
+    const start = unquote(tr, block, ">")
+    expect(markdownOf(tr.doc)).toBe("> one\n\n&gt;two\n\n> three")
+    expect(tr.doc.resolve(start as number).parent.textContent).toBe(">two")
+  })
+
+  test("typing the space again puts it back between its neighbours", () => {
+    const state = stateAt(quote, "two")
+    const block = markedBlock(state.selection)
+    if (block?.kind !== "quote") throw new Error("Not a quote")
+    const lifted = state.tr
+    const start = unquote(lifted, block, ">") as number
+    lifted.setSelection(TextSelection.create(lifted.doc, start + 1))
+    const broken = state.apply(lifted)
+
+    const typed = broken.tr.insertText(" ")
+    const next = broken.apply(typed)
+    const healing = healMarker(next, typedAt([typed]) as number)
+    const healed = next.apply(healing?.tr as Transaction)
+    expect(markdownOf(healed.doc)).toBe(quote)
+    expect(healed.selection.$head.parent.textContent).toBe("two")
   })
 })

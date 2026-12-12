@@ -16,6 +16,7 @@ import { BlockDrag } from "../editor/block-drag"
 import { Column, ColumnsDocument, isColumnHeading } from "../editor/column"
 import { contentExtensions } from "../editor/content-extensions"
 import { FollowCursor } from "../editor/follow-cursor"
+import { InlineMarkdown } from "../editor/inline-markdown"
 import { MarkdownMarks } from "../editor/markdown-marks"
 import { NormalizeColumns } from "../editor/normalize-columns"
 import { EditorToolbar } from "./EditorToolbar"
@@ -43,6 +44,7 @@ export function LateralEditor({ initialContent, onChange }: LateralEditorProps) 
       BlockDrag,
       FollowCursor,
       MarkdownMarks,
+      InlineMarkdown,
       ...contentExtensions(),
       Selection,
       FindAndReplace.configure({ searchDebounceMs: 500, injectCSS: false }),
