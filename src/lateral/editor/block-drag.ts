@@ -3,7 +3,7 @@ import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import { isColumnHeading } from "./column"
 import { dragRange, moveBlocks, type Range } from "./moves"
-import { scrollerOf } from "./scroll"
+import { edgePull, scrollerOf, steadyScroll } from "./scroll"
 
 /**
  * Drag handles for the blocks inside a column (FR-17, FR-18).
@@ -19,7 +19,7 @@ import { scrollerOf } from "./scroll"
  */
 
 const EDGE = 72 // px from an edge where dragging starts to scroll
-const MAX_SPEED = 16 // px per frame
+const MAX_SPEED = 960 // px per second, with the pointer at the edge
 const DRAG_THRESHOLD = 4 // px the pointer must move before a press becomes a drag
 
 interface DropTarget {
@@ -97,6 +97,7 @@ class BlockDragView {
   private indicator: HTMLDivElement
   private ghost: HTMLDivElement | null = null
   private scroller: HTMLElement
+  private scroll: (perSecondX: number, perSecondY: number) => void = () => {}
   private hovered: { el: HTMLElement; pos: number } | null = null
   private pressed: { x: number; y: number; el: HTMLElement; pos: number } | null = null
   private dragging = false
@@ -241,6 +242,7 @@ class BlockDragView {
     this.handle.classList.remove("is-visible")
     this.scroller.classList.add("is-dragging-block")
     this.view.dispatch(this.view.state.tr.setMeta(blockDragKey, range))
+    this.scroll = steadyScroll(this.scroller)
     this.frame = requestAnimationFrame(this.tick)
   }
 
@@ -319,13 +321,10 @@ class BlockDragView {
   private tick = () => {
     const { x, y } = this.pointer
     const bounds = this.scroller.getBoundingClientRect()
-    const speed = (distance: number) => MAX_SPEED * Math.min(1, Math.max(0, distance) / EDGE)
-
-    if (x < bounds.left + EDGE) this.scroller.scrollLeft -= speed(bounds.left + EDGE - x)
-    else if (x > bounds.right - EDGE) this.scroller.scrollLeft += speed(x - (bounds.right - EDGE))
-
-    if (y < bounds.top + EDGE) this.scroller.scrollTop -= speed(bounds.top + EDGE - y)
-    else if (y > bounds.bottom - EDGE) this.scroller.scrollTop += speed(y - (bounds.bottom - EDGE))
+    this.scroll(
+      MAX_SPEED * edgePull(x, bounds.left, bounds.right, EDGE),
+      MAX_SPEED * edgePull(y, bounds.top, bounds.bottom, EDGE),
+    )
     this.place()
     this.frame = requestAnimationFrame(this.tick)
   }

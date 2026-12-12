@@ -16,3 +16,44 @@ export function centerColumn(
   const distance = rect.left + rect.width / 2 - (bounds.left + bounds.width / 2)
   if (Math.abs(distance) >= 1) scroller.scrollBy({ left: distance, behavior })
 }
+
+/**
+ * How hard the pointer pulls the canvas towards an edge while dragging:
+ * 0 away from the edges, rising to 1 (or -1 at the near edge) at the edge
+ * itself. `edge` is how far from an edge the pull begins.
+ */
+export function edgePull(position: number, start: number, end: number, edge: number): number {
+  if (position < start + edge) return -Math.min(1, (start + edge - position) / edge)
+  if (position > end - edge) return Math.min(1, (position - (end - edge)) / edge)
+  return 0
+}
+
+/**
+ * Scrolls an element at a speed given in pixels per second. Call the result
+ * once per frame. The speed is the same on a 60 Hz and on a 120 Hz screen,
+ * because the distance is worked out from the time since the last call.
+ */
+export function steadyScroll(
+  scroller: Pick<HTMLElement, "scrollLeft" | "scrollTop">,
+  now: () => number = () => performance.now(),
+) {
+  let last: number | null = null
+  // Parts of a pixel that have not been scrolled yet.
+  const rest = { x: 0, y: 0 }
+
+  return (perSecondX: number, perSecondY: number) => {
+    const time = now()
+    // A stalled page must not make the canvas jump afterwards.
+    const seconds = last === null ? 0 : Math.min(time - last, 50) / 1000
+    last = time
+
+    rest.x = perSecondX === 0 ? 0 : rest.x + perSecondX * seconds
+    rest.y = perSecondY === 0 ? 0 : rest.y + perSecondY * seconds
+    const x = Math.trunc(rest.x)
+    const y = Math.trunc(rest.y)
+    rest.x -= x
+    rest.y -= y
+    if (x !== 0) scroller.scrollLeft += x
+    if (y !== 0) scroller.scrollTop += y
+  }
+}

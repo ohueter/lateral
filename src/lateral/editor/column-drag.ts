@@ -1,6 +1,6 @@
 import type { EditorView } from "@tiptap/pm/view"
 import { moveColumn } from "./moves"
-import { centerColumn, scrollerOf } from "./scroll"
+import { centerColumn, edgePull, scrollerOf, steadyScroll } from "./scroll"
 
 /**
  * Dragging a column to a new place in the row (FR-16).
@@ -16,7 +16,7 @@ import { centerColumn, scrollerOf } from "./scroll"
  */
 
 const EDGE = 96 // px from the canvas edge where dragging starts to scroll
-const MAX_SPEED = 18 // px per frame
+const MAX_SPEED = 1080 // px per second, with the pointer at the edge
 const GHOST_SCALE = 0.6
 
 function columnElements(view: EditorView): HTMLElement[] {
@@ -127,15 +127,12 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
     })
   }
 
+  // While dragging near the left or right edge, scroll the canvas that way:
+  // slowly where the edge zone begins, fastest at the edge itself.
+  const scroll = steadyScroll(scroller)
   const tick = () => {
     const bounds = scroller.getBoundingClientRect()
-    let speed = 0
-    if (pointer.x < bounds.left + EDGE) {
-      speed = -MAX_SPEED * Math.min(1, (bounds.left + EDGE - pointer.x) / EDGE)
-    } else if (pointer.x > bounds.right - EDGE) {
-      speed = MAX_SPEED * Math.min(1, (pointer.x - (bounds.right - EDGE)) / EDGE)
-    }
-    if (speed !== 0) scroller.scrollLeft += speed
+    scroll(MAX_SPEED * edgePull(pointer.x, bounds.left, bounds.right, EDGE), 0)
     update()
     frame = requestAnimationFrame(tick)
   }
