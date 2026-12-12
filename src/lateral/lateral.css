@@ -765,3 +765,161 @@ body {
   border-radius: 2px;
   pointer-events: none;
 }
+
+/* ---------- Markdown shown while editing ---------- */
+
+/* The heading the cursor is in shows its # signs. They are not part of the
+   text: the heading's level is changed with the toolbar or by retyping. */
+.lateral-editor :is(h1, h2, h3, h4, h5, h6).lateral-md-active::before {
+  content: attr(data-md);
+  margin-right: 0.3em;
+  /* A paler shade of the heading's own colour, in both themes. */
+  color: color-mix(in srgb, currentColor 40%, transparent);
+  font-weight: 400;
+}
+
+/* An empty heading already uses this place for its hint ("Column title").
+   Show the # signs, then the cursor, then the hint. */
+.lateral-editor :is(h1, h2, h3, h4, h5, h6).lateral-md-active.is-empty {
+  display: flex;
+}
+
+/* The long selectors outweigh the template's rule for the hint. */
+.tiptap.ProseMirror.lateral-editor
+  :is(h1, h2, h3, h4, h5, h6).lateral-md-active.is-empty[data-placeholder]::before {
+  content: attr(data-md);
+  position: static;
+  width: auto;
+  height: auto;
+  color: color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.tiptap.ProseMirror.lateral-editor
+  :is(h1, h2, h3, h4, h5, h6).lateral-md-active.is-empty[data-placeholder]::after {
+  content: attr(data-placeholder);
+  color: var(--placeholder-color);
+  pointer-events: none;
+}
+
+/* A code block: a line for the opening backticks and the language, the
+   code, a line for the closing backticks. The two lines are always there
+   and only show while the cursor is in the block, so the code stays put. */
+.tiptap.ProseMirror pre.lateral-code-block {
+  padding: 0.3em 1em;
+}
+
+.lateral-code-fence {
+  display: flex;
+  font-family: "JetBrains Mono NL", monospace;
+  font-size: 0.875em;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--tt-codeblock-text) 50%, transparent);
+  white-space: pre;
+  user-select: none;
+  visibility: hidden;
+}
+
+.lateral-md-active > .lateral-code-fence {
+  visibility: visible;
+}
+
+.tiptap.ProseMirror pre.lateral-code-block > code {
+  display: block;
+  padding: 0;
+  overflow-x: auto;
+}
+
+.lateral-code-language {
+  min-width: 2ch;
+  max-width: 100%;
+  padding: 0;
+  font: inherit;
+  color: var(--tt-codeblock-text);
+  background: none;
+  border: none;
+  border-radius: 2px;
+  outline: none;
+}
+
+.lateral-code-language::placeholder {
+  color: var(--lateral-muted);
+  font-style: italic;
+  opacity: 0.6;
+}
+
+.lateral-code-language:focus {
+  background: color-mix(in srgb, var(--lateral-accent) 12%, transparent);
+}
+
+/* ---------- Colours for code ---------- */
+
+.lateral-editor pre {
+  --code-comment: #6e7781;
+  --code-keyword: #cf222e;
+  --code-string: #0a3069;
+  --code-number: #0550ae;
+  --code-function: #8250df;
+  --code-type: #953800;
+  --code-tag: #116329;
+  --code-added: #dafbe1;
+  --code-removed: #ffebe9;
+}
+
+.dark .lateral-editor pre {
+  --code-comment: #8b949e;
+  --code-keyword: #ff7b72;
+  --code-string: #a5d6ff;
+  --code-number: #79c0ff;
+  --code-function: #d2a8ff;
+  --code-type: #ffa657;
+  --code-tag: #7ee787;
+  --code-added: #12261e;
+  --code-removed: #2d1316;
+}
+
+.lateral-editor pre :is(.hljs-comment, .hljs-quote) {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.lateral-editor pre :is(.hljs-keyword, .hljs-selector-tag, .hljs-doctag, .hljs-template-tag) {
+  color: var(--code-keyword);
+}
+
+.lateral-editor pre :is(.hljs-string, .hljs-regexp, .hljs-meta .hljs-string) {
+  color: var(--code-string);
+}
+
+.lateral-editor
+  pre
+  :is(.hljs-number, .hljs-literal, .hljs-attr, .hljs-attribute, .hljs-variable, .hljs-property, .hljs-symbol, .hljs-meta, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id) {
+  color: var(--code-number);
+}
+
+.lateral-editor pre :is(.hljs-title, .hljs-section, .hljs-selector-pseudo) {
+  color: var(--code-function);
+}
+
+.lateral-editor pre :is(.hljs-built_in, .hljs-type, .hljs-title.class_, .hljs-template-variable) {
+  color: var(--code-type);
+}
+
+.lateral-editor pre :is(.hljs-tag, .hljs-name, .hljs-bullet) {
+  color: var(--code-tag);
+}
+
+.lateral-editor pre .hljs-emphasis {
+  font-style: italic;
+}
+
+.lateral-editor pre .hljs-strong {
+  font-weight: 600;
+}
+
+.lateral-editor pre .hljs-addition {
+  background: var(--code-added);
+}
+
+.lateral-editor pre .hljs-deletion {
+  background: var(--code-removed);
+}
