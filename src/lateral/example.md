@@ -21,7 +21,7 @@ Put the cursor at the start of a column's title and press Backspace. The title b
 
 ### Scrolling
 
-Every column scrolls on its own, so you can line up two parts of a long document side by side.
+The whole canvas scrolls, sideways and up and down. The small map in the bottom right corner shows the whole document. Click or drag in it to jump to a place.
 
 ## Moving things
 
