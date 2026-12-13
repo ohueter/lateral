@@ -1,6 +1,7 @@
 import type { EditorView } from "@tiptap/pm/view"
 import { moveColumn } from "./moves"
 import { centerColumn, edgePull, scrollerOf, speedUp, steadyScroll } from "./scroll"
+import { firstColumnIndex, introduction } from "./title"
 
 /**
  * Dragging a column to a new place in the row (FR-16).
@@ -74,7 +75,11 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
   if (event.button !== 0) return
   event.preventDefault()
 
-  const from = view.state.doc.resolve(columnPos).index(0)
+  const { doc } = view.state
+  // Counted among the columns, without the title in front of them.
+  const from = doc.resolve(columnPos).index(0) - firstColumnIndex(doc)
+  // The introduction always stays first.
+  const lowest = introduction(doc) ? 1 : 0
   const scroller = scrollerOf(view)
   const columns = columnElements(view)
   const dragged = columns[from]
@@ -117,10 +122,10 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
 
     // The column takes the place whose middle is closest to the pointer, so
     // moving half a column's width is enough to swap with a neighbour.
-    // Place 0 belongs to the introduction, which always stays first.
+    // If there is an introduction, place 0 belongs to it.
     const x = pointer.x - scrollerLeft()
     const firstMiddle = slots[0].left + slots[0].width / 2
-    const place = Math.min(slots.length - 1, Math.max(1, Math.round((x - firstMiddle) / step)))
+    const place = Math.min(slots.length - 1, Math.max(lowest, Math.round((x - firstMiddle) / step)))
     // `target` is the column it is put in front of, counted before the move.
     const index = place > from ? place + 1 : place
     if (index === target && frame !== 0) return

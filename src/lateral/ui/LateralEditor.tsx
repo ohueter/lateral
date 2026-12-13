@@ -2,7 +2,7 @@ import type { JSONContent } from "@tiptap/core"
 import { FindAndReplace } from "@tiptap/extension-find-and-replace"
 import { Placeholder, Selection } from "@tiptap/extensions"
 import { EditorContent, EditorContext, useEditor } from "@tiptap/react"
-import { type ReactNode, useEffect, useMemo, useState } from "react"
+import { type ReactNode, useMemo, useRef, useState } from "react"
 
 import "@/components/tiptap-node/blockquote-node/blockquote-node.css"
 import "@/components/tiptap-node/code-block-node/code-block-node.css"
@@ -15,22 +15,23 @@ import "@/components/tiptap-node/paragraph-node/paragraph-node.css"
 import { BlockDrag } from "../editor/block-drag"
 import { Column, ColumnsDocument, isColumnHeading } from "../editor/column"
 import { contentExtensions } from "../editor/content-extensions"
-import { CopyMarkdown, connectTitle } from "../editor/clipboard"
+import { CopyMarkdown } from "../editor/clipboard"
 import { FollowCursor } from "../editor/follow-cursor"
 import { InlineMarkdown } from "../editor/inline-markdown"
 import { MarkdownMarks } from "../editor/markdown-marks"
 import { NormalizeColumns } from "../editor/normalize-columns"
+import { fromEditorContent, isTitle, Title, toEditorContent } from "../editor/title"
 import { EditorToolbar, ToolbarExtras } from "./EditorToolbar"
 import { Minimap } from "./Minimap"
 
 interface LateralEditorProps {
-  /** The content to start with. Later changes to this prop are ignored. */
+  /** The columns to start with. Later changes to this prop are ignored. */
   initialContent: JSONContent
-  /** Called with the new content after every change. */
+  /** The title to start with. Later changes to this prop are ignored. */
+  initialTitle: string
+  /** Called with the columns after every change. */
   onChange: (content: JSONContent) => void
-  /** The document's title. It is shown above the first column. */
-  title: string
-  /** Called when the title is edited, or a paste into the empty document brings one along. */
+  /** Called with the title when it has changed. */
   onTitleChange: (title: string) => void
   /** What stands at the left end of the header row, before the toolbar. */
   headerStart?: ReactNode
@@ -41,25 +42,29 @@ interface LateralEditorProps {
 }
 
 /**
- * The editor: one Tiptap document whose top-level nodes are the columns,
- * with one header row above it (the toolbar in its middle) and the
- * document's title above the first column.
+ * The editor: one Tiptap document that holds the title and, after it, the
+ * columns. Above it is one header row with the toolbar in its middle. The
+ * title is shown above the first column.
  *
  * It knows nothing about files or storage. It gets content, reports changes,
  * and leaves the rest to whoever uses it.
  */
 export function LateralEditor({
   initialContent,
+  initialTitle,
   onChange,
-  title,
   onTitleChange,
   headerStart,
   headerEnd,
   children,
 }: LateralEditorProps) {
+  // The title as it was last reported, to report it only when it changes.
+  const reportedTitle = useRef(initialTitle)
+
   const editor = useEditor({
     extensions: [
       ColumnsDocument,
+      Title,
       Column,
       NormalizeColumns,
       BlockDrag,
@@ -76,10 +81,11 @@ export function LateralEditor({
         includeChildren: true,
         // The empty introduction gets its hint from the stylesheet, which
         // knows where a block sits. This function only sees the block itself.
-        placeholder: ({ node }) => (isColumnHeading(node) ? "Column title" : ""),
+        placeholder: ({ node }) =>
+          isTitle(node) ? "Untitled" : isColumnHeading(node) ? "Column title" : "",
       }),
     ],
-    content: initialContent,
+    content: toEditorContent(initialContent, initialTitle),
     editorProps: {
       // A file dropped on the page opens as a new document (see App). Keep
       // the editor from also inserting something for it.
@@ -92,14 +98,16 @@ export function LateralEditor({
         class: "lateral-editor",
       },
     },
-    onUpdate: ({ editor }) => onChange(editor.getJSON()),
+    onUpdate: ({ editor }) => {
+      // Outside the editor, the title and the columns are kept apart.
+      const { title, content } = fromEditorContent(editor.getJSON())
+      onChange(content)
+      if (title !== reportedTitle.current) {
+        reportedTitle.current = title
+        onTitleChange(title)
+      }
+    },
   })
-
-  // The title is not part of the editor's text. Copying needs it, and
-  // pasting can set it.
-  useEffect(() => {
-    if (editor) connectTitle(editor, title, onTitleChange)
-  }, [editor, title, onTitleChange])
 
   const context = useMemo(() => ({ editor }), [editor])
   // The canvas element, once it exists. The minimap watches and scrolls it.
@@ -118,26 +126,7 @@ export function LateralEditor({
       {children}
       <div className="lateral-canvas-wrap">
         <div ref={setCanvas} className="lateral-canvas">
-          <div className="lateral-canvas-main">
-            {/* Above the first column, and moving with it. It is not part of
-                the editor's text. */}
-            <input
-              className="lateral-title"
-              value={title}
-              placeholder="Untitled"
-              aria-label="Document title"
-              spellCheck={false}
-              onChange={(event) => onTitleChange(event.target.value)}
-              onKeyDown={(event) => {
-                // From the title, down into the text.
-                if (event.key !== "Enter" && event.key !== "ArrowDown") return
-                if (event.nativeEvent.isComposing) return
-                event.preventDefault()
-                editor?.commands.focus("start")
-              }}
-            />
-            <EditorContent editor={editor} role="presentation" className="lateral-editor-content" />
-          </div>
+          <EditorContent editor={editor} role="presentation" className="lateral-editor-content" />
           <div className="lateral-canvas-end">
             <button
               type="button"

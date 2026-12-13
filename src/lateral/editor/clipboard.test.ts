@@ -2,8 +2,9 @@
 import { AllSelection, NodeSelection, TextSelection } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
 import { parseMarkdown, serializeMarkdown } from "../model/markdown"
-import { markdownOfSelection, sliceOfMarkdown, titleOfPaste } from "./clipboard"
+import { markdownOfSelection, sliceOfMarkdown } from "./clipboard"
 import { editorSchema } from "./schema"
+import { toEditorContent } from "./title"
 
 const md = [
   "Intro with **bold** text.",
@@ -26,7 +27,8 @@ const md = [
   "See [a link](https://example.org).",
 ].join("\n")
 
-const doc = editorSchema().nodeFromJSON(parseMarkdown(md).content)
+// As in the editor: the title first, then the columns.
+const doc = editorSchema().nodeFromJSON(toEditorContent(parseMarkdown(md).content, "The title"))
 
 /** The position of `text` in the document, or behind it. */
 function pos(text: string, end = false) {
@@ -40,8 +42,8 @@ function pos(text: string, end = false) {
   return found
 }
 
-const copy = (from: string, to: string, title = "The title") =>
-  markdownOfSelection(TextSelection.create(doc, pos(from), pos(to, true)), title)
+const copy = (from: string, to: string) =>
+  markdownOfSelection(TextSelection.create(doc, pos(from), pos(to, true)))
 
 describe("copying puts markdown on the clipboard", () => {
   test("text inside one block keeps its formatting, without the block's marker", () => {
@@ -69,15 +71,19 @@ describe("copying puts markdown on the clipboard", () => {
   })
 
   test("the whole document comes with its title", () => {
-    expect(markdownOfSelection(new AllSelection(doc), "The title")).toBe(`# The title\n\n${md}`)
-    expect(markdownOfSelection(new AllSelection(doc), "  ")).toBe(md)
-    // Selected from the first character to the last, the same.
-    const all = TextSelection.create(doc, pos("Intro"), pos("a link", true) + 1)
-    expect(markdownOfSelection(all, "The title")).toBe(`# The title\n\n${md}`)
+    expect(markdownOfSelection(new AllSelection(doc))).toBe(`# The title\n\n${md}`)
+    const untitled = editorSchema().nodeFromJSON(toEditorContent(parseMarkdown(md).content, ""))
+    expect(markdownOfSelection(new AllSelection(untitled))).toBe(md)
   })
 
-  test("a part of the document comes without it", () => {
-    expect(copy("ntro", "a link")).not.toContain("# The title")
+  test("a selection that begins in the title begins with it", () => {
+    expect(copy("title", "with")).toBe("# title\n\nIntro with")
+    // Inside the title alone, it is just its words.
+    expect(copy("The", "title")).toBe("The title")
+  })
+
+  test("a part of the text comes without the title", () => {
+    expect(copy("Intro", "a link")).not.toContain("The title")
   })
 
   test("one selected block is copied whole", () => {
@@ -91,7 +97,7 @@ describe("copying puts markdown on the clipboard", () => {
   })
 
   test("nothing selected is nothing", () => {
-    expect(markdownOfSelection(TextSelection.create(doc, pos("Intro")), "T")).toBe("")
+    expect(markdownOfSelection(TextSelection.create(doc, pos("Intro")))).toBe("")
   })
 })
 
@@ -132,7 +138,7 @@ describe("pasting reads markdown", () => {
   })
 
   test("what was copied comes back the same", () => {
-    const copied = markdownOfSelection(new AllSelection(doc), "")
+    const copied = copy("Intro", "a link") + "."
     const slice = sliceOfMarkdown(copied, schema)
     const column = schema.nodes.column.create(null, slice?.content)
     const back = serializeMarkdown({
@@ -154,39 +160,5 @@ describe("pasting reads markdown", () => {
       "paragraph:first line\nsecond line",
       "paragraph:new paragraph",
     ])
-  })
-})
-
-describe("a title in what is pasted", () => {
-  const schema = editorSchema()
-  const empty = schema.nodeFromJSON(parseMarkdown("").content)
-  const pasted = (text: string) => sliceOfMarkdown(text, schema) as NonNullable<ReturnType<typeof sliceOfMarkdown>>
-  const kinds = (slice: { content: { forEach: (f: (node: { type: { name: string }; textContent: string }) => void) => void } }) => {
-    const found: string[] = []
-    slice.content.forEach((node) => found.push(`${node.type.name}:${node.textContent}`))
-    return found
-  }
-
-  test("becomes the document's title when the document is empty", () => {
-    const found = titleOfPaste(pasted("# The *new* title\n\ntext\n\n## Column"), empty, "")
-    expect(found?.title).toBe("The new title")
-    expect(kinds(found?.rest as never)).toEqual(["paragraph:text", "heading:Column"])
-  })
-
-  test("a title alone leaves nothing to paste", () => {
-    const found = titleOfPaste(pasted("# Only a title"), empty, " ")
-    expect(found?.title).toBe("Only a title")
-    expect(found?.rest.size).toBe(0)
-  })
-
-  test("stays a heading when the document has text or a title already", () => {
-    const slice = pasted("# Heading\n\ntext")
-    expect(titleOfPaste(slice, empty, "My title")).toBeNull()
-    expect(titleOfPaste(slice, doc, "")).toBeNull()
-  })
-
-  test("only a first-level heading at the very start counts", () => {
-    expect(titleOfPaste(pasted("text\n\n# Heading"), empty, "")).toBeNull()
-    expect(titleOfPaste(pasted("## Column\n\ntext"), empty, "")).toBeNull()
   })
 })

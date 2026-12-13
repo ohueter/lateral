@@ -8,16 +8,21 @@ export function isColumnHeading(node: PMNode | null | undefined): boolean {
   return node?.type.name === "heading" && node.attrs.level === COLUMN_HEADING_LEVEL
 }
 
-/** The document: a row of columns instead of a list of blocks. */
+/**
+ * The document: the title, then a row of columns instead of a list of
+ * blocks. The editor always has a title (see normalize-columns.ts); it is
+ * optional here because a document is stored without it.
+ */
 export const ColumnsDocument = Node.create({
   name: "doc",
   topNode: true,
-  content: `${COLUMN}+`,
+  content: `title? ${COLUMN}+`,
 })
 
 /**
  * One column of the canvas: a second-level heading and everything under it.
- * The first column is the introduction and has no heading.
+ * Text before the first such heading is in a column without one, the
+ * introduction, which is always the first column.
  */
 export const Column = Node.create({
   name: COLUMN,

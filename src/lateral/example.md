@@ -1,6 +1,6 @@
 # A short tour of Lateral
 
-Lateral shows a markdown document sideways. This first column is the **introduction**: everything in the file before the first second-level heading.
+Lateral shows a markdown document sideways. This first column is the **introduction**: everything in the file before the first second-level heading. It is only there while it has text. In a document without one, press Enter in the title to get it.
 
 Scroll to the right, or click a column at the edge, to move along the document. The column you work in settles in the middle of the window.
 

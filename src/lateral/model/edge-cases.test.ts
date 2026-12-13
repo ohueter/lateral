@@ -158,7 +158,6 @@ describe("typed text that looks like markdown", () => {
       content: {
         type: "doc",
         content: [
-          { type: "column", content: [{ type: "paragraph" }] },
           {
             type: "column",
             content: [{ type: "heading", attrs: { level: 2 }, content: [text("C #")] }],
@@ -167,6 +166,6 @@ describe("typed text that looks like markdown", () => {
       },
     }
     const again = parseMarkdown(serializeMarkdown(doc))
-    expect(again.content.content?.[1].content?.[0].content?.[0].text).toBe("C #")
+    expect(again.content.content?.[0].content?.[0].content?.[0].text).toBe("C #")
   })
 })
