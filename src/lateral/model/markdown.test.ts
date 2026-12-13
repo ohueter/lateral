@@ -27,15 +27,18 @@ describe("parseMarkdown", () => {
     ])
   })
 
-  test("always has an introduction column, even when it is empty", () => {
-    expect(columnHeadings("## A\n\na")).toEqual([null, "A"])
+  test("has an introduction column only for text before the first heading", () => {
+    expect(columnHeadings("intro\n\n## A\n\na")).toEqual([null, "A"])
+    expect(columnHeadings("## A\n\na")).toEqual(["A"])
+    expect(columnHeadings("# T\n\n## A\n\n## B")).toEqual(["A", "B"])
+    // A document with nothing in it still has one column to type in.
     expect(columnHeadings("")).toEqual([null])
   })
 
   test("keeps further first-level headings inside their column", () => {
     const doc = parseMarkdown("# T\n\n## A\n\n# Other\n\ntext")
     expect(doc.title).toBe("T")
-    expect(doc.content.content?.[1].content?.map((n) => n.type)).toEqual([
+    expect(doc.content.content?.[0].content?.map((n) => n.type)).toEqual([
       "heading",
       "heading",
       "paragraph",

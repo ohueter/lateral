@@ -2,12 +2,13 @@ import { getSchema, isNodeEmpty, type JSONContent } from "@tiptap/core"
 import type { Schema } from "@tiptap/pm/model"
 import { Column, ColumnsDocument } from "./column"
 import { contentExtensions } from "./content-extensions"
+import { Title } from "./title"
 
 let schema: Schema | null = null
 
 /** The rules for what an editor document may contain. */
 export function editorSchema(): Schema {
-  schema ??= getSchema([ColumnsDocument, Column, ...contentExtensions()])
+  schema ??= getSchema([ColumnsDocument, Title, Column, ...contentExtensions()])
   return schema
 }
 

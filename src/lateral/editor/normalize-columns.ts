@@ -1,34 +1,26 @@
 import { Extension } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state"
-import { COLUMN } from "../model/columns"
 import { isColumnHeading } from "./column"
+import { dropEmptyIntroduction, firstColumnIndex, isTitle, promoteTitle, TITLE } from "./title"
 
 /**
  * Finds the first place where the document breaks the column rule and fixes
  * it with one step. Returns false when the document is fine.
  *
- * The rule: the first column never starts with a second-level heading, every
- * other column starts with one, and no column has one anywhere else.
+ * The rule: a second-level heading always starts a column, and only the
+ * first column may be without one (the introduction).
  */
 function fixOne(tr: Transaction): boolean {
   const doc = tr.doc
-  const columnType = doc.type.schema.nodes[COLUMN]
-  const paragraphType = doc.type.schema.nodes.paragraph
-
-  // The introduction got a heading at its top: give the document a new,
-  // empty introduction in front of it.
-  if (isColumnHeading(doc.firstChild?.firstChild)) {
-    tr.insert(0, columnType.create(null, paragraphType.create()))
-    return true
-  }
+  const first = firstColumnIndex(doc)
 
   let fixed = false
   doc.forEach((column: PMNode, columnPos: number, columnIndex: number) => {
-    if (fixed) return
+    if (fixed || isTitle(column)) return
 
     // A column that lost its heading is merged into the column on its left.
-    if (columnIndex > 0 && !isColumnHeading(column.firstChild)) {
+    if (columnIndex > first && !isColumnHeading(column.firstChild)) {
       tr.join(columnPos)
       fixed = true
       return
@@ -51,6 +43,19 @@ export function normalizeColumns(tr: Transaction): Transaction {
   return tr
 }
 
+/**
+ * Everything the editor's document must always fulfil: it begins with a
+ * title, it keeps the column rule, and (the file's rule) a `#` heading at
+ * the very start of a document without a title is the title.
+ */
+export function normalizeDocument(tr: Transaction): Transaction {
+  if (!isTitle(tr.doc.firstChild)) tr.insert(0, tr.doc.type.schema.nodes[TITLE].create())
+  normalizeColumns(tr)
+  // After the columns: only then is it certain what the very start is.
+  promoteTitle(tr)
+  return tr
+}
+
 export const normalizeColumnsKey = new PluginKey("lateralNormalizeColumns")
 
 /**
@@ -66,8 +71,23 @@ export const NormalizeColumns = Extension.create({
         key: normalizeColumnsKey,
         appendTransaction(transactions, _oldState, newState) {
           if (!transactions.some((transaction) => transaction.docChanged)) return null
-          const tr = normalizeColumns(newState.tr)
+          const tr = normalizeDocument(newState.tr)
           return tr.docChanged ? tr : null
+        },
+      }),
+
+      // The introduction is only there while it has text or the cursor is
+      // in it. Taking it away is a change like any other and can be undone:
+      // if it were not, undo could not bring back text that was deleted from
+      // it before it went. So undo and redo are left alone here. An empty
+      // introduction they bring back stays until the cursor moves again.
+      new Plugin({
+        key: new PluginKey("lateralVanishingIntroduction"),
+        appendTransaction(transactions, _oldState, newState) {
+          if (!transactions.some((tr) => tr.docChanged || tr.selectionSet)) return null
+          if (transactions.some((tr) => tr.getMeta("history$"))) return null
+          const tr = newState.tr
+          return dropEmptyIntroduction(tr) ? tr : null
         },
       }),
     ]

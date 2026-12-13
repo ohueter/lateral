@@ -62,7 +62,7 @@ export default function App() {
     saveTimer.current = window.setTimeout(saveNow, SAVE_DELAY)
   }, [saveNow])
 
-  // The title field changes the title, and so does a paste that brings one.
+  // The title is edited in the editor, which reports it here.
   const changeTitle = useCallback(
     (title: string) => {
       if (!docRef.current) return
@@ -171,7 +171,7 @@ export default function App() {
       <LateralEditor
         key={editorKey}
         initialContent={doc.content}
-        title={doc.title}
+        initialTitle={doc.title}
         onTitleChange={changeTitle}
         onChange={(content) => {
           contentRef.current = content

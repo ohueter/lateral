@@ -74,6 +74,11 @@ export interface MarkedHeading extends Marked {
   level: number
 }
 
+/** The document's title: the `# ` heading at the very start of the file. */
+export interface MarkedTitle extends Marked {
+  kind: "title"
+}
+
 export interface MarkedListItem extends Marked {
   kind: "list"
   type: ListMarker["type"]
@@ -91,11 +96,16 @@ export interface MarkedCodeBlock extends Marked {
   kind: "codeBlock"
 }
 
-export type MarkedBlock = MarkedHeading | MarkedListItem | MarkedQuote | MarkedCodeBlock
+export type MarkedBlock =
+  | MarkedTitle
+  | MarkedHeading
+  | MarkedListItem
+  | MarkedQuote
+  | MarkedCodeBlock
 
 /**
- * The block the cursor is in, if it is one that shows its markdown: a
- * heading, a code block, a paragraph of a quote, or the first paragraph of
+ * The block the cursor is in, if it is one that shows its markdown: the
+ * title, a heading, a code block, a paragraph of a quote, or the first paragraph of
  * a list item.
  */
 export function markedBlock(selection: Selection): MarkedBlock | null {
@@ -105,6 +115,7 @@ export function markedBlock(selection: Selection): MarkedBlock | null {
   const from = $head.before()
   const to = $head.after()
 
+  if (block.type.name === "title") return { kind: "title", from, to, marker: "# " }
   if (block.type.name === "heading") {
     const level: number = block.attrs.level
     return { kind: "heading", from, to, level, marker: `${"#".repeat(level)} ` }

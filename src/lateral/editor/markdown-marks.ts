@@ -13,16 +13,19 @@ import {
   type MarkedHeading,
   type MarkedListItem,
   type MarkedQuote,
+  type MarkedTitle,
 } from "./markers"
+import { titleToBlock } from "./title"
 
-type Marked = MarkedHeading | MarkedListItem | MarkedQuote
+type Marked = MarkedTitle | MarkedHeading | MarkedListItem | MarkedQuote
 
 /**
  * Shows the markdown of the block that is being edited, as text that can
  * be edited too.
  *
- * A heading shows its `#` signs, a list item its `-`, `1.` or `- [ ]` and
- * a quoted paragraph its `>` in a small text field in front of the text. (A code block shows its
+ * The title and a heading show their `#` signs, a list item its `-`, `1.`
+ * or `- [ ]` and a quoted paragraph its `>` in a small text field in front
+ * of the text. (A code block shows its
  * backticks itself, see code-block.ts.) The rules of the field:
  *
  * - While its text is a marker markdown knows, every change takes effect
@@ -68,7 +71,7 @@ export const MarkdownMarks = Extension.create({
     }
 
     const isMarker = (block: Marked, text: string) =>
-      block.kind === "heading"
+      block.kind === "heading" || block.kind === "title"
         ? readHeadingMarker(text) !== null
         : block.kind === "quote"
           ? readQuoteMarker(text)
@@ -110,6 +113,16 @@ export const MarkdownMarks = Extension.create({
     /** Changes the document to match a marker typed into the field. */
     const apply = (block: Marked, text: string) => {
       const { view } = editor
+      if (block.kind === "title") {
+        // More than one `#`: no longer the title, but a heading at the
+        // start of the text. (Back to one `#`, it is the title again.)
+        const level = readHeadingMarker(text)
+        if (level === null || level === 1) return
+        const tr = view.state.tr
+        const start = titleToBlock(tr, "heading", level, "")
+        if (start !== null) view.dispatch(tr.setSelection(TextSelection.create(tr.doc, start)))
+        return
+      }
       if (block.kind === "heading") {
         const level = readHeadingMarker(text)
         if (level === null || level === block.level) return
@@ -153,8 +166,10 @@ export const MarkdownMarks = Extension.create({
       const tr = view.state.tr
       const rest = input.value
       const start =
-        block.kind === "heading"
-          ? headingToText(tr, block, rest)
+        block.kind === "title"
+          ? titleToBlock(tr, "paragraph", null, rest)
+          : block.kind === "heading"
+            ? headingToText(tr, block, rest)
           : block.kind === "quote"
             ? unquote(tr, block, rest)
             : unlistItem(tr, block, rest)

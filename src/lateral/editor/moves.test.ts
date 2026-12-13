@@ -184,9 +184,8 @@ describe("normalizeColumns", () => {
     ])
   })
 
-  test("gives the document a new introduction when the old one became a section", () => {
+  test("a first column that starts with a heading needs no introduction", () => {
     expect(normalized([["## Now a heading", "text"], ["## A"]])).toEqual([
-      "",
       "##Now a heading | text",
       "##A",
     ])

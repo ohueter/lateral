@@ -3,10 +3,10 @@ import type { JSONContent } from "@tiptap/core"
 /**
  * A Lateral document is a row of columns. The rule that ties it to markdown:
  *
- * - The first column is the introduction. It holds everything before the
- *   first second-level heading and never starts with one.
- * - Every other column starts with a second-level heading, and that is the
- *   only second-level heading in it.
+ * - A second-level heading starts a column, and it is the only one in it.
+ * - Text before the first such heading is in a column of its own, the
+ *   introduction. Without such text there is no introduction; a document
+ *   with nothing in it has one empty column.
  *
  * So a column boundary and a `## ` line in the file are the same thing, and
  * converting between the two forms never needs extra information.
@@ -42,6 +42,8 @@ export function splitIntoColumns(blocks: JSONContent[]): JSONContent[] {
       columns[columns.length - 1].push(block)
     }
   }
+  // No text before the first heading: no introduction.
+  if (columns[0].length === 0 && columns.length > 1) columns.shift()
   return columns.map(column)
 }
 

@@ -1,7 +1,8 @@
-import { Extension, isNodeEmpty, type Editor } from "@tiptap/core"
-import { Fragment, Slice, type Node as PMNode, type Schema } from "@tiptap/pm/model"
-import { Plugin, PluginKey, Selection } from "@tiptap/pm/state"
+import { Extension } from "@tiptap/core"
+import { Fragment, Slice, type Schema } from "@tiptap/pm/model"
+import { Plugin, PluginKey, type Selection } from "@tiptap/pm/state"
 import { parseMarkdownBlocks, serializeMarkdown } from "../model/markdown"
+import { fromEditorContent } from "./title"
 
 /**
  * What copying puts on the clipboard as plain text: the markdown of the
@@ -12,12 +13,13 @@ import { parseMarkdownBlocks, serializeMarkdown } from "../model/markdown"
  *   block it stands in.
  * - A selection over several blocks is copied with everything around it:
  *   headings, lists, quotes, and `##` for the columns.
- * - With the whole document selected, the title comes first as a `# ` line.
+ * - The title is part of the text. If the selection reaches into it, the
+ *   copy begins with it as a `# ` line.
  * - Code from inside a code block is copied as it is.
  *
  * This file knows nothing about the screen.
  */
-export function markdownOfSelection(selection: Selection, title = ""): string {
+export function markdownOfSelection(selection: Selection): string {
   const { $from, $to, from, to } = selection
   const doc = $from.doc
   if (from === to) return ""
@@ -29,9 +31,9 @@ export function markdownOfSelection(selection: Selection, title = ""): string {
     return write("", { type: "doc", content: [{ type: "column", content: [paragraph.toJSON()] }] })
   }
 
-  const everything = from <= Selection.atStart(doc).from && to >= Selection.atEnd(doc).to
   // The selected part with all that is around it, so a list stays a list.
-  return write(everything ? title : "", doc.cut(from, to).toJSON())
+  const { title, content } = fromEditorContent(doc.cut(from, to).toJSON())
+  return write(title, content)
 }
 
 const write = (title: string, content: Parameters<typeof serializeMarkdown>[0]["content"]) =>
@@ -42,7 +44,8 @@ const write = (title: string, content: Parameters<typeof serializeMarkdown>[0]["
  * markdown, so headings, lists, quotes and code blocks arrive as such.
  *
  * A `##` heading starts a new column, as it does when typed. A `#` heading
- * stays a heading: the title is not part of the editor's text.
+ * at the very start of a document without a title becomes its title, by
+ * the same rule as when it is typed (see normalize-columns.ts).
  *
  * Returns null if the text gives nothing the document can hold.
  */
@@ -61,59 +64,13 @@ export function sliceOfMarkdown(text: string, schema: Schema): Slice | null {
 }
 
 /**
- * A paste that begins with a `#` heading, into a document that has neither
- * text nor a title: the heading is the document's title, as it would be in
- * a file that is opened. Returns the title and the rest of what was pasted,
- * or null if this is not such a paste.
- */
-export function titleOfPaste(
-  slice: Slice,
-  doc: PMNode,
-  title: string,
-): { title: string; rest: Slice } | null {
-  if (title.trim() !== "" || !isNodeEmpty(doc)) return null
-  const first = slice.content.firstChild
-  if (first?.type.name !== "heading" || first.attrs.level !== 1) return null
-  const found = first.textContent.trim()
-  if (!found) return null
-  const rest = slice.content.cut(first.nodeSize)
-  return { title: found, rest: rest.size ? new Slice(rest, 0, slice.openEnd) : Slice.empty }
-}
-
-export interface CopyMarkdownStorage {
-  /**
-   * The document's title as it is now. It is not part of the editor's text,
-   * so whoever shows the title keeps this up to date.
-   */
-  title: string
-  /** Called when a paste brings a title along. */
-  onTitle: ((title: string) => void) | null
-}
-
-/**
- * Tells the editor the document's title, for copying the whole document,
- * and whom to tell when a paste brings a new one.
- */
-export function connectTitle(editor: Editor, title: string, onTitle: (title: string) => void) {
-  const storage = editor.storage as unknown as { lateralCopyMarkdown: CopyMarkdownStorage }
-  storage.lateralCopyMarkdown.title = title
-  storage.lateralCopyMarkdown.onTitle = onTitle
-}
-
-/**
  * Makes copy and cut put markdown on the clipboard (see markdownOfSelection)
  * and reads pasted plain text as markdown (see sliceOfMarkdown).
  */
-export const CopyMarkdown = Extension.create<Record<string, never>, CopyMarkdownStorage>({
+export const CopyMarkdown = Extension.create({
   name: "lateralCopyMarkdown",
 
-  addStorage() {
-    return { title: "", onTitle: null }
-  },
-
   addProseMirrorPlugins() {
-    const title = () => this.storage.title
-    const storage = this.storage
     return [
       new Plugin({
         key: new PluginKey("lateralCopyMarkdown"),
@@ -126,18 +83,7 @@ export const CopyMarkdown = Extension.create<Record<string, never>, CopyMarkdown
             if (!slice.eq(selection.content())) {
               return slice.content.textBetween(0, slice.content.size, "\n\n")
             }
-            return markdownOfSelection(selection, title())
-          },
-
-          // A `#` heading at the start of what is pasted into an empty
-          // document is its title. Pasting without formatting never makes
-          // a heading, so it never gets a title this way.
-          transformPasted(slice, view, plain) {
-            if (plain || !storage.onTitle) return slice
-            const found = titleOfPaste(slice, view.state.doc, storage.title)
-            if (!found) return slice
-            storage.onTitle(found.title)
-            return found.rest
+            return markdownOfSelection(selection)
           },
 
           // Called for text that comes without a formatted copy, such as

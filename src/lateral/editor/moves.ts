@@ -1,5 +1,6 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { TextSelection, type Transaction } from "@tiptap/pm/state"
+import { firstColumnIndex, introduction } from "./title"
 
 /**
  * The changes behind drag and drop, as plain document operations.
@@ -66,12 +67,17 @@ export function moveBlocks(tr: Transaction, range: Range, target: number): boole
 
 /**
  * Moves the column at index `from` so that it ends up in front of the column
- * that is at index `to` now (`to` may be one past the last column).
- * The introduction (index 0) never moves, and nothing moves in front of it.
+ * that is at index `to` now (`to` may be one past the last column). Both
+ * count the columns only, from 0, not the title in front of them.
+ * The introduction never moves, and nothing moves in front of it.
  */
 export function moveColumn(tr: Transaction, from: number, to: number): boolean {
   const doc = tr.doc
-  if (from < 1 || from >= doc.childCount || to < 1 || to > doc.childCount) return false
+  const offset = firstColumnIndex(doc)
+  const lowest = offset + (introduction(doc) ? 1 : 0)
+  from += offset
+  to += offset
+  if (from < lowest || from >= doc.childCount || to < lowest || to > doc.childCount) return false
   if (to === from || to === from + 1) return false
 
   let fromPos = 0
