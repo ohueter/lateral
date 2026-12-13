@@ -28,6 +28,17 @@ Then open the address that Vite prints.
 The build is a plain static site. Any static host can serve the `dist/`
 folder; no server code or settings are needed.
 
+### Online
+
+Cloudflare Workers is connected to the GitHub repository. Every push to `main`
+builds the site with `pnpm build` and puts it online. `wrangler.jsonc` tells
+Cloudflare which folder to serve; its `name` must match the Worker's name in
+the Cloudflare dashboard.
+The deploy command set there is `npx wrangler@4 deploy`.
+
+The browser keeps the open document per address. After a move to another
+address it is still at the old one, so download it first.
+
 ## How it is built
 
 - **TypeScript, React, Vite, pnpm.**
