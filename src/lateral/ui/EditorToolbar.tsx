@@ -3,7 +3,6 @@ import { useEditorState } from "@tiptap/react"
 
 import { HighlighterIcon } from "@/components/tiptap-icons/highlighter-icon"
 import { Button } from "@/components/tiptap-ui-primitive/button"
-import { Spacer } from "@/components/tiptap-ui-primitive/spacer"
 import { Toolbar, ToolbarGroup, ToolbarSeparator } from "@/components/tiptap-ui-primitive/toolbar"
 import { BlockquoteButton } from "@/components/tiptap-ui/blockquote-button"
 import { CodeBlockButton } from "@/components/tiptap-ui/code-block-button"
@@ -41,9 +40,54 @@ function HighlightButton() {
 /**
  * The formatting toolbar. It is the Simple Editor's toolbar, reduced to what
  * a markdown file can store. One toolbar serves all columns: it acts on the
- * column that has the cursor.
+ * column that has the cursor. It stands in the middle of the header row.
  */
 export function EditorToolbar() {
+  return (
+    <Toolbar variant="fixed">
+      <ToolbarGroup>
+        <UndoRedoButton action="undo" />
+        <UndoRedoButton action="redo" />
+      </ToolbarGroup>
+
+      <ToolbarSeparator />
+
+      <ToolbarGroup>
+        <HeadingDropdownMenu modal={false} levels={[1, 2, 3, 4]} />
+        <ListDropdownMenu modal={false} types={["bulletList", "orderedList", "taskList"]} />
+        <BlockquoteButton />
+        <CodeBlockButton />
+      </ToolbarGroup>
+
+      <ToolbarSeparator />
+
+      <ToolbarGroup>
+        <MarkButton type="bold" />
+        <MarkButton type="italic" />
+        <MarkButton type="strike" />
+        <MarkButton type="code" />
+        <MarkButton type="underline" />
+        <HighlightButton />
+        {/* A link shows its address in the text itself while the cursor is in
+            it, so the popup only opens from its button. */}
+        <LinkPopover autoOpenOnLinkActive={false} />
+      </ToolbarGroup>
+
+      <ToolbarSeparator />
+
+      <ToolbarGroup>
+        <MarkButton type="superscript" />
+        <MarkButton type="subscript" />
+      </ToolbarGroup>
+    </Toolbar>
+  )
+}
+
+/**
+ * The buttons that are not about formatting: find and replace, and the
+ * light or dark theme. They stand at the right end of the header row.
+ */
+export function ToolbarExtras() {
   const [isSearchOpen, setSearchOpen] = useState(false)
   const searchButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -54,56 +98,13 @@ export function EditorToolbar() {
 
   return (
     <>
-      <Toolbar variant="fixed">
-        <Spacer />
-
-        <ToolbarGroup>
-          <UndoRedoButton action="undo" />
-          <UndoRedoButton action="redo" />
-        </ToolbarGroup>
-
-        <ToolbarSeparator />
-
-        <ToolbarGroup>
-          <HeadingDropdownMenu modal={false} levels={[1, 2, 3, 4]} />
-          <ListDropdownMenu modal={false} types={["bulletList", "orderedList", "taskList"]} />
-          <BlockquoteButton />
-          <CodeBlockButton />
-        </ToolbarGroup>
-
-        <ToolbarSeparator />
-
-        <ToolbarGroup>
-          <MarkButton type="bold" />
-          <MarkButton type="italic" />
-          <MarkButton type="strike" />
-          <MarkButton type="code" />
-          <MarkButton type="underline" />
-          <HighlightButton />
-          {/* A link shows its address in the text itself while the cursor is in
-              it, so the popup only opens from its button. */}
-          <LinkPopover autoOpenOnLinkActive={false} />
-        </ToolbarGroup>
-
-        <ToolbarSeparator />
-
-        <ToolbarGroup>
-          <MarkButton type="superscript" />
-          <MarkButton type="subscript" />
-        </ToolbarGroup>
-
-        <Spacer />
-
-        <ToolbarGroup>
-          <SearchAndReplaceButton
-            ref={searchButtonRef}
-            aria-expanded={isSearchOpen}
-            data-active-state={isSearchOpen ? "on" : "off"}
-            onClick={() => (isSearchOpen ? closeSearch() : setSearchOpen(true))}
-          />
-          <ThemeToggle />
-        </ToolbarGroup>
-      </Toolbar>
+      <SearchAndReplaceButton
+        ref={searchButtonRef}
+        aria-expanded={isSearchOpen}
+        data-active-state={isSearchOpen ? "on" : "off"}
+        onClick={() => (isSearchOpen ? closeSearch() : setSearchOpen(true))}
+      />
+      <ThemeToggle />
 
       <SearchAndReplace
         className="lateral-search-and-replace"

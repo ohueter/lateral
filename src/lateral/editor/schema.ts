@@ -1,4 +1,4 @@
-import { getSchema, type JSONContent } from "@tiptap/core"
+import { getSchema, isNodeEmpty, type JSONContent } from "@tiptap/core"
 import type { Schema } from "@tiptap/pm/model"
 import { Column, ColumnsDocument } from "./column"
 import { contentExtensions } from "./content-extensions"
@@ -19,6 +19,15 @@ export function isValidContent(content: JSONContent): boolean {
   try {
     editorSchema().nodeFromJSON(content).check()
     return true
+  } catch {
+    return false
+  }
+}
+
+/** Whether this content holds nothing: no text, no picture, no line. */
+export function isEmptyContent(content: JSONContent): boolean {
+  try {
+    return isNodeEmpty(editorSchema().nodeFromJSON(content), { ignoreWhitespace: true })
   } catch {
     return false
   }

@@ -9,6 +9,9 @@
   --lateral-column-width: min(800px, calc(100vw - 2rem));
   --lateral-column-gap: 24px;
   --lateral-header-height: 3.25rem;
+  /* From the top of the canvas to the top of the columns: the room the
+     document's title takes above the first column. */
+  --lateral-title-band: 4rem;
 
   --lateral-canvas-bg: var(--tt-gray-light-100);
   --lateral-muted: var(--tt-gray-light-500);
@@ -46,14 +49,43 @@ body {
 
 /* ---------- Header ---------- */
 
+/* One row: the name at the left, the toolbar in the middle of the window,
+   the other buttons at the right. The two sides are equally wide as long
+   as there is room, which keeps the toolbar centred. When there is not, the
+   sides keep their size and the toolbar scrolls sideways. */
 .lateral-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   flex: none;
   align-items: center;
   gap: 1rem;
   height: var(--lateral-header-height);
   padding: 0 1rem;
   border-bottom: 1px solid var(--tt-border-color-tint);
+}
+
+.lateral-header-start,
+.lateral-header-end {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lateral-header-end {
+  justify-content: flex-end;
+}
+
+/* The template's toolbar is a row of its own that sticks to the top (or, on
+   a phone, to the bottom). Here it is one part of the header row. */
+.lateral-header .tiptap-toolbar[data-variant="fixed"] {
+  position: static;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: none;
 }
 
 .lateral-logo {
@@ -65,17 +97,27 @@ body {
   color: var(--lateral-muted);
 }
 
+/* The document's title stands above the first column and is as wide as a
+   column. Its text begins where the column's text begins. It is on the
+   canvas, so it moves with the first column. */
 .lateral-title {
-  flex: 1;
-  min-width: 0;
-  font-size: 1.25rem;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--lateral-column-width);
+  height: 2.5rem;
+  margin-top: 1rem;
+  /* The column's own padding is 2rem; the 1px is its border. */
+  padding: 0 0.5rem 0 calc(1.5rem + 1px);
+  font-size: 1.5rem;
   font-weight: 700;
   background: transparent;
   border: 0;
   outline: none;
-  border-radius: var(--tt-radius-sm);
-  padding: 0.25rem 0.5rem;
+  border-radius: var(--tt-radius-md);
   text-overflow: ellipsis;
+  text-indent: 0.5rem;
+  /* The first column is centred with the title above it, not below. */
+  scroll-snap-align: none;
 }
 
 .lateral-title::placeholder {
@@ -226,6 +268,13 @@ body {
   container-type: size;
 }
 
+/* The title, and below it the row of columns. */
+.lateral-canvas-main {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
 .lateral-editor-content {
   display: flex;
   flex: none;
@@ -237,7 +286,8 @@ body {
   align-items: flex-start;
   gap: var(--lateral-column-gap);
   height: auto;
-  padding: 1rem 0;
+  /* With the title above, the columns begin one title band from the top. */
+  padding: 0.5rem 0 1rem;
   outline: none;
 }
 
@@ -247,7 +297,8 @@ body {
   flex: none;
   width: var(--lateral-side);
   min-width: 10rem;
-  padding: 1rem var(--lateral-column-gap);
+  /* Level with the tops of the columns. */
+  padding: var(--lateral-title-band) var(--lateral-column-gap) 1rem;
 }
 
 .lateral-add-column {
@@ -277,7 +328,7 @@ body {
   width: var(--lateral-column-width);
   /* At least as tall as the window shows, so a short column still looks
      like a column and is easy to drop things into. */
-  min-height: calc(100cqh - 2rem);
+  min-height: calc(100cqh - var(--lateral-title-band) - 1rem);
   overflow-x: clip;
   scroll-snap-align: center;
   background: var(--tt-bg-color);
@@ -592,10 +643,10 @@ body {
   position: fixed;
   width: 20rem;
   overflow-y: auto;
-  top: calc(var(--lateral-header-height) + var(--tt-toolbar-height) + 0.5rem);
+  top: calc(var(--lateral-header-height) + 0.5rem);
   right: 0.5rem;
   z-index: 51;
-  max-height: calc(100dvh - var(--lateral-header-height) - var(--tt-toolbar-height) - 1rem);
+  max-height: calc(100dvh - var(--lateral-header-height) - 1rem);
 }
 
 /* Tiptap now renders the label's text for screen readers only, so the
