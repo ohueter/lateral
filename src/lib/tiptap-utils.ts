@@ -680,23 +680,50 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(value, max))
 }
 
-export function getSelectedBlockNodes(editor: Editor): PMNode[] {
-  const { doc } = editor.state
-  const { from, to } = editor.state.selection
+/**
+ * The blocks the selection touches, such as paragraphs, lists and quotes.
+ * What only holds blocks together, such as Lateral's columns, is not one.
+ */
+export function getSelectedBlockNodes(
+  editor: Editor
+): { node: PMNode; pos: number }[] {
+  const { doc, selection } = editor.state
+  const blocks: { node: PMNode; pos: number }[] = []
 
-  const blocks: PMNode[] = []
-  const seen = new Set<number>()
-
-  doc.nodesBetween(from, to, (node, pos) => {
-    if (!node.isBlock) return
-
-    if (!seen.has(pos)) {
-      seen.add(pos)
-      blocks.push(node)
-    }
-
+  doc.nodesBetween(selection.from, selection.to, (node, pos) => {
+    if (!node.type.isInGroup("block")) return true
+    blocks.push({ node, pos })
     return false
   })
 
   return blocks
+}
+
+const CONVERTIBLE_TYPES = [
+  "paragraph",
+  "heading",
+  "bulletList",
+  "orderedList",
+  "taskList",
+  "blockquote",
+  "codeBlock",
+]
+
+/**
+ * What a command that turns a block into another kind has to work on: the
+ * whole block if the cursor or the selected text is in a single one, and
+ * otherwise the selection as it is. The editor's own selection stays, so
+ * that undo brings the cursor back to where it was.
+ */
+export function getSelectionToConvert(editor: Editor): Selection {
+  const { doc, selection } = editor.state
+  if (!(selection instanceof TextSelection)) return selection
+  if (!selectionWithinConvertibleTypes(editor, CONVERTIBLE_TYPES)) {
+    return selection
+  }
+
+  const blocks = getSelectedBlockNodes(editor)
+  return blocks.length === 1
+    ? NodeSelection.create(doc, blocks[0].pos)
+    : selection
 }

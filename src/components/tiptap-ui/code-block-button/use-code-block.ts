@@ -7,11 +7,9 @@ import { useTiptapEditor } from "@/hooks/use-tiptap-editor"
 
 // --- Lib ---
 import {
-  findNodePosition,
-  getSelectedBlockNodes,
+  getSelectionToConvert,
   isNodeInSchema,
   isNodeTypeSelected,
-  isValidPosition,
   selectionWithinConvertibleTypes,
 } from "@/lib/tiptap-utils"
 
@@ -87,43 +85,8 @@ export function toggleCodeBlock(editor: Editor | null): boolean {
   if (!canToggle(editor)) return false
 
   try {
-    const view = editor.view
-    let state = view.state
-    let tr = state.tr
-
-    const blocks = getSelectedBlockNodes(editor)
-
-    // In case a selection contains multiple blocks, we only allow
-    // toggling to node if there's exactly one block selected
-    // we also dont block the canToggle since it will fall back to the bottom logic
-    const isPossibleToTurnInto =
-      selectionWithinConvertibleTypes(editor, [
-        "paragraph",
-        "heading",
-        "bulletList",
-        "orderedList",
-        "taskList",
-        "blockquote",
-        "codeBlock",
-      ]) && blocks.length === 1
-
-    // No selection, find the the cursor position
-    if (
-      (state.selection.empty || state.selection instanceof TextSelection) &&
-      isPossibleToTurnInto
-    ) {
-      const pos = findNodePosition({
-        editor,
-        node: state.selection.$anchor.node(1),
-      })?.pos
-      if (!isValidPosition(pos)) return false
-
-      tr = tr.setSelection(NodeSelection.create(state.doc, pos))
-      view.dispatch(tr)
-      state = view.state
-    }
-
-    const selection = state.selection
+    const { state } = editor
+    const selection = getSelectionToConvert(editor)
 
     let chain = editor.chain().focus()
 
