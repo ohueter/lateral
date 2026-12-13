@@ -1,7 +1,7 @@
 import type { JSONContent } from "@tiptap/core"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { isValidContent } from "@/lateral/editor/schema"
+import { isEmptyContent, isValidContent } from "@/lateral/editor/schema"
 import { type LateralDocument, newDocument } from "@/lateral/model/document"
 import exampleMarkdown from "@/lateral/example.md?raw"
 import { downloadMarkdown, isMarkdownFile, readMarkdownFile } from "@/lateral/model/files"
@@ -98,13 +98,23 @@ export default function App() {
     setSaveFailed(!store.save(next))
   }, [])
 
-  /** Opens a document, asking first if that would replace an open one. */
+  /**
+   * Opens a document, asking first if that would replace an open one. An
+   * open document with nothing in it is replaced without asking: there is
+   * nothing to lose.
+   */
   const openOrAsk = useCallback(
     (next: LateralDocument) => {
-      if (docRef.current === null) open(next)
+      const latest = current()
+      const nothingToLose =
+        latest === null ||
+        (latest.title.trim() === "" &&
+          latest.frontMatter.trim() === "" &&
+          isEmptyContent(latest.content))
+      if (nothingToLose) open(next)
       else setWaiting(next)
     },
-    [open],
+    [open, current],
   )
 
   const openFile = useCallback(
@@ -158,67 +168,6 @@ export default function App() {
         if (file) void openFile(file)
       }}
     >
-      <header className="lateral-header">
-        <span className="lateral-logo">Lateral</span>
-        <input
-          className="lateral-title"
-          value={doc.title}
-          placeholder="Untitled"
-          aria-label="Document title"
-          spellCheck={false}
-          onChange={(event) => changeTitle(event.target.value)}
-        />
-        <div className="flex flex-none items-center gap-2">
-          <button type="button" className="lateral-button" onClick={startNew}>
-            New
-          </button>
-          <button
-            type="button"
-            className="lateral-button"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            Open…
-          </button>
-          <button
-            type="button"
-            className="lateral-button is-primary"
-            onClick={() => {
-              const latest = current()
-              if (latest) downloadMarkdown(latest)
-            }}
-          >
-            Download
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              event.target.value = ""
-              if (file) void openFile(file)
-            }}
-          />
-        </div>
-      </header>
-
-      {saveFailed && (
-        <p role="alert" className="lateral-error">
-          This browser could not store the document, so a reload would lose your changes. Use
-          Download to keep them.
-        </p>
-      )}
-
-      {error && (
-        <p role="alert" className="lateral-error">
-          {error}
-          <button type="button" onClick={() => setError(null)} aria-label="Dismiss">
-            ×
-          </button>
-        </p>
-      )}
-
       <LateralEditor
         key={editorKey}
         initialContent={doc.content}
@@ -228,7 +177,59 @@ export default function App() {
           contentRef.current = content
           saveSoon()
         }}
-      />
+        headerStart={<span className="lateral-logo">Lateral</span>}
+        headerEnd={
+          <>
+            <button type="button" className="lateral-button" onClick={startNew}>
+              New
+            </button>
+            <button
+              type="button"
+              className="lateral-button"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Open…
+            </button>
+            <button
+              type="button"
+              className="lateral-button is-primary"
+              onClick={() => {
+                const latest = current()
+                if (latest) downloadMarkdown(latest)
+              }}
+            >
+              Download
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ""
+                if (file) void openFile(file)
+              }}
+            />
+          </>
+        }
+      >
+        {saveFailed && (
+          <p role="alert" className="lateral-error">
+            This browser could not store the document, so a reload would lose your changes. Use
+            Download to keep them.
+          </p>
+        )}
+
+        {error && (
+          <p role="alert" className="lateral-error">
+            {error}
+            <button type="button" onClick={() => setError(null)} aria-label="Dismiss">
+              ×
+            </button>
+          </p>
+        )}
+      </LateralEditor>
 
       {isOver && <div className="lateral-file-overlay">Drop to open this file</div>}
 
