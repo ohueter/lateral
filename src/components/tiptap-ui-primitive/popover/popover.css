@@ -14,22 +14,24 @@
 /* --------------------------------------------
     --------- POPOVER STYLING SETTINGS -----------
     -------------------------------------------- */
-.tiptap-popover {
+.tiptap-popover-positioner {
   z-index: 50;
+}
+.tiptap-popover {
   outline: none;
-  transform-origin: var(--radix-popover-content-transform-origin);
-  max-height: var(--radix-popover-content-available-height);
+  transform-origin: var(--transform-origin);
+  max-height: var(--available-height);
 }
 .tiptap-popover > * {
-  max-height: var(--radix-popover-content-available-height);
+  max-height: var(--available-height);
 }
 .tiptap-popover {
   /* Animation states */
 }
-.tiptap-popover[data-state=open] {
+.tiptap-popover[data-open] {
   animation: fadeIn 150ms cubic-bezier(0.16, 1, 0.3, 1), zoomIn 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-.tiptap-popover[data-state=closed] {
+.tiptap-popover[data-closed] {
   animation: fadeOut 150ms cubic-bezier(0.16, 1, 0.3, 1), zoomOut 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .tiptap-popover {

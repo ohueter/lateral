@@ -82,36 +82,41 @@ function ListDropdownMenuImpl(
 
   return (
     <DropdownMenu modal={modal} open={isOpen} onOpenChange={handleOnOpenChange}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          data-active-state={isActive ? "on" : "off"}
-          role="button"
-          tabIndex={-1}
-          disabled={!canToggle}
-          data-disabled={!canToggle}
-          aria-label="List options"
-          tooltip="List"
-          {...props}
-          ref={ref}
-        >
-          <Icon className="tiptap-button-icon" />
-          <ChevronDownIcon className="tiptap-button-dropdown-small" />
-        </Button>
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            data-active-state={isActive ? "on" : "off"}
+            role="button"
+            tabIndex={-1}
+            disabled={!canToggle}
+            data-disabled={!canToggle}
+            aria-label="List options"
+            tooltip="List"
+            {...props}
+            ref={ref}
+          >
+            <Icon className="tiptap-button-icon" />
+            <ChevronDownIcon className="tiptap-button-dropdown-small" />
+          </Button>
+        }
+      />
 
       <DropdownMenuContent align="start">
         <DropdownMenuGroup>
           {filteredLists.map((option) => (
-            <DropdownMenuItem key={option.type} asChild>
-              <ListButton
-                editor={editor}
-                type={option.type}
-                text={option.label}
-                showTooltip={false}
-              />
-            </DropdownMenuItem>
+            <DropdownMenuItem
+              key={option.type}
+              render={
+                <ListButton
+                  editor={editor}
+                  type={option.type}
+                  text={option.label}
+                  showTooltip={false}
+                />
+              }
+            />
           ))}
         </DropdownMenuGroup>
       </DropdownMenuContent>

@@ -306,67 +306,67 @@
 .tiptap-button {
   /* Active state of a button */
 }
-.tiptap-button[data-active-state=on]:not([disabled]), .tiptap-button[data-state=open]:not([disabled]) {
+.tiptap-button[data-active-state=on]:not([disabled]), .tiptap-button[aria-expanded=true]:not([disabled]) {
   background-color: var(--tt-button-active-bg-color);
   color: var(--tt-button-active-text-color);
 }
-.tiptap-button[data-active-state=on]:not([disabled]) .tiptap-button-icon, .tiptap-button[data-state=open]:not([disabled]) .tiptap-button-icon {
+.tiptap-button[data-active-state=on]:not([disabled]) .tiptap-button-icon, .tiptap-button[aria-expanded=true]:not([disabled]) .tiptap-button-icon {
   color: var(--tt-button-active-icon-color);
 }
-.tiptap-button[data-active-state=on]:not([disabled]) .tiptap-button-icon-sub, .tiptap-button[data-state=open]:not([disabled]) .tiptap-button-icon-sub {
+.tiptap-button[data-active-state=on]:not([disabled]) .tiptap-button-icon-sub, .tiptap-button[aria-expanded=true]:not([disabled]) .tiptap-button-icon-sub {
   color: var(--tt-button-active-icon-sub-color);
 }
 .tiptap-button[data-active-state=on]:not([disabled]) .tiptap-button-dropdown-arrows,
-.tiptap-button[data-active-state=on]:not([disabled]) .tiptap-button-dropdown-small, .tiptap-button[data-state=open]:not([disabled]) .tiptap-button-dropdown-arrows,
-.tiptap-button[data-state=open]:not([disabled]) .tiptap-button-dropdown-small {
+.tiptap-button[data-active-state=on]:not([disabled]) .tiptap-button-dropdown-small, .tiptap-button[aria-expanded=true]:not([disabled]) .tiptap-button-dropdown-arrows,
+.tiptap-button[aria-expanded=true]:not([disabled]) .tiptap-button-dropdown-small {
   color: var(--tt-button-active-dropdown-arrows-color);
 }
-.tiptap-button[data-active-state=on]:not([disabled]):hover, .tiptap-button[data-state=open]:not([disabled]):hover {
+.tiptap-button[data-active-state=on]:not([disabled]):hover, .tiptap-button[aria-expanded=true]:not([disabled]):hover {
   background-color: var(--tt-button-active-hover-bg-color);
 }
-.tiptap-button[data-active-state=on]:not([disabled]), .tiptap-button[data-state=open]:not([disabled]) {
+.tiptap-button[data-active-state=on]:not([disabled]), .tiptap-button[aria-expanded=true]:not([disabled]) {
   /* Emphasized */
 }
-.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=emphasized], .tiptap-button[data-state=open]:not([disabled])[data-appearance=emphasized] {
+.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=emphasized], .tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=emphasized] {
   background-color: var(--tt-button-active-bg-color-emphasized);
   color: var(--tt-button-active-text-color-emphasized);
 }
-.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=emphasized] .tiptap-button-icon, .tiptap-button[data-state=open]:not([disabled])[data-appearance=emphasized] .tiptap-button-icon {
+.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=emphasized] .tiptap-button-icon, .tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=emphasized] .tiptap-button-icon {
   color: var(--tt-button-active-icon-color-emphasized);
 }
-.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=emphasized] .tiptap-button-icon-sub, .tiptap-button[data-state=open]:not([disabled])[data-appearance=emphasized] .tiptap-button-icon-sub {
+.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=emphasized] .tiptap-button-icon-sub, .tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=emphasized] .tiptap-button-icon-sub {
   color: var(--tt-button-active-icon-sub-color-emphasized);
 }
 .tiptap-button[data-active-state=on]:not([disabled])[data-appearance=emphasized] .tiptap-button-dropdown-arrows,
-.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=emphasized] .tiptap-button-dropdown-small, .tiptap-button[data-state=open]:not([disabled])[data-appearance=emphasized] .tiptap-button-dropdown-arrows,
-.tiptap-button[data-state=open]:not([disabled])[data-appearance=emphasized] .tiptap-button-dropdown-small {
+.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=emphasized] .tiptap-button-dropdown-small, .tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=emphasized] .tiptap-button-dropdown-arrows,
+.tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=emphasized] .tiptap-button-dropdown-small {
   color: var(--tt-button-active-dropdown-arrows-color-emphasized);
 }
-.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=emphasized]:hover, .tiptap-button[data-state=open]:not([disabled])[data-appearance=emphasized]:hover {
+.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=emphasized]:hover, .tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=emphasized]:hover {
   background-color: var(--tt-button-active-hover-bg-color-emphasized);
 }
-.tiptap-button[data-active-state=on]:not([disabled]), .tiptap-button[data-state=open]:not([disabled]) {
+.tiptap-button[data-active-state=on]:not([disabled]), .tiptap-button[aria-expanded=true]:not([disabled]) {
   /* Subdued */
 }
-.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued], .tiptap-button[data-state=open]:not([disabled])[data-appearance=subdued] {
+.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued], .tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=subdued] {
   background-color: var(--tt-button-active-bg-color-subdued);
   color: var(--tt-button-active-text-color-subdued);
 }
-.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued] .tiptap-button-icon, .tiptap-button[data-state=open]:not([disabled])[data-appearance=subdued] .tiptap-button-icon {
+.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued] .tiptap-button-icon, .tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=subdued] .tiptap-button-icon {
   color: var(--tt-button-active-icon-color-subdued);
 }
-.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued] .tiptap-button-icon-sub, .tiptap-button[data-state=open]:not([disabled])[data-appearance=subdued] .tiptap-button-icon-sub {
+.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued] .tiptap-button-icon-sub, .tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=subdued] .tiptap-button-icon-sub {
   color: var(--tt-button-active-icon-sub-color-subdued);
 }
 .tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued] .tiptap-button-dropdown-arrows,
-.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued] .tiptap-button-dropdown-small, .tiptap-button[data-state=open]:not([disabled])[data-appearance=subdued] .tiptap-button-dropdown-arrows,
-.tiptap-button[data-state=open]:not([disabled])[data-appearance=subdued] .tiptap-button-dropdown-small {
+.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued] .tiptap-button-dropdown-small, .tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=subdued] .tiptap-button-dropdown-arrows,
+.tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=subdued] .tiptap-button-dropdown-small {
   color: var(--tt-button-active-dropdown-arrows-color-subdued);
 }
-.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued]:hover, .tiptap-button[data-state=open]:not([disabled])[data-appearance=subdued]:hover {
+.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued]:hover, .tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=subdued]:hover {
   background-color: var(--tt-button-active-hover-bg-color-subdued);
 }
-.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued]:hover .tiptap-button-icon, .tiptap-button[data-state=open]:not([disabled])[data-appearance=subdued]:hover .tiptap-button-icon {
+.tiptap-button[data-active-state=on]:not([disabled])[data-appearance=subdued]:hover .tiptap-button-icon, .tiptap-button[aria-expanded=true]:not([disabled])[data-appearance=subdued]:hover .tiptap-button-icon {
   color: var(--tt-button-active-icon-color-subdued);
 }
 .tiptap-button:disabled {
@@ -388,10 +388,10 @@
 .tiptap-button[data-style=outline]:hover:not([disabled]), .tiptap-button[data-style=outline][data-highlighted]:not([disabled]):not([data-highlighted=false]) {
   box-shadow: inset 0 0 0 1px var(--tt-button-outline-hover-border-color);
 }
-.tiptap-button[data-style=outline][data-active-state=on]:not([disabled]), .tiptap-button[data-style=outline][data-state=open]:not([disabled]) {
+.tiptap-button[data-style=outline][data-active-state=on]:not([disabled]), .tiptap-button[data-style=outline][aria-expanded=true]:not([disabled]) {
   box-shadow: inset 0 0 0 1px var(--tt-button-outline-active-border-color);
 }
-.tiptap-button[data-style=outline][data-active-state=on]:not([disabled])[data-appearance=emphasized], .tiptap-button[data-style=outline][data-state=open]:not([disabled])[data-appearance=emphasized] {
+.tiptap-button[data-style=outline][data-active-state=on]:not([disabled])[data-appearance=emphasized], .tiptap-button[data-style=outline][aria-expanded=true]:not([disabled])[data-appearance=emphasized] {
   box-shadow: inset 0 0 0 1px var(--tt-button-outline-active-border-color-emphasized);
 }
 .tiptap-button[data-style=outline]:disabled {

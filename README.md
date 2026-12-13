@@ -46,6 +46,8 @@ address it is still at the old one, so download it first.
 - **Tailwind 4** and plain CSS. The toolbar comes from Tiptap's Simple Editor
   template. The template ships Sass files; they were converted to plain CSS
   once, so the project has no Sass.
+- **Base UI** for menus, popovers, tooltips and switches. The template used
+  Radix and Floating UI next to it; those parts were rewritten.
 
 ### The one rule
 
@@ -69,7 +71,7 @@ a heading, pasting, dragging and undo all end up with the right columns.
 | `src/lateral/lateral.css` | Lateral's styles: canvas, columns, handles. |
 | `src/lateral/example.md` | The example document offered on the start page. |
 | `src/App.tsx` | Ties it together: which document is open, saving, loading, downloading. |
-| `src/components/`, `src/hooks/`, `src/lib/`, `src/styles/` | Tiptap's Simple Editor template (MIT), see `THIRD-PARTY-NOTICES.md`. More of its parts can be added with `pnpm dlx @tiptap/cli@latest add <name>`; they arrive as `.scss` files and need the same one-time conversion to CSS. |
+| `src/components/`, `src/hooks/`, `src/lib/`, `src/styles/` | Tiptap's Simple Editor template (MIT), see `THIRD-PARTY-NOTICES.md`. More of its parts can be added with `pnpm dlx @tiptap/cli@latest add <name>`; they arrive as `.scss` files and need the same one-time conversion to CSS. Parts that use Radix or Floating UI also need converting to Base UI; don't let the tool overwrite `dropdown-menu`, `popover`, `tooltip` or `toolbar`. |
 
 The editor does not know about files or storage. It receives content and
 reports changes. `App.tsx` and `src/lateral/model/` decide where a document

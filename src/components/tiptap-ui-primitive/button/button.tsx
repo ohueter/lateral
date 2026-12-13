@@ -138,8 +138,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     }
 
     return (
-      <Tooltip delay={200}>
+      <Tooltip>
         <TooltipTrigger
+          delay={200}
           data-slot="tiptap-button"
           className={cn("tiptap-button", className)}
           ref={ref}
