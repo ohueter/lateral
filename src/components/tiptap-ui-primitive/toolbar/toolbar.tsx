@@ -28,7 +28,9 @@ const useToolbarNavigation = (
       toolbarRef.current.querySelectorAll<HTMLElement>(
         'button:not([disabled]), [role="button"]:not([disabled]), [tabindex="0"]:not([disabled])'
       )
-    )
+      // Base UI puts invisible focus guards beside the trigger of an open menu
+      // or popover. Focusing one closes it again, so they are not items.
+    ).filter((element) => !element.hasAttribute("data-base-ui-focus-guard"))
   }, [toolbarRef])
 
   useEffect(() => {
