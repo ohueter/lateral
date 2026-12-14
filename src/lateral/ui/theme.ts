@@ -1,11 +1,13 @@
 /**
  * Light or dark theme.
  *
- * The theme follows the system until the user picks one with the toolbar
- * button. That choice is remembered in the browser.
+ * The theme follows the system, unless the user picks light or dark with the
+ * toolbar button. That choice is remembered in the browser; "system" is the
+ * choice when nothing is remembered.
  */
 
 export type Theme = "light" | "dark"
+export type ThemeChoice = Theme | "system"
 
 /** Where the choice is kept. index.html reads it too, before the app loads. */
 export const THEME_KEY = "lateral.theme"
@@ -22,8 +24,30 @@ function storedTheme(): Theme | null {
   }
 }
 
+/** What the system asks for. */
+export function systemTheme(): Theme {
+  return systemQuery().matches ? "dark" : "light"
+}
+
+/** What the user picked. */
+export function currentChoice(): ThemeChoice {
+  return storedTheme() ?? "system"
+}
+
+/** What is shown. */
 export function currentTheme(): Theme {
-  return storedTheme() ?? (systemQuery().matches ? "dark" : "light")
+  return storedTheme() ?? systemTheme()
+}
+
+/**
+ * The choice the button goes to next. From "system" it goes to the theme
+ * the system does not show, so that the first click changes something, then
+ * to the other theme, then back to "system".
+ */
+export function nextChoice(choice: ThemeChoice, system: Theme): ThemeChoice {
+  const opposite: Theme = system === "dark" ? "light" : "dark"
+  if (choice === "system") return opposite
+  return choice === opposite ? system : "system"
 }
 
 function apply() {
@@ -40,9 +64,10 @@ export function initTheme() {
   systemQuery().addEventListener("change", apply)
 }
 
-export function setTheme(theme: Theme) {
+export function setThemeChoice(choice: ThemeChoice) {
   try {
-    localStorage.setItem(THEME_KEY, theme)
+    if (choice === "system") localStorage.removeItem(THEME_KEY)
+    else localStorage.setItem(THEME_KEY, choice)
   } catch {
     // Storage is not available (private window, full disk): the theme then
     // simply follows the system.
