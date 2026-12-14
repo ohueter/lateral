@@ -167,7 +167,7 @@ describe("in the document", () => {
     expect(widths()).toEqual([null, null, 600])
   })
 
-  test("a column made from a part of another one is as wide", () => {
+  test("a column made from a part of another one has the standard width", () => {
     editing()
     setColumnWidth(editor.view, columnAt("A"), 600)
     let inside = -1
@@ -179,13 +179,29 @@ describe("in the document", () => {
     )
     editor.commands.setNode("heading", { level: 2 })
     expect(file()).toBe("# T\n\nintro\n\n## A\n\none\n\n## two\n\n## B\n\nthree")
-    expect(widths()).toEqual([null, 600, 600, null])
+    expect(widths()).toEqual([null, 600, null, null])
   })
 
-  test("an added column is as wide as the last one", () => {
+  test("undoing a new column leaves the widths as they were", () => {
+    editing()
+    setColumnWidth(editor.view, columnAt("A"), 600)
+    let inside = -1
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isTextblock && node.textContent === "two") inside = pos + 1
+    })
+    editor.view.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, inside)),
+    )
+    editor.commands.setNode("heading", { level: 2 })
+    editor.commands.undo()
+    expect(file()).toBe(md)
+    expect(widths()).toEqual([null, 600, null])
+  })
+
+  test("an added column has the standard width", () => {
     editing()
     setColumnWidth(editor.view, columnAt("B"), 500)
     editor.commands.addColumn()
-    expect(widths()).toEqual([null, null, 500, 500])
+    expect(widths()).toEqual([null, null, 500, null])
   })
 })
