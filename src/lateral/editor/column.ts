@@ -96,7 +96,6 @@ export const Column = Node.create({
       resize.className = "lateral-column-resize"
       resize.contentEditable = "false"
       resize.tabIndex = 0
-      resize.title = "Drag to change the width. Double-click for the standard width."
       resize.setAttribute("role", "separator")
       resize.setAttribute("aria-orientation", "vertical")
       resize.setAttribute("aria-label", "Width of this column")
