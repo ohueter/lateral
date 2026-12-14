@@ -976,8 +976,11 @@ body {
 .lateral-outline {
   --outline-tone: var(--tt-gray-light-a-100);
   --outline-text: var(--tt-gray-light-900);
+  /* The headings at rest. On the light theme a step darker than other
+     quiet text, which is hard to read at this size. */
+  --outline-quiet: var(--tt-gray-light-600);
   /* The hash signs: two steps lighter than the headings. */
-  --outline-hashes: var(--tt-gray-light-300);
+  --outline-hashes: var(--tt-gray-light-400);
 
   /* Text over text: unlike the map, the list lets next to nothing of the
      column behind it through. Its headings are quiet instead. */
@@ -1000,6 +1003,7 @@ body {
 .dark .lateral-outline {
   --outline-tone: var(--tt-gray-dark-a-100);
   --outline-text: var(--tt-gray-dark-900);
+  --outline-quiet: var(--tt-gray-dark-500);
   /* On the dark theme, two steps darker. */
   --outline-hashes: var(--tt-gray-dark-300);
 }
@@ -1027,7 +1031,7 @@ body {
   padding: 0.3rem 0.5rem;
   overflow: hidden;
   font: inherit;
-  color: var(--lateral-muted);
+  color: var(--outline-quiet);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
