@@ -15,6 +15,26 @@ import type { JSONContent } from "@tiptap/core"
 export const COLUMN = "column"
 export const COLUMN_HEADING_LEVEL = 2
 
+/**
+ * How wide a column is, in px. Every column has the standard width until it
+ * is given one of its own. The stylesheet has the same standard width
+ * (--lateral-column-width), and shows a column narrower than its width when
+ * the window has less room.
+ */
+export const STANDARD_COLUMN_WIDTH = 800
+export const MIN_COLUMN_WIDTH = 320
+export const MAX_COLUMN_WIDTH = 1600
+
+/**
+ * A column's own width as it is kept in the document: a whole number of px
+ * within the limits, or null for the standard width.
+ */
+export function ownColumnWidth(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null
+  const width = Math.round(Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, value)))
+  return width === STANDARD_COLUMN_WIDTH ? null : width
+}
+
 export function isHeading(node: JSONContent | undefined, level?: number): boolean {
   if (node?.type !== "heading") return false
   return level === undefined || node.attrs?.level === level

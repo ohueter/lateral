@@ -2,7 +2,8 @@
 
 A markdown editor that lays a document out sideways. The document is split at
 its second-level headings, and each section gets its own column on a wide
-canvas. Columns and the blocks inside them can be rearranged by dragging.
+canvas. Columns and the blocks inside them can be rearranged by dragging, and
+each column can be made wider or narrower.
 
 This is version 1: it runs in a desktop browser, loads a markdown file, and
 gives it back as a download. Nothing leaves the browser.

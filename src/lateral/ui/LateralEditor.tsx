@@ -2,7 +2,7 @@ import type { JSONContent } from "@tiptap/core"
 import { FindAndReplace } from "@tiptap/extension-find-and-replace"
 import { Placeholder, Selection } from "@tiptap/extensions"
 import { EditorContent, EditorContext, useEditor } from "@tiptap/react"
-import { type ReactNode, useMemo, useRef, useState } from "react"
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 
 import "@/components/tiptap-node/blockquote-node/blockquote-node.css"
 import "@/components/tiptap-node/code-block-node/code-block-node.css"
@@ -14,6 +14,7 @@ import "@/components/tiptap-node/paragraph-node/paragraph-node.css"
 
 import { BlockDrag } from "../editor/block-drag"
 import { Column, ColumnsDocument, isColumnHeading } from "../editor/column"
+import { showEdgeWidths } from "../editor/column-resize"
 import { contentExtensions } from "../editor/content-extensions"
 import { CopyMarkdown } from "../editor/clipboard"
 import { FollowCursor } from "../editor/follow-cursor"
@@ -112,6 +113,17 @@ export function LateralEditor({
   const context = useMemo(() => ({ editor }), [editor])
   // The canvas element, once it exists. The minimap watches and scrolls it.
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
+
+  // The room beside the first and the last column follows their widths.
+  useEffect(() => {
+    if (!editor || !canvas) return
+    const sync = () => showEdgeWidths(editor.view)
+    sync()
+    editor.on("transaction", sync)
+    return () => {
+      editor.off("transaction", sync)
+    }
+  }, [editor, canvas])
 
   return (
     <EditorContext.Provider value={context}>

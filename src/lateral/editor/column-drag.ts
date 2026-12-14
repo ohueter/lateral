@@ -1,6 +1,6 @@
 import type { EditorView } from "@tiptap/pm/view"
 import { moveColumn } from "./moves"
-import { centerColumn, edgePull, scrollerOf, speedUp, steadyScroll } from "./scroll"
+import { centerColumn, columnElements, edgePull, scrollerOf, speedUp, steadyScroll } from "./scroll"
 import { firstColumnIndex, introduction } from "./title"
 
 /**
@@ -22,29 +22,51 @@ const EDGE = 96 // px from the canvas edge where dragging starts to scroll
 const SPEED = 1080
 const GHOST_SCALE = 0.6
 
-function columnElements(view: EditorView): HTMLElement[] {
-  return Array.from(view.dom.children).filter((el): el is HTMLElement =>
-    el.classList.contains("lateral-column"),
-  )
+/**
+ * Where each column's left edge is, counted from the start of the row, when
+ * the column `from` stands at `place`. The columns can differ in width.
+ */
+function leftEdges(widths: number[], gap: number, from: number, place: number): number[] {
+  const order = widths.map((_, i) => i).filter((i) => i !== from)
+  order.splice(place, 0, from)
+  const lefts = new Array<number>(widths.length).fill(0)
+  let left = 0
+  for (const i of order) {
+    lefts[i] = left
+    left += widths[i] + gap
+  }
+  return lefts
 }
 
 /**
- * How far each column has to slide so that the row looks as if the column
- * `from` had already been put before the column `target`.
- * Returns one distance per column, in steps of one column.
+ * How far each column has to slide, in px, so that the row looks as if the
+ * column `from` already stood at `place`.
  */
-export function slideSteps(count: number, from: number, target: number): number[] {
-  const steps = new Array<number>(count).fill(0)
-  if (target > from + 1) {
-    // Moving right: the columns in between close the gap on their left.
-    for (let i = from + 1; i < target; i++) steps[i] = -1
-    steps[from] = target - 1 - from
-  } else if (target < from) {
-    // Moving left: the columns in between make room on their left.
-    for (let i = target; i < from; i++) steps[i] = 1
-    steps[from] = target - from
+export function slideOffsets(widths: number[], gap: number, from: number, place: number): number[] {
+  const now = leftEdges(widths, gap, from, from)
+  return leftEdges(widths, gap, from, place).map((left, i) => left - now[i])
+}
+
+/**
+ * The place the dragged column takes: the one where its middle would be
+ * closest to the pointer. `x` is counted from the start of the row, and no
+ * place before `lowest` can be taken.
+ */
+export function placeFor(
+  widths: number[],
+  gap: number,
+  from: number,
+  lowest: number,
+  x: number,
+): number {
+  let best = from
+  let distance = Infinity
+  for (let place = lowest; place < widths.length; place++) {
+    const middle = leftEdges(widths, gap, from, place)[from] + widths[from] / 2
+    const d = Math.abs(x - middle)
+    if (d < distance) [best, distance] = [place, d]
   }
-  return steps
+  return best
 }
 
 /** Makes a copy of a column for showing under the pointer. */
@@ -93,7 +115,8 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
     const rect = el.getBoundingClientRect()
     return { left: rect.left - origin, width: rect.width }
   })
-  const step = slots.length > 1 ? slots[1].left - slots[0].left : slots[0].width
+  const widths = slots.map((slot) => slot.width)
+  const gap = slots.length > 1 ? slots[1].left - slots[0].left - slots[0].width : 0
 
   const draggedRect = dragged.getBoundingClientRect()
   // The point of the copy that stays under the pointer: where the handle is.
@@ -120,19 +143,18 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
       `translate(${pointer.x - grab.x * GHOST_SCALE}px, ${pointer.y - grab.y * GHOST_SCALE}px) ` +
       `scale(${GHOST_SCALE}) rotate(-1.5deg)`
 
-    // The column takes the place whose middle is closest to the pointer, so
-    // moving half a column's width is enough to swap with a neighbour.
-    // If there is an introduction, place 0 belongs to it.
-    const x = pointer.x - scrollerLeft()
-    const firstMiddle = slots[0].left + slots[0].width / 2
-    const place = Math.min(slots.length - 1, Math.max(lowest, Math.round((x - firstMiddle) / step)))
+    // The column takes the place where its middle would be closest to the
+    // pointer, so moving half a column's width is enough to swap with a
+    // neighbour. If there is an introduction, place 0 belongs to it.
+    const x = pointer.x - scrollerLeft() - slots[0].left
+    const place = placeFor(widths, gap, from, lowest, x)
     // `target` is the column it is put in front of, counted before the move.
     const index = place > from ? place + 1 : place
     if (index === target && frame !== 0) return
     target = index
 
-    slideSteps(columns.length, from, target).forEach((steps, i) => {
-      columns[i].style.transform = steps ? `translateX(${steps * step}px)` : ""
+    slideOffsets(widths, gap, from, place).forEach((offset, i) => {
+      columns[i].style.transform = offset ? `translateX(${offset}px)` : ""
     })
   }
 
