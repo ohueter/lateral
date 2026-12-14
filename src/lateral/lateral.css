@@ -1117,7 +1117,7 @@ body {
   /* Only the text, with nothing behind it and a little see-through: the
      list and the line that shows where the heading would land stay in
      sight. ColumnList.tsx puts it beside the pointer. */
-  opacity: 0.6;
+  opacity: 0.8;
   pointer-events: none;
   user-select: none;
 }
