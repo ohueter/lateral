@@ -11,8 +11,9 @@ interface ColumnListProps {
 
 /**
  * The document's table of contents, above the minimap: its title, and under
- * it the heading of every column. Clicking a heading scrolls to that column.
- * The column in the middle of the window is marked.
+ * it the heading of every column. Clicking a heading scrolls to that column;
+ * clicking the title scrolls to the first column, above which the title
+ * stands. The column in the middle of the window is marked.
  */
 export function ColumnList({ editor, scroller }: ColumnListProps) {
   const [title, setTitle] = useState("")
@@ -120,15 +121,21 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
     }, 150)
   }
 
+  // The title leads to the first column. It is marked there only when that
+  // column is the introduction: one with a heading has an entry of its own.
+  const entries = [
+    { key: "title", column: 0, text: title, marked: !headings.some((h) => h.column === 0) },
+    ...headings.map((h) => ({ key: `column-${h.column}`, ...h, marked: true })),
+  ]
+
   return (
     <nav className="lateral-outline" aria-label="Columns of the document">
-      <p className="lateral-outline-title">{title || <em>Untitled</em>}</p>
       <ol ref={listRef}>
-        {headings.map(({ column, text }) => (
-          <li key={column}>
+        {entries.map(({ key, column, text, marked }) => (
+          <li key={key}>
             <button
               type="button"
-              aria-current={column === current ? "location" : undefined}
+              aria-current={marked && column === current ? "location" : undefined}
               // Keep the cursor where it is in the text.
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => go(column)}
