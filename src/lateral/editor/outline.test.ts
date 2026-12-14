@@ -5,7 +5,7 @@ import { parseMarkdown } from "../model/markdown"
 import { Column, ColumnsDocument } from "./column"
 import { contentExtensions } from "./content-extensions"
 import { NormalizeColumns } from "./normalize-columns"
-import { columnHeadings, sameHeadings } from "./outline"
+import { columnHeadings, sameHeadings, titleText } from "./outline"
 import { Title, toEditorContent } from "./title"
 
 let editor: Editor
@@ -47,6 +47,16 @@ test("follows the document as it is edited", () => {
     { column: 0, text: "A" },
     { column: 1, text: "" },
   ])
+})
+
+test("gives the document's title as plain text", () => {
+  headingsOf("# A *fine* title\n\n## A\n\none")
+  expect(titleText(editor.state.doc)).toBe("A fine title")
+})
+
+test("gives no title for a document without one", () => {
+  headingsOf("## A\n\none")
+  expect(titleText(editor.state.doc)).toBe("")
 })
 
 test("tells whether two lists are the same", () => {
