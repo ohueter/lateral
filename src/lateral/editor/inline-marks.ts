@@ -1,4 +1,4 @@
-import { Mark } from "@tiptap/pm/model"
+import { Mark, type Node as PMNode } from "@tiptap/pm/model"
 import type { EditorState, Transaction } from "@tiptap/pm/state"
 
 /**
@@ -172,6 +172,23 @@ export interface Marker {
   text: string
   end: "open" | "close"
   stretch: Stretch
+}
+
+/**
+ * The formatting a marker is drawn in.
+ *
+ * None, as a rule: a `**` is not bold itself, it stands outside. The
+ * backticks of code are the exception. Code has a box around it, and its
+ * backticks belong into that box. For that they take all the formatting of
+ * the code they stand next to, as the box is the innermost of it.
+ */
+export function marksOfMarker(doc: PMNode, marker: Marker): readonly Mark[] {
+  if (marker.stretch.mark.type.name !== "code") return Mark.none
+  const next =
+    marker.end === "open"
+      ? doc.resolve(marker.stretch.from).nodeAfter
+      : doc.resolve(marker.stretch.to).nodeBefore
+  return next?.marks ?? Mark.none
 }
 
 /** Every marker to draw, with its place relative to the cursor. */

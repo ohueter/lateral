@@ -1233,6 +1233,13 @@ body {
   user-select: none;
 }
 
+/* The backticks of code stand inside the code's box, see marksOfMarker.
+   As a box of their own in the line they take no underline or strike from
+   formatting around the code. */
+.lateral-md-inline.lateral-md-tick {
+  display: inline-block;
+}
+
 /* A link's address is a text field between the ]( and the ). A long one
    scrolls inside the field. */
 .lateral-md-inline .lateral-md-url {
