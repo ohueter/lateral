@@ -501,6 +501,8 @@ body {
 .lateral-column-resize {
   --lateral-resize-tone: var(--tt-gray-light-a-100);
   --lateral-resize-tone-strong: var(--tt-gray-light-a-200);
+  /* How far the grey tone stands away from the column's edge. */
+  --lateral-resize-gap: 3px;
 
   position: absolute;
   top: 0;
@@ -528,10 +530,14 @@ body {
   content: "";
   position: absolute;
   /* A little away from the column's edge, and narrower than the strip. */
-  inset: 3px 3px 3px auto;
+  inset: var(--lateral-resize-gap) var(--lateral-resize-gap) var(--lateral-resize-gap) auto;
   width: 8px;
   background: var(--lateral-resize-tone);
-  border-radius: 4px;
+  /* Square towards the text. Towards the edge it follows the column's
+     corner: the same centre, so a radius smaller by the gap and by the
+     column's 1px border. */
+  --corner: max(0px, calc(var(--tt-radius-lg) - 1px - var(--lateral-resize-gap)));
+  border-radius: 0 var(--corner) var(--corner) 0;
   opacity: 0;
   transition:
     opacity 150ms ease-out,
