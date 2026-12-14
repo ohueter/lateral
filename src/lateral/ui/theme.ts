@@ -7,14 +7,15 @@
 
 export type Theme = "light" | "dark"
 
-const KEY = "lateral.theme"
+/** Where the choice is kept. index.html reads it too, before the app loads. */
+export const THEME_KEY = "lateral.theme"
 const listeners = new Set<() => void>()
 
 const systemQuery = () => window.matchMedia("(prefers-color-scheme: dark)")
 
 function storedTheme(): Theme | null {
   try {
-    const value = localStorage.getItem(KEY)
+    const value = localStorage.getItem(THEME_KEY)
     return value === "light" || value === "dark" ? value : null
   } catch {
     return null
@@ -30,7 +31,10 @@ function apply() {
   for (const listener of listeners) listener()
 }
 
-/** Sets the theme before the first paint and follows the system from then on. */
+/**
+ * Sets the theme and follows the system from then on. index.html has set
+ * it once already, before the first paint.
+ */
 export function initTheme() {
   apply()
   systemQuery().addEventListener("change", apply)
@@ -38,7 +42,7 @@ export function initTheme() {
 
 export function setTheme(theme: Theme) {
   try {
-    localStorage.setItem(KEY, theme)
+    localStorage.setItem(THEME_KEY, theme)
   } catch {
     // Storage is not available (private window, full disk): the theme then
     // simply follows the system.
