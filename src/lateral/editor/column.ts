@@ -102,11 +102,11 @@ export const Column = Node.create({
       resize.setAttribute("aria-label", "Width of this column")
       resize.setAttribute("aria-valuemin", String(MIN_COLUMN_WIDTH))
       resize.setAttribute("aria-valuemax", String(MAX_COLUMN_WIDTH))
-      // The same six dots as the handle at the top, turned on their side.
+      // Six dots like the ones of the handle at the top, here in one line.
       resize.innerHTML =
-        '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
-        '<circle cx="6" cy="3" r="1.3"/><circle cx="6" cy="8" r="1.3"/><circle cx="6" cy="13" r="1.3"/>' +
-        '<circle cx="10" cy="3" r="1.3"/><circle cx="10" cy="8" r="1.3"/><circle cx="10" cy="13" r="1.3"/></svg>'
+        '<svg width="6" height="31" viewBox="0 0 6 31" fill="currentColor" aria-hidden="true">' +
+        '<circle cx="3" cy="3" r="1.3"/><circle cx="3" cy="8" r="1.3"/><circle cx="3" cy="13" r="1.3"/>' +
+        '<circle cx="3" cy="18" r="1.3"/><circle cx="3" cy="23" r="1.3"/><circle cx="3" cy="28" r="1.3"/></svg>'
       resize.addEventListener("pointerdown", (event) => {
         startColumnResize(editor.view, getPos, dom, event)
       })
