@@ -1,10 +1,12 @@
 import type { Editor } from "@tiptap/react"
 import { useEffect, useRef } from "react"
 import { centerColumn, nearestColumn } from "../editor/scroll"
-import { mapScale, scrollFor } from "./map-math"
+import { mapScale, type Scale, scrollFor } from "./map-math"
 import { subscribeToTheme } from "./theme"
 
 const MAX = { width: 240, height: 160 }
+/** With many columns the map would get very flat. It is never flatter than this. */
+const MIN_HEIGHT = 80
 
 interface MinimapProps {
   editor: Editor | null
@@ -32,7 +34,7 @@ export function Minimap({ editor, scroller }: MinimapProps) {
     const frame = frameRef.current
     if (!editor || !scroller || !root || !picture || !frame) return
 
-    let scale = 0
+    let scale: Scale = { x: 0, y: 0 }
     let request = 0
 
     const contentSize = () => ({ width: scroller.scrollWidth, height: scroller.scrollHeight })
@@ -40,16 +42,16 @@ export function Minimap({ editor, scroller }: MinimapProps) {
 
     const placeFrame = () => {
       const viewport = viewportSize()
-      frame.style.transform = `translate(${scroller.scrollLeft * scale}px, ${scroller.scrollTop * scale}px)`
-      frame.style.width = `${viewport.width * scale}px`
-      frame.style.height = `${viewport.height * scale}px`
+      frame.style.transform = `translate(${scroller.scrollLeft * scale.x}px, ${scroller.scrollTop * scale.y}px)`
+      frame.style.width = `${viewport.width * scale.x}px`
+      frame.style.height = `${viewport.height * scale.y}px`
     }
 
     const draw = () => {
       const content = contentSize()
-      scale = mapScale(content, MAX)
-      const width = Math.max(1, Math.round(content.width * scale))
-      const height = Math.max(1, Math.round(content.height * scale))
+      scale = mapScale(content, MAX, MIN_HEIGHT)
+      const width = Math.max(1, Math.round(content.width * scale.x))
+      const height = Math.max(1, Math.round(content.height * scale.y))
       const sharp = window.devicePixelRatio || 1
       picture.width = width * sharp
       picture.height = height * sharp
@@ -57,17 +59,19 @@ export function Minimap({ editor, scroller }: MinimapProps) {
       picture.style.height = `${height}px`
 
       const context = picture.getContext("2d")
-      if (!context || scale === 0) return
+      if (!context || scale.x === 0) return
       const colors = getComputedStyle(root)
       const color = (name: string) => colors.getPropertyValue(name).trim()
       // From here on, drawing uses the canvas's own measurements.
-      context.setTransform(sharp * scale, 0, 0, sharp * scale, 0, 0)
+      context.setTransform(sharp * scale.x, 0, 0, sharp * scale.y, 0, 0)
 
       // Where the canvas's top left corner is on screen right now.
       const bounds = scroller.getBoundingClientRect()
       const originX = bounds.left - scroller.scrollLeft
       const originY = bounds.top - scroller.scrollTop
-      const onePixel = 1 / scale
+      // One pixel of the map, in the canvas's measurements. The two differ
+      // when the map is stretched upwards.
+      const pixel = { x: 1 / scale.x, y: 1 / scale.y }
 
       for (const column of editor.view.dom.querySelectorAll(":scope > .lateral-column")) {
         const rect = column.getBoundingClientRect()
@@ -75,12 +79,12 @@ export function Minimap({ editor, scroller }: MinimapProps) {
         const y = rect.top - originY
         context.fillStyle = color("--map-column")
         context.beginPath()
-        context.roundRect(x, y, rect.width, rect.height, 3 * onePixel)
+        context.roundRect(x, y, rect.width, rect.height, { x: 3 * pixel.x, y: 3 * pixel.y })
         context.fill()
 
         const body = column.querySelector(":scope > .lateral-column-body")
         if (!body) continue
-        const inset = 3 * onePixel
+        const inset = 3 * pixel.x
         const inner = rect.width - 2 * inset
         for (const block of body.children) {
           const blockRect = block.getBoundingClientRect()
@@ -92,7 +96,7 @@ export function Minimap({ editor, scroller }: MinimapProps) {
             blockRect.top - originY,
             isHeading ? inner * 0.6 : inner,
             // Leave a gap between blocks, but never draw less than a hairline.
-            Math.max(isHeading ? 2 * onePixel : onePixel, blockRect.height - 2 * onePixel),
+            Math.max(isHeading ? 2 * pixel.y : pixel.y, blockRect.height - 2 * pixel.y),
           )
         }
       }

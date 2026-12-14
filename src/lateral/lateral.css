@@ -986,7 +986,9 @@ body {
   width: 254px;
   flex: 0 1 auto;
   min-height: 0;
-  max-height: 16rem;
+  /* At most this tall, and less when the canvas has less room: see
+     .lateral-corner. Then the list scrolls. */
+  max-height: 32rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
