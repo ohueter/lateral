@@ -7,9 +7,9 @@ import exampleMarkdown from "@/lateral/example.md?raw"
 import { downloadMarkdown, isMarkdownFile, readMarkdownFile } from "@/lateral/model/files"
 import { parseMarkdown } from "@/lateral/model/markdown"
 import { browserStore } from "@/lateral/model/storage"
-import { ConfirmDialog } from "@/lateral/ui/ConfirmDialog"
-import { LateralEditor } from "@/lateral/ui/LateralEditor"
-import { StartPage } from "@/lateral/ui/StartPage"
+import { ConfirmDialog } from "@/lateral/ui/confirm-dialog"
+import { LateralEditor } from "@/lateral/ui/lateral-editor"
+import { StartPage } from "@/lateral/ui/start-page"
 
 const store = browserStore
 

@@ -936,7 +936,7 @@ body {
 }
 
 .lateral-minimap {
-  /* The colours the picture is drawn with. Read by Minimap.tsx. */
+  /* The colours the picture is drawn with. Read by minimap.tsx. */
   --map-column: var(--tt-gray-light-a-100);
   --map-text: var(--tt-gray-light-a-200);
   --map-heading: var(--lateral-accent);
@@ -1116,7 +1116,7 @@ body {
   white-space: nowrap;
   /* Only the text, with nothing behind it and a little see-through: the
      list and the line that shows where the heading would land stay in
-     sight. ColumnList.tsx puts it beside the pointer. */
+     sight. column-list.tsx puts it beside the pointer. */
   opacity: 0.8;
   pointer-events: none;
   user-select: none;

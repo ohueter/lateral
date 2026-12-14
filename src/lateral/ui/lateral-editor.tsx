@@ -22,9 +22,9 @@ import { InlineMarkdown } from "@/lateral/editor/inline-markdown"
 import { MarkdownMarks } from "@/lateral/editor/markdown-marks"
 import { NormalizeColumns } from "@/lateral/editor/normalize-columns"
 import { fromEditorContent, isTitle, Title, toEditorContent } from "@/lateral/editor/title"
-import { EditorToolbar, ToolbarExtras } from "@/lateral/ui/EditorToolbar"
-import { ColumnList } from "@/lateral/ui/ColumnList"
-import { Minimap } from "@/lateral/ui/Minimap"
+import { EditorToolbar, ToolbarExtras } from "@/lateral/ui/editor-toolbar"
+import { ColumnList } from "@/lateral/ui/column-list"
+import { Minimap } from "@/lateral/ui/minimap"
 
 interface LateralEditorProps {
   /** The columns to start with. Later changes to this prop are ignored. */
