@@ -976,8 +976,8 @@ body {
 .lateral-outline {
   --outline-tone: var(--tt-gray-light-a-100);
   --outline-text: var(--tt-gray-light-900);
-  /* The hash signs: a step lighter than the headings. */
-  --outline-hashes: var(--tt-gray-light-400);
+  /* The hash signs: two steps lighter than the headings. */
+  --outline-hashes: var(--tt-gray-light-300);
 
   /* Text over text: unlike the map, the list lets next to nothing of the
      column behind it through. Its headings are quiet instead. */
@@ -1000,8 +1000,8 @@ body {
 .dark .lateral-outline {
   --outline-tone: var(--tt-gray-dark-a-100);
   --outline-text: var(--tt-gray-dark-900);
-  /* On the dark theme, a step darker. */
-  --outline-hashes: var(--tt-gray-dark-400);
+  /* On the dark theme, two steps darker. */
+  --outline-hashes: var(--tt-gray-dark-300);
 }
 
 .lateral-outline ol {
@@ -1056,7 +1056,9 @@ body {
 /* The hash signs of the file in front of each entry. The title has one and
    a column two, so the columns' headings stand in by one hash. */
 .lateral-outline-hashes {
-  margin-right: 0.4em;
+  margin-right: 0.45em;
+  /* Smaller than the text, so they take less room. */
+  font-size: 0.8em;
   font-weight: 400;
   color: var(--outline-hashes);
   transition: color var(--lateral-fade);
