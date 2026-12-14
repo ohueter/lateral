@@ -13,7 +13,7 @@ import { MarkButton } from "@/components/tiptap-ui/mark-button"
 import { SearchAndReplace, SearchAndReplaceButton } from "@/components/tiptap-ui/search-and-replace"
 import { UndoRedoButton } from "@/components/tiptap-ui/undo-redo-button"
 import { useTiptapEditor } from "@/hooks/use-tiptap-editor"
-import { ThemeToggle } from "./ThemeToggle"
+import { ThemeToggle } from "@/lateral/ui/ThemeToggle"
 
 function HighlightButton() {
   const { editor } = useTiptapEditor()

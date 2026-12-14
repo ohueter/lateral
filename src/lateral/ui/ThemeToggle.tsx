@@ -9,7 +9,7 @@ import {
   subscribeToTheme,
   systemTheme,
   type ThemeChoice,
-} from "./theme"
+} from "@/lateral/ui/theme"
 
 type SvgProps = React.ComponentPropsWithoutRef<"svg">
 

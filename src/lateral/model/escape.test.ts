@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test } from "vitest"
-import { parseMarkdown, serializeMarkdown } from "./markdown"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
 
 const paragraph = (text: string) => ({
   title: "",

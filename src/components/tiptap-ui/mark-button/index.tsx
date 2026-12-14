@@ -1,2 +1,2 @@
-export * from "./mark-button"
-export * from "./use-mark"
+export * from "@/components/tiptap-ui/mark-button/mark-button"
+export * from "@/components/tiptap-ui/mark-button/use-mark"

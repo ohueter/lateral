@@ -1,7 +1,7 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
-import { COLUMN } from "../model/columns"
-import { isColumnHeading } from "./column"
-import { isTitle } from "./title"
+import { COLUMN } from "@/lateral/model/columns"
+import { isColumnHeading } from "@/lateral/editor/column"
+import { isTitle } from "@/lateral/editor/title"
 
 export interface ColumnHeading {
   /** Which column it is, counted from 0 along the row of columns. */

@@ -10,10 +10,10 @@ import { Superscript } from "@tiptap/extension-superscript"
 import { renderTableToMarkdown, Table, TableKit } from "@tiptap/extension-table"
 import { StarterKit } from "@tiptap/starter-kit"
 import { HorizontalRule } from "@/components/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension"
-import { CodeBlock } from "./code-block"
-import { HtmlBlock } from "./html-block"
-import { MarkdownImage } from "./image"
-import { CharacterNames, RawInline } from "./raw-inline"
+import { CodeBlock } from "@/lateral/editor/code-block"
+import { HtmlBlock } from "@/lateral/editor/html-block"
+import { MarkdownImage } from "@/lateral/editor/image"
+import { CharacterNames, RawInline } from "@/lateral/editor/raw-inline"
 
 /**
  * Makes sure a line of plain text is not read as markdown when the file is

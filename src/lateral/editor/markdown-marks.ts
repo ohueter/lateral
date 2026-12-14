@@ -1,7 +1,7 @@
 import { Extension } from "@tiptap/core"
 import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
-import { healFence, healMarker, typedAt, type HealFocus } from "./heal"
+import { healFence, healMarker, typedAt, type HealFocus } from "@/lateral/editor/heal"
 import {
   headingToText,
   markedBlock,
@@ -14,8 +14,8 @@ import {
   type MarkedListItem,
   type MarkedQuote,
   type MarkedTitle,
-} from "./markers"
-import { titleToBlock } from "./title"
+} from "@/lateral/editor/markers"
+import { titleToBlock } from "@/lateral/editor/title"
 
 type Marked = MarkedTitle | MarkedHeading | MarkedListItem | MarkedQuote
 

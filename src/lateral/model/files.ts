@@ -1,6 +1,6 @@
-import type { LateralDocument } from "./document"
-import { downloadName } from "./document"
-import { parseMarkdown, serializeMarkdown } from "./markdown"
+import type { LateralDocument } from "@/lateral/model/document"
+import { downloadName } from "@/lateral/model/document"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
 
 const MARKDOWN_FILE = /\.(md|markdown|mdown|mkd|txt)$/i
 

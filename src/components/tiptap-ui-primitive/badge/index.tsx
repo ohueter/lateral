@@ -1,1 +1,1 @@
-export * from "./badge"
+export * from "@/components/tiptap-ui-primitive/badge/badge"

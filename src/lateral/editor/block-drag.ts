@@ -1,9 +1,9 @@
 import { Extension } from "@tiptap/core"
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
-import { isColumnHeading } from "./column"
-import { dragRange, moveBlocks, type Range } from "./moves"
-import { edgePull, scrollerOf, steadyScroll } from "./scroll"
+import { isColumnHeading } from "@/lateral/editor/column"
+import { dragRange, moveBlocks, type Range } from "@/lateral/editor/moves"
+import { edgePull, scrollerOf, steadyScroll } from "@/lateral/editor/scroll"
 
 /**
  * Drag handles for the blocks inside a column (FR-17, FR-18).

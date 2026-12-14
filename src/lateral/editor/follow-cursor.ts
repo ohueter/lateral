@@ -1,7 +1,7 @@
 import { Extension } from "@tiptap/core"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
-import { centerColumn, scrollerOf } from "./scroll"
+import { centerColumn, scrollerOf } from "@/lateral/editor/scroll"
 
 /**
  * Keeps the column with the cursor in the middle of the window.

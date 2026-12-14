@@ -8,9 +8,9 @@ import {
   MIN_COLUMN_WIDTH,
   ownColumnWidth,
   STANDARD_COLUMN_WIDTH,
-} from "../model/columns"
-import { startColumnDrag } from "./column-drag"
-import { resizeColumnByKey, setColumnWidth, showWidth, startColumnResize } from "./column-resize"
+} from "@/lateral/model/columns"
+import { startColumnDrag } from "@/lateral/editor/column-drag"
+import { resizeColumnByKey, setColumnWidth, showWidth, startColumnResize } from "@/lateral/editor/column-resize"
 
 export function isColumnHeading(node: PMNode | null | undefined): boolean {
   return node?.type.name === "heading" && node.attrs.level === COLUMN_HEADING_LEVEL

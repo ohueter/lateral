@@ -1,1 +1,1 @@
-export * from "./dropdown-menu"
+export * from "@/components/tiptap-ui-primitive/dropdown-menu/dropdown-menu"

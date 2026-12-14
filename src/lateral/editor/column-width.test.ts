@@ -7,15 +7,15 @@ import {
   MIN_COLUMN_WIDTH,
   ownColumnWidth,
   STANDARD_COLUMN_WIDTH,
-} from "../model/columns"
-import { parseMarkdown, serializeMarkdown } from "../model/markdown"
-import { Column, ColumnsDocument } from "./column"
-import { draggedWidth, setColumnWidth } from "./column-resize"
-import { contentExtensions } from "./content-extensions"
-import { moveColumn } from "./moves"
-import { NormalizeColumns } from "./normalize-columns"
-import { isValidContent } from "./schema"
-import { fromEditorContent, Title, toEditorContent } from "./title"
+} from "@/lateral/model/columns"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
+import { Column, ColumnsDocument } from "@/lateral/editor/column"
+import { draggedWidth, setColumnWidth } from "@/lateral/editor/column-resize"
+import { contentExtensions } from "@/lateral/editor/content-extensions"
+import { moveColumn } from "@/lateral/editor/moves"
+import { NormalizeColumns } from "@/lateral/editor/normalize-columns"
+import { isValidContent } from "@/lateral/editor/schema"
+import { fromEditorContent, Title, toEditorContent } from "@/lateral/editor/title"
 
 describe("a column's own width", () => {
   test("is a whole number within the limits", () => {

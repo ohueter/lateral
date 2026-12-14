@@ -1,8 +1,8 @@
 import { getSchema, isNodeEmpty, type JSONContent } from "@tiptap/core"
 import type { Schema } from "@tiptap/pm/model"
-import { Column, ColumnsDocument } from "./column"
-import { contentExtensions } from "./content-extensions"
-import { Title } from "./title"
+import { Column, ColumnsDocument } from "@/lateral/editor/column"
+import { contentExtensions } from "@/lateral/editor/content-extensions"
+import { Title } from "@/lateral/editor/title"
 
 let schema: Schema | null = null
 

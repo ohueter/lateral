@@ -1,5 +1,5 @@
 import { cn } from "@/lib/tiptap-utils"
-import "./textarea.css"
+import "@/components/tiptap-ui-primitive/textarea/textarea.css"
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   return (

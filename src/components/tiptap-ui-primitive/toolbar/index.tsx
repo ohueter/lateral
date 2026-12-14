@@ -1,1 +1,1 @@
-export * from "./toolbar"
+export * from "@/components/tiptap-ui-primitive/toolbar/toolbar"

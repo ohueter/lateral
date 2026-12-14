@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 import { Editor } from "@tiptap/core"
 import { afterEach, expect, test } from "vitest"
-import { moveColumn } from "./moves"
-import { parseMarkdown } from "../model/markdown"
-import { Column, ColumnsDocument } from "./column"
-import { contentExtensions } from "./content-extensions"
-import { NormalizeColumns } from "./normalize-columns"
+import { moveColumn } from "@/lateral/editor/moves"
+import { parseMarkdown } from "@/lateral/model/markdown"
+import { Column, ColumnsDocument } from "@/lateral/editor/column"
+import { contentExtensions } from "@/lateral/editor/content-extensions"
+import { NormalizeColumns } from "@/lateral/editor/normalize-columns"
 import {
   columnForPlace,
   columnHeadings,
   indexAfterMove,
   sameHeadings,
   titleText,
-} from "./outline"
-import { Title, toEditorContent } from "./title"
+} from "@/lateral/editor/outline"
+import { Title, toEditorContent } from "@/lateral/editor/title"
 
 let editor: Editor
 afterEach(() => editor?.destroy())

@@ -1,8 +1,8 @@
 import type { Editor } from "@tiptap/react"
 import { useEffect, useRef } from "react"
-import { centerColumn, nearestColumn } from "../editor/scroll"
-import { mapScale, type Scale, scrollFor } from "./map-math"
-import { subscribeToTheme } from "./theme"
+import { centerColumn, nearestColumn } from "@/lateral/editor/scroll"
+import { mapScale, type Scale, scrollFor } from "@/lateral/ui/map-math"
+import { subscribeToTheme } from "@/lateral/ui/theme"
 
 const MAX = { width: 240, height: 160 }
 /** With many columns the map would get very flat. It is never flatter than this. */

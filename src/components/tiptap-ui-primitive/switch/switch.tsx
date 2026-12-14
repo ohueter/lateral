@@ -2,7 +2,7 @@ import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
 
 import { cn } from "@/lib/tiptap-utils"
 
-import "./switch.css"
+import "@/components/tiptap-ui-primitive/switch/switch.css"
 
 function Switch({
   className,

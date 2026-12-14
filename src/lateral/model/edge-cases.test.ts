@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest"
-import { isValidContent } from "../editor/schema"
-import { parseMarkdown, serializeMarkdown } from "./markdown"
+import { isValidContent } from "@/lateral/editor/schema"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
 
 const roundTrip = (markdown: string) => serializeMarkdown(parseMarkdown(markdown))
 

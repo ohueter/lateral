@@ -2,11 +2,11 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { EditorState } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
-import { parseMarkdown, serializeMarkdown } from "../model/markdown"
-import { placeFor, slideOffsets } from "./column-drag"
-import { dragRange, moveBlocks, moveColumn } from "./moves"
-import { normalizeColumns } from "./normalize-columns"
-import { editorSchema } from "./schema"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
+import { placeFor, slideOffsets } from "@/lateral/editor/column-drag"
+import { dragRange, moveBlocks, moveColumn } from "@/lateral/editor/moves"
+import { normalizeColumns } from "@/lateral/editor/normalize-columns"
+import { editorSchema } from "@/lateral/editor/schema"
 
 const stateFrom = (md: string) =>
   EditorState.create({ doc: editorSchema().nodeFromJSON(parseMarkdown(md).content) })

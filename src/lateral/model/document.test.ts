@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest"
-import { downloadName } from "./document"
-import { isMarkdownFile } from "./files"
-import { parseMarkdown, serializeMarkdown } from "./markdown"
+import { downloadName } from "@/lateral/model/document"
+import { isMarkdownFile } from "@/lateral/model/files"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
 
 describe("downloadName", () => {
   test("keeps the name of the loaded file", () => {

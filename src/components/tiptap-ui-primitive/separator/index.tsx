@@ -1,1 +1,1 @@
-export * from "./separator"
+export * from "@/components/tiptap-ui-primitive/separator/separator"

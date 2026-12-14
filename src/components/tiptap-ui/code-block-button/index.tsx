@@ -1,2 +1,2 @@
-export * from "./code-block-button"
-export * from "./use-code-block"
+export * from "@/components/tiptap-ui/code-block-button/code-block-button"
+export * from "@/components/tiptap-ui/code-block-button/use-code-block"

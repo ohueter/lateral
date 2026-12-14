@@ -1,4 +1,4 @@
-import type { LateralDocument } from "./document"
+import type { LateralDocument } from "@/lateral/model/document"
 
 /**
  * Where the current document is kept between visits.
