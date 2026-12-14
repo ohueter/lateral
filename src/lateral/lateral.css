@@ -501,8 +501,14 @@ body {
 .lateral-column-resize {
   --lateral-resize-tone: var(--tt-gray-light-a-100);
   --lateral-resize-tone-strong: var(--tt-gray-light-a-200);
+  /* The dots while the grey tone is behind them: a step darker. */
+  --lateral-resize-dots: var(--tt-gray-light-600);
   /* How far the grey tone stands away from the column's edge. */
   --lateral-resize-gap: 3px;
+  /* The tone and the dots change together: in after a moment, so nothing
+     flashes when the pointer only passes over the edge, and out at once. */
+  --lateral-resize-in: 220ms ease-out 60ms;
+  --lateral-resize-out: 150ms ease-out;
 
   position: absolute;
   top: 0;
@@ -520,12 +526,13 @@ body {
 .dark .lateral-column-resize {
   --lateral-resize-tone: var(--tt-gray-dark-a-100);
   --lateral-resize-tone-strong: var(--tt-gray-dark-a-200);
+  /* On the dark theme, a step lighter. */
+  --lateral-resize-dots: var(--tt-gray-dark-600);
 }
 
 /* The whole edge can be dragged, so the whole edge gets a light grey tone
    while it is pointed at, dragged or focused: the tone of the handle at the
-   top when that is pointed at. It fades in after a moment, so it does not
-   flash when the pointer only passes over it, and fades out at once. */
+   top when that is pointed at. */
 .lateral-column-resize::before {
   content: "";
   position: absolute;
@@ -540,8 +547,8 @@ body {
   border-radius: 0 var(--corner) var(--corner) 0;
   opacity: 0;
   transition:
-    opacity 150ms ease-out,
-    background-color 150ms ease-out;
+    opacity var(--lateral-resize-out),
+    background-color var(--lateral-resize-out);
 }
 
 .lateral-column-resize:hover::before,
@@ -549,8 +556,8 @@ body {
 .lateral-column.is-being-resized .lateral-column-resize::before {
   opacity: 1;
   transition:
-    opacity 220ms ease-out 60ms,
-    background-color 150ms ease-out;
+    opacity var(--lateral-resize-in),
+    background-color var(--lateral-resize-out);
 }
 
 .lateral-column.is-being-resized .lateral-column-resize::before {
@@ -567,17 +574,25 @@ body {
   margin: 0 4px 0 2px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 220ms ease-out;
+  transition:
+    opacity var(--lateral-resize-out),
+    color var(--lateral-resize-out);
 }
 
 .lateral-column:hover .lateral-column-resize svg {
   opacity: 0.35;
 }
 
-.lateral-column-resize:hover svg,
-.lateral-column-resize:focus-visible svg,
+/* (Named from the column on, so that these win over the rule above.) */
+.lateral-column .lateral-column-resize:hover svg,
+.lateral-column .lateral-column-resize:focus-visible svg,
 .lateral-column.is-being-resized .lateral-column-resize svg {
-  opacity: 0.8;
+  /* More contrast against the grey tone that is now behind them. */
+  color: var(--lateral-resize-dots);
+  opacity: 1;
+  transition:
+    opacity var(--lateral-resize-in),
+    color var(--lateral-resize-in);
 }
 
 .lateral-canvas.is-resizing-column,
