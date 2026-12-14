@@ -10,6 +10,16 @@
   --lateral-column-width: 800px;
   --lateral-column-widest: calc(100vw - 2rem);
   --lateral-column-gap: 24px;
+
+  /* One timing for everything that fades in or out when it is pointed at:
+     the toolbar's buttons, the grips of columns and paragraphs, the edge
+     that changes a column's width. The template's own default is set to it
+     too, which is what its buttons use. */
+  --lateral-fade-duration: 150ms;
+  --lateral-fade-easing: ease-out;
+  --lateral-fade: var(--lateral-fade-duration) var(--lateral-fade-easing);
+  --tt-transition-duration-default: var(--lateral-fade-duration);
+  --tt-transition-easing-default: var(--lateral-fade-easing);
   --lateral-header-height: 3.25rem;
   /* From the top of the canvas to the top of the columns: the room the
      document's title takes above the first column. */
@@ -108,7 +118,7 @@ body {
   border: 1px solid var(--tt-border-color);
   background: var(--tt-bg-color);
   cursor: pointer;
-  transition: background-color var(--tt-transition-duration-short);
+  transition: background-color var(--lateral-fade);
 }
 
 .lateral-button:hover {
@@ -184,8 +194,8 @@ body {
   border-radius: var(--tt-radius-xl);
   cursor: pointer;
   transition:
-    border-color var(--tt-transition-duration-short),
-    background-color var(--tt-transition-duration-short);
+    border-color var(--lateral-fade),
+    background-color var(--lateral-fade);
 }
 
 .lateral-dropzone:hover,
@@ -372,7 +382,7 @@ body {
   width: var(--lateral-scroll-zone, 96px);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 150ms;
+  transition: opacity var(--lateral-fade);
 }
 
 .lateral-canvas-wrap::before {
@@ -461,7 +471,9 @@ body {
   cursor: grab;
   opacity: 0;
   touch-action: none;
-  transition: opacity var(--tt-transition-duration-short);
+  transition:
+    opacity var(--lateral-fade),
+    background-color var(--lateral-fade);
 }
 
 .lateral-column:hover .lateral-column-handle,
@@ -505,10 +517,6 @@ body {
   --lateral-resize-dots: var(--tt-gray-light-600);
   /* How far the grey tone stands away from the column's edge. */
   --lateral-resize-gap: 3px;
-  /* The tone and the dots change together: in after a moment, so nothing
-     flashes when the pointer only passes over the edge, and out at once. */
-  --lateral-resize-in: 220ms ease-out 60ms;
-  --lateral-resize-out: 150ms ease-out;
 
   position: absolute;
   top: 0;
@@ -547,17 +555,14 @@ body {
   border-radius: 0 var(--corner) var(--corner) 0;
   opacity: 0;
   transition:
-    opacity var(--lateral-resize-out),
-    background-color var(--lateral-resize-out);
+    opacity var(--lateral-fade),
+    background-color var(--lateral-fade);
 }
 
 .lateral-column-resize:hover::before,
 .lateral-column-resize:focus-visible::before,
 .lateral-column.is-being-resized .lateral-column-resize::before {
   opacity: 1;
-  transition:
-    opacity var(--lateral-resize-in),
-    background-color var(--lateral-resize-out);
 }
 
 .lateral-column.is-being-resized .lateral-column-resize::before {
@@ -575,8 +580,8 @@ body {
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity var(--lateral-resize-out),
-    color var(--lateral-resize-out);
+    opacity var(--lateral-fade),
+    color var(--lateral-fade);
 }
 
 .lateral-column:hover .lateral-column-resize svg {
@@ -590,9 +595,6 @@ body {
   /* More contrast against the grey tone that is now behind them. */
   color: var(--lateral-resize-dots);
   opacity: 1;
-  transition:
-    opacity var(--lateral-resize-in),
-    color var(--lateral-resize-in);
 }
 
 .lateral-canvas.is-resizing-column,
@@ -625,7 +627,7 @@ body {
 .lateral-block-handle {
   position: fixed;
   z-index: 40;
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   width: 1.25rem;
@@ -633,14 +635,20 @@ body {
   color: var(--lateral-muted);
   border-radius: var(--tt-radius-xs);
   cursor: grab;
-  opacity: 0.6;
+  /* Not shown, and not in the pointer's way, until a block is pointed at. */
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--lateral-fade),
+    background-color var(--lateral-fade);
 }
 
 .lateral-block-handle.is-visible {
-  display: flex;
+  opacity: 0.6;
+  pointer-events: auto;
 }
 
-.lateral-block-handle:hover {
+.lateral-block-handle.is-visible:hover {
   opacity: 1;
   background: var(--tt-gray-light-a-100);
 }
@@ -912,7 +920,7 @@ body {
   opacity: 0.8;
   touch-action: none;
   user-select: none;
-  transition: opacity var(--tt-transition-duration-short);
+  transition: opacity var(--lateral-fade);
 }
 
 .dark .lateral-minimap {
@@ -1116,7 +1124,7 @@ body {
   border-radius: 0.3rem;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.12s;
+  transition: opacity var(--lateral-fade);
 }
 
 pre.lateral-code-block:hover > .lateral-code-copy,
