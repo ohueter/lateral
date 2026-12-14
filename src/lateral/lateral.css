@@ -499,12 +499,15 @@ body {
    so it covers no text. It is meant to stay in the background: nothing of
    it shows until the pointer is over the column. */
 .lateral-column-resize {
+  --lateral-resize-tone: var(--tt-gray-light-a-100);
+  --lateral-resize-tone-strong: var(--tt-gray-light-a-200);
+
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
   z-index: 3;
-  width: 1rem;
+  width: 0.75rem;
   color: var(--lateral-muted);
   border-radius: 0 var(--tt-radius-lg) var(--tt-radius-lg) 0;
   cursor: col-resize;
@@ -513,52 +516,60 @@ body {
   outline: none;
 }
 
-/* A faint tint that fades out towards the text while the strip is pointed
-   at, dragged or focused. It is the tint of the canvas's edges while a
-   column is dragged there, only narrower. */
+.dark .lateral-column-resize {
+  --lateral-resize-tone: var(--tt-gray-dark-a-100);
+  --lateral-resize-tone-strong: var(--tt-gray-dark-a-200);
+}
+
+/* The whole edge can be dragged, so the whole edge gets a light grey tone
+   while it is pointed at, dragged or focused: the tone of the handle at the
+   top when that is pointed at. It fades in after a moment, so it does not
+   flash when the pointer only passes over it, and fades out at once. */
 .lateral-column-resize::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    to left,
-    color-mix(in srgb, var(--lateral-accent) 28%, transparent),
-    transparent
-  );
+  background: var(--lateral-resize-tone);
   border-radius: inherit;
   opacity: 0;
-  transition: opacity 150ms;
-}
-
-/* The grip: the six dots of the handle at the top, turned on their side.
-   It stays in the middle of the window's height when the column is longer
-   than the window. */
-.lateral-column-resize svg {
-  position: sticky;
-  top: calc(50cqh - 0.5rem);
-  display: block;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--tt-transition-duration-short);
-}
-
-.lateral-column:hover .lateral-column-resize svg {
-  opacity: 0.4;
+  transition:
+    opacity 150ms ease-out,
+    background-color 150ms ease-out;
 }
 
 .lateral-column-resize:hover::before,
-.lateral-column-resize:focus-visible::before {
-  opacity: 0.5;
+.lateral-column-resize:focus-visible::before,
+.lateral-column.is-being-resized .lateral-column-resize::before {
+  opacity: 1;
+  transition:
+    opacity 220ms ease-out 60ms,
+    background-color 150ms ease-out;
 }
 
 .lateral-column.is-being-resized .lateral-column-resize::before {
-  opacity: 0.8;
+  background: var(--lateral-resize-tone-strong);
+}
+
+/* The grip: six dots in a line. It stays in the middle of the window's
+   height when the column is longer than the window. */
+.lateral-column-resize svg {
+  position: sticky;
+  top: calc(50cqh - 1rem);
+  display: block;
+  margin: 0 auto;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease-out;
+}
+
+.lateral-column:hover .lateral-column-resize svg {
+  opacity: 0.35;
 }
 
 .lateral-column-resize:hover svg,
 .lateral-column-resize:focus-visible svg,
 .lateral-column.is-being-resized .lateral-column-resize svg {
-  opacity: 0.9;
+  opacity: 0.8;
 }
 
 .lateral-canvas.is-resizing-column,
