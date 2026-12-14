@@ -5,7 +5,6 @@ import {
   arriveFrom,
   deleteMarker,
   markersAt,
-  marksOfMarker,
   setAddress,
   standings,
   standOn,
@@ -239,16 +238,19 @@ export const InlineMarkdown = Extension.create({
                   ? () => fieldFor(marker.stretch).dom
                   : () => {
                       const span = document.createElement("span")
+                      // The backticks of code are drawn as the two ends of
+                      // the code's box, see the stylesheet.
                       span.className =
-                        name === "code" ? "lateral-md-inline lateral-md-tick" : "lateral-md-inline"
+                        name === "code"
+                          ? `lateral-md-inline lateral-md-tick lateral-md-tick-${marker.end}`
+                          : "lateral-md-inline"
                       span.textContent = marker.text
                       return span
                     }
                 return Decoration.widget(marker.pos, toDOM, {
                   side: marker.side,
-                  // Outside the formatting, so a `**` is not bold itself. Only
-                  // the backticks of code are inside, in the box of the code.
-                  marks: marksOfMarker(state.doc, marker),
+                  // Outside the formatting, so a `**` is not bold itself.
+                  marks: [],
                   key: address
                     ? `address:${marker.stretch.from}`
                     : `${marker.end}:${name}:${marker.text}`,
