@@ -5,8 +5,11 @@ import { mapScale, type Scale, scrollFor } from "./map-math"
 import { subscribeToTheme } from "./theme"
 
 const MAX = { width: 240, height: 160 }
-/** With many columns the map would get very flat. It is never flatter than this. */
-const MIN_HEIGHT = 80
+/**
+ * With many columns the map would get very flat. It is never flatter than
+ * this. As that is also the most it can be, the map is always this tall.
+ */
+const MIN_HEIGHT = 160
 
 interface MinimapProps {
   editor: Editor | null
