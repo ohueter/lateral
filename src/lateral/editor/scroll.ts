@@ -5,22 +5,36 @@ export function scrollerOf(view: EditorView): HTMLElement {
   return (view.dom.closest(".lateral-canvas") as HTMLElement | null) ?? view.dom
 }
 
+/** How far the middle of this column is from the middle of what the canvas shows. */
+function offCentre(scroller: HTMLElement, column: Element): number {
+  const rect = column.getBoundingClientRect()
+  // A scrollbar at the canvas's side is not part of what it shows, and
+  // counting it would put the column half a scrollbar off.
+  const middle =
+    scroller.getBoundingClientRect().left + scroller.clientLeft + scroller.clientWidth / 2
+  return rect.left + rect.width / 2 - middle
+}
+
 /** Scrolls the canvas sideways until this column is in the middle. */
 export function centerColumn(
   scroller: HTMLElement,
   column: Element,
   behavior: ScrollBehavior = "smooth",
 ) {
-  const rect = column.getBoundingClientRect()
-  // The middle of what the canvas shows. A scrollbar at its side is not part
-  // of that, and counting it would put the column half a scrollbar off.
-  const middle =
-    scroller.getBoundingClientRect().left + scroller.clientLeft + scroller.clientWidth / 2
-  const distance = rect.left + rect.width / 2 - middle
+  const distance = offCentre(scroller, column)
   if (Math.abs(distance) < 2) return
   // Name the place to go to, not the distance: asked to scroll "a little to
   // the left", a browser that snaps to columns goes a whole column left.
   scroller.scrollTo({ left: scroller.scrollLeft + distance, behavior })
+}
+
+/** Goes to the start of a column: it in the middle, and its top on screen. */
+export function goToColumn(
+  scroller: HTMLElement,
+  column: Element,
+  behavior: ScrollBehavior = "smooth",
+) {
+  scroller.scrollTo({ left: scroller.scrollLeft + offCentre(scroller, column), top: 0, behavior })
 }
 
 /** The columns as they stand on the canvas, from left to right. */

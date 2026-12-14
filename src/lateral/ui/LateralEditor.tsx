@@ -23,6 +23,7 @@ import { MarkdownMarks } from "../editor/markdown-marks"
 import { NormalizeColumns } from "../editor/normalize-columns"
 import { fromEditorContent, isTitle, Title, toEditorContent } from "../editor/title"
 import { EditorToolbar, ToolbarExtras } from "./EditorToolbar"
+import { ColumnList } from "./ColumnList"
 import { Minimap } from "./Minimap"
 
 interface LateralEditorProps {
@@ -111,7 +112,8 @@ export function LateralEditor({
   })
 
   const context = useMemo(() => ({ editor }), [editor])
-  // The canvas element, once it exists. The minimap watches and scrolls it.
+  // The canvas element, once it exists. The minimap and the list of columns
+  // watch and scroll it.
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
 
   // The room beside the first and the last column follows their widths.
@@ -149,7 +151,10 @@ export function LateralEditor({
             </button>
           </div>
         </div>
-        <Minimap editor={editor} scroller={canvas} />
+        <div className="lateral-corner">
+          <ColumnList editor={editor} scroller={canvas} />
+          <Minimap editor={editor} scroller={canvas} />
+        </div>
       </div>
     </EditorContext.Provider>
   )

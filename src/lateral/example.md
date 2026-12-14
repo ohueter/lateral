@@ -21,7 +21,7 @@ A column lasts as long as its `##` does. Put the cursor into a column's title: t
 
 ### Scrolling
 
-The whole canvas scrolls, sideways and up and down. The small map in the bottom right corner shows the whole document. Click or drag in it to jump to a place.
+The whole canvas scrolls, sideways and up and down. The small map in the bottom right corner shows the whole document. Click or drag in it to jump to a place. Above it is the list of columns: click a heading to go there.
 
 ## Moving things
 
