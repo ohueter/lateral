@@ -509,7 +509,6 @@ body {
   z-index: 3;
   width: 0.75rem;
   color: var(--lateral-muted);
-  border-radius: 0 var(--tt-radius-lg) var(--tt-radius-lg) 0;
   cursor: col-resize;
   touch-action: none;
   user-select: none;
@@ -528,9 +527,11 @@ body {
 .lateral-column-resize::before {
   content: "";
   position: absolute;
-  inset: 0;
+  /* A little away from the column's edge, and narrower than the strip. */
+  inset: 3px 3px 3px auto;
+  width: 8px;
   background: var(--lateral-resize-tone);
-  border-radius: inherit;
+  border-radius: 4px;
   opacity: 0;
   transition:
     opacity 150ms ease-out,
@@ -556,7 +557,8 @@ body {
   position: sticky;
   top: calc(50cqh - 1rem);
   display: block;
-  margin: 0 auto;
+  /* In the middle of the grey tone, which is not the middle of the strip. */
+  margin: 0 4px 0 2px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 220ms ease-out;
