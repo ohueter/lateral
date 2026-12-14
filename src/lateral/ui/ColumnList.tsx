@@ -26,6 +26,11 @@ const DRAG_START = 4
 const LIST_EDGE = 24
 /** How fast, in px per second where that zone begins; twice that at the edge. */
 const LIST_SPEED = 240
+/**
+ * Where the dragged heading's text is shown: a little to the right of the
+ * pointer and below it, so it does not lie on the entry that is aimed at.
+ */
+const GHOST_OFFSET = { x: 14, y: 10 }
 
 /** A heading of the list on its way to a new place. */
 interface Drag {
@@ -34,9 +39,7 @@ interface Drag {
   /** Where the pointer is. */
   x: number
   y: number
-  /** Where in the heading it took hold, and how wide the heading is. */
-  holdX: number
-  holdY: number
+  /** How wide the heading is in the list: its copy is cut off at that. */
   width: number
   /** The place it would land: in front of this heading, or null for nowhere new. */
   place: number | null
@@ -232,11 +235,9 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
 
   const beginDrag = (event: React.PointerEvent<HTMLButtonElement>, index: number) => {
     const list = listRef.current
-    const start = press.current
-    if (!list || !start) return
+    if (!list || !press.current) return
     const entry = event.currentTarget
     entry.setPointerCapture(event.pointerId)
-    const rect = entry.getBoundingClientRect()
     wasDragged.current = true
 
     // A long list scrolls when the heading is held near its top or bottom.
@@ -273,9 +274,7 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
       from: index,
       x: event.clientX,
       y: event.clientY,
-      holdX: start.x - rect.left,
-      holdY: start.y - rect.top,
-      width: rect.width,
+      width: entry.getBoundingClientRect().width,
       ...placeAt(index, event.clientY),
     })
   }
@@ -377,7 +376,11 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
         createPortal(
           <div
             className="lateral-outline-ghost"
-            style={{ left: drag.x - drag.holdX, top: drag.y - drag.holdY, width: drag.width }}
+            style={{
+              left: drag.x + GHOST_OFFSET.x,
+              top: drag.y + GHOST_OFFSET.y,
+              maxWidth: drag.width,
+            }}
             aria-hidden="true"
           >
             <span className="lateral-outline-hashes">##</span>
