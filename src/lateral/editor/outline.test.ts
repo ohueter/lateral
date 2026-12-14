@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
 import { Editor } from "@tiptap/core"
 import { afterEach, expect, test } from "vitest"
+import { moveColumn } from "./moves"
 import { parseMarkdown } from "../model/markdown"
 import { Column, ColumnsDocument } from "./column"
 import { contentExtensions } from "./content-extensions"
 import { NormalizeColumns } from "./normalize-columns"
-import { columnHeadings, sameHeadings, titleText } from "./outline"
+import {
+  columnForPlace,
+  columnHeadings,
+  indexAfterMove,
+  sameHeadings,
+  titleText,
+} from "./outline"
 import { Title, toEditorContent } from "./title"
 
 let editor: Editor
@@ -57,6 +64,43 @@ test("gives the document's title as plain text", () => {
 test("gives no title for a document without one", () => {
   headingsOf("## A\n\none")
   expect(titleText(editor.state.doc)).toBe("")
+})
+
+test("a place in the list is a place in the row of columns", () => {
+  // With an introduction, the first heading is the second column.
+  const headings = headingsOf("# T\n\nintro\n\n## A\n\none\n\n## B\n\ntwo\n\n## C\n\nthree")
+  expect(columnForPlace(headings, 0)).toBe(1)
+  expect(columnForPlace(headings, 2)).toBe(3)
+  // The end of the list is behind the last column.
+  expect(columnForPlace(headings, 3)).toBe(4)
+})
+
+test("dropping a heading at a place in the list moves its column there", () => {
+  const headings = headingsOf("# T\n\nintro\n\n## A\n\none\n\n## B\n\ntwo\n\n## C\n\nthree")
+  const texts = () => columnHeadings(editor.state.doc).map((h) => h.text)
+
+  // C to the top of the list: behind the introduction, not in front of it.
+  let tr = editor.state.tr
+  expect(moveColumn(tr, headings[2].column, columnForPlace(headings, 0))).toBe(true)
+  editor.view.dispatch(tr)
+  expect(texts()).toEqual(["C", "A", "B"])
+  expect(editor.state.doc.child(1).firstChild?.type.name).toBe("paragraph")
+
+  // C to the end of the list.
+  const now = columnHeadings(editor.state.doc)
+  tr = editor.state.tr
+  expect(moveColumn(tr, now[0].column, columnForPlace(now, 3))).toBe(true)
+  editor.view.dispatch(tr)
+  expect(texts()).toEqual(["A", "B", "C"])
+})
+
+test("knows where every column stands after a move", () => {
+  // Columns 0 1 2 3 4, column 1 moved in front of 4: 0 2 3 1 4.
+  expect([0, 1, 2, 3, 4].map((i) => indexAfterMove(i, 1, 4))).toEqual([0, 3, 1, 2, 4])
+  // Column 3 moved in front of 1: 0 3 1 2 4.
+  expect([0, 1, 2, 3, 4].map((i) => indexAfterMove(i, 3, 1))).toEqual([0, 2, 3, 1, 4])
+  // To the very end.
+  expect([0, 1, 2].map((i) => indexAfterMove(i, 0, 3))).toEqual([2, 0, 1])
 })
 
 test("tells whether two lists are the same", () => {

@@ -1,7 +1,48 @@
 import type { Editor } from "@tiptap/react"
 import { useEffect, useRef, useState } from "react"
-import { type ColumnHeading, columnHeadings, sameHeadings, titleText } from "../editor/outline"
-import { columnElements, goToColumn, nearestColumn } from "../editor/scroll"
+import { createPortal } from "react-dom"
+import { moveColumn } from "../editor/moves"
+import {
+  type ColumnHeading,
+  columnForPlace,
+  columnHeadings,
+  indexAfterMove,
+  sameHeadings,
+  titleText,
+} from "../editor/outline"
+import {
+  centerColumn,
+  columnElements,
+  edgePull,
+  goToColumn,
+  nearestColumn,
+  speedUp,
+  steadyScroll,
+} from "../editor/scroll"
+
+/** How far the pointer moves before a press on a heading becomes a drag. */
+const DRAG_START = 4
+/** How close to the list's top or bottom a drag starts to scroll a long list. */
+const LIST_EDGE = 24
+/** How fast, in px per second where that zone begins; twice that at the edge. */
+const LIST_SPEED = 240
+
+/** A heading of the list on its way to a new place. */
+interface Drag {
+  /** Which heading, counted from 0 among the headings. */
+  from: number
+  /** Where the pointer is. */
+  x: number
+  y: number
+  /** Where in the heading it took hold, and how wide the heading is. */
+  holdX: number
+  holdY: number
+  width: number
+  /** The place it would land: in front of this heading, or null for nowhere new. */
+  place: number | null
+  /** Where the line for that place is drawn, from the top of the list. */
+  line: number
+}
 
 interface ColumnListProps {
   editor: Editor | null
@@ -14,6 +55,10 @@ interface ColumnListProps {
  * it the heading of every column. Clicking a heading scrolls to that column;
  * clicking the title scrolls to the first column, above which the title
  * stands. The column in the middle of the window is marked.
+ *
+ * A heading can be dragged to another place in the list, which moves its
+ * column there. While it is dragged, a copy of it follows the pointer and a
+ * line shows where it would land. The title does not move.
  */
 export function ColumnList({ editor, scroller }: ColumnListProps) {
   const [title, setTitle] = useState("")
@@ -26,6 +71,16 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
   // When the canvas last scrolled.
   const lastScroll = useRef(0)
   const listRef = useRef<HTMLOListElement>(null)
+
+  // The heading that is being dragged, for drawing and for the handlers.
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const dragRef = useRef<Drag | null>(null)
+  // A press on a heading that may become a drag.
+  const press = useRef<{ pointer: number; x: number; y: number; index: number } | null>(null)
+  // A drag has just ended: the click that follows it is not a click.
+  const wasDragged = useRef(false)
+  const stopDrag = useRef<(() => void) | null>(null)
+  useEffect(() => () => stopDrag.current?.(), [])
 
   useEffect(() => {
     if (!editor) return
@@ -77,6 +132,8 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
     const sizes = new ResizeObserver(readSoon)
     sizes.observe(scroller)
     sizes.observe(editor.view.dom)
+    // A moved column changes which one is in the middle without any scrolling.
+    editor.on("update", readSoon)
     scroller.addEventListener("scroll", onScroll, { passive: true })
     scroller.addEventListener("scrollend", arrived)
     // Scrolling by hand takes over from a click's scrolling.
@@ -88,6 +145,7 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
       cancelAnimationFrame(request)
       clearTimeout(arrival)
       sizes.disconnect()
+      editor.off("update", readSoon)
       scroller.removeEventListener("scroll", onScroll)
       scroller.removeEventListener("scrollend", arrived)
       scroller.removeEventListener("wheel", arrived)
@@ -121,6 +179,139 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
     }, 150)
   }
 
+  /** The headings' list items, in order. The title is not among them. */
+  const headingItems = () =>
+    Array.from(listRef.current?.querySelectorAll<HTMLElement>("li[data-heading]") ?? [])
+
+  // Where a heading dragged to this height would land, and where the line
+  // for that place goes.
+  const placeAt = (from: number, y: number) => {
+    const items = headingItems()
+    let place = items.length
+    for (const [index, item] of items.entries()) {
+      const rect = item.getBoundingClientRect()
+      if (y < rect.top + rect.height / 2) {
+        place = index
+        break
+      }
+    }
+    const last = items[items.length - 1]
+    // At the end of the list the line stays inside it.
+    const line =
+      place < items.length ? items[place].offsetTop : last.offsetTop + last.offsetHeight - 1
+    // In front of itself or of its neighbour below, it would stay where it is.
+    return { place: place === from || place === from + 1 ? null : place, line }
+  }
+
+  const showDrag = (next: Drag | null) => {
+    dragRef.current = next
+    setDrag(next)
+  }
+
+  // Moves the column of one heading in front of the column of another.
+  const moveHeading = (from: number, place: number) => {
+    const view = editor.view
+    const fromColumn = headings[from].column
+    const toColumn = columnForPlace(headings, place)
+    const before = columnElements(view)
+    const nearest = nearestColumn(scroller, before)
+    const tr = view.state.tr
+    if (!moveColumn(tr, fromColumn, toColumn)) return
+    view.dispatch(tr)
+    // For undoing it with the keyboard.
+    view.focus()
+    // The view stays on the column it showed, wherever that stands now.
+    // (In the next frame: the editor may want to follow the cursor first.)
+    if (!nearest) return
+    const index = indexAfterMove(before.indexOf(nearest), fromColumn, toColumn)
+    requestAnimationFrame(() => {
+      const column = columnElements(view)[index]
+      if (column) centerColumn(scroller, column, "instant")
+    })
+  }
+
+  const beginDrag = (event: React.PointerEvent<HTMLButtonElement>, index: number) => {
+    const list = listRef.current
+    const start = press.current
+    if (!list || !start) return
+    const entry = event.currentTarget
+    entry.setPointerCapture(event.pointerId)
+    const rect = entry.getBoundingClientRect()
+    wasDragged.current = true
+
+    // A long list scrolls when the heading is held near its top or bottom.
+    const scroll = steadyScroll(list)
+    let frame = requestAnimationFrame(function step() {
+      const now = dragRef.current
+      if (!now) return
+      const shown = list.getBoundingClientRect()
+      const pull = edgePull(now.y, shown.top, shown.bottom, LIST_EDGE)
+      const before = list.scrollTop
+      scroll(0, speedUp(pull) * LIST_SPEED)
+      if (list.scrollTop !== before) showDrag({ ...now, ...placeAt(now.from, now.y) })
+      frame = requestAnimationFrame(step)
+    })
+
+    const onKey = (key: KeyboardEvent) => {
+      if (key.key !== "Escape") return
+      key.preventDefault()
+      key.stopPropagation()
+      stopDrag.current?.()
+    }
+    window.addEventListener("keydown", onKey, true)
+
+    stopDrag.current = () => {
+      stopDrag.current = null
+      press.current = null
+      cancelAnimationFrame(frame)
+      window.removeEventListener("keydown", onKey, true)
+      if (entry.hasPointerCapture(event.pointerId)) entry.releasePointerCapture(event.pointerId)
+      showDrag(null)
+    }
+
+    showDrag({
+      from: index,
+      x: event.clientX,
+      y: event.clientY,
+      holdX: start.x - rect.left,
+      holdY: start.y - rect.top,
+      width: rect.width,
+      ...placeAt(index, event.clientY),
+    })
+  }
+
+  const onPointerDown = (event: React.PointerEvent<HTMLButtonElement>, index: number) => {
+    if (event.button !== 0) return
+    wasDragged.current = false
+    press.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, index }
+  }
+
+  const onPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const start = press.current
+    if (!start || start.pointer !== event.pointerId) return
+    const now = dragRef.current
+    if (!now) {
+      const far = Math.hypot(event.clientX - start.x, event.clientY - start.y) >= DRAG_START
+      if (far) beginDrag(event, start.index)
+      return
+    }
+    showDrag({ ...now, x: event.clientX, y: event.clientY, ...placeAt(now.from, event.clientY) })
+  }
+
+  const onPointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (press.current?.pointer !== event.pointerId) return
+    const dropped = dragRef.current
+    press.current = null
+    if (!dropped) return
+    stopDrag.current?.()
+    if (dropped.place !== null) moveHeading(dropped.from, dropped.place)
+  }
+
+  const onPointerCancel = () => {
+    press.current = null
+    stopDrag.current?.()
+  }
+
   // The title leads to the first column. It is marked there only when that
   // column is the introduction: one with a heading has an entry of its own.
   const entries = [
@@ -133,28 +324,67 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
     },
     ...headings.map((h) => ({ key: `column-${h.column}`, ...h, hashes: "##", marked: true })),
   ]
+  const draggedText = drag ? headings[drag.from]?.text : undefined
 
   return (
-    <nav className="lateral-outline" aria-label="Columns of the document">
+    <nav
+      className={drag ? "lateral-outline is-dragging" : "lateral-outline"}
+      aria-label="Columns of the document"
+    >
       <ol ref={listRef}>
-        {entries.map(({ key, column, text, hashes, marked }) => (
-          <li key={key}>
-            <button
-              type="button"
-              aria-current={marked && column === current ? "location" : undefined}
-              // Keep the cursor where it is in the text.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => go(column)}
+        {entries.map(({ key, column, text, hashes, marked }, index) => {
+          // The headings can be dragged, the title can not. `index - 1`
+          // counts the headings, as the title is the first entry.
+          const heading = key === "title" ? null : index - 1
+          return (
+            <li
+              key={key}
+              data-heading={heading === null ? undefined : ""}
+              className={heading !== null && heading === drag?.from ? "is-being-dragged" : undefined}
             >
-              {/* As in the file: one hash for the title, two for a column. */}
-              <span className="lateral-outline-hashes" aria-hidden="true">
-                {hashes}
-              </span>
-              {text || <em>Untitled</em>}
-            </button>
-          </li>
-        ))}
+              <button
+                type="button"
+                aria-current={marked && column === current ? "location" : undefined}
+                // Keep the cursor where it is in the text.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  if (wasDragged.current) wasDragged.current = false
+                  else go(column)
+                }}
+                {...(heading !== null && {
+                  onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) =>
+                    onPointerDown(event, heading),
+                  onPointerMove,
+                  onPointerUp,
+                  onPointerCancel,
+                })}
+              >
+                {/* As in the file: one hash for the title, two for a column. */}
+                <span className="lateral-outline-hashes" aria-hidden="true">
+                  {hashes}
+                </span>
+                {text || <em>Untitled</em>}
+              </button>
+            </li>
+          )
+        })}
+        {drag && drag.place !== null && (
+          <li className="lateral-outline-drop" style={{ top: drag.line }} aria-hidden="true" />
+        )}
       </ol>
+      {drag &&
+        // On the page itself: inside the canvas it could not leave the canvas.
+        createPortal(
+          <div
+            className="lateral-outline-ghost"
+            style={{ left: drag.x - drag.holdX, top: drag.y - drag.holdY, width: drag.width }}
+            aria-hidden="true"
+          >
+            <span className="lateral-outline-hashes">##</span>
+            {draggedText || <em>Untitled</em>}
+          </div>,
+          document.body,
+        )}
     </nav>
   )
 }

@@ -972,8 +972,10 @@ body {
   pointer-events: none;
 }
 
-/* The list of columns: the heading of each, one to a line. */
-.lateral-outline {
+/* The list of columns: the heading of each, one to a line. (The ghost is
+   the heading that follows the pointer while it is dragged.) */
+.lateral-outline,
+.lateral-outline-ghost {
   --outline-tone: var(--tt-gray-light-a-100);
   --outline-text: var(--tt-gray-light-900);
   /* The headings at rest. On the light theme a step darker than other
@@ -982,6 +984,11 @@ body {
   /* The hash signs: two steps lighter than the headings. */
   --outline-hashes: var(--tt-gray-light-400);
 
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.lateral-outline {
   /* Text over text: unlike the map, the list lets next to nothing of the
      column behind it through. Its headings are quiet instead. */
   background: color-mix(in srgb, var(--tt-bg-color) 94%, transparent);
@@ -996,11 +1003,10 @@ body {
   /* At most this tall, and less when the canvas has less room: see
      .lateral-corner. Then the list scrolls. */
   max-height: 32rem;
-  font-size: 0.8125rem;
-  line-height: 1.3;
 }
 
-.dark .lateral-outline {
+.dark .lateral-outline,
+.dark .lateral-outline-ghost {
   --outline-tone: var(--tt-gray-dark-a-100);
   --outline-text: var(--tt-gray-dark-900);
   --outline-quiet: var(--tt-gray-dark-500);
@@ -1009,6 +1015,8 @@ body {
 }
 
 .lateral-outline ol {
+  /* The line for a dragged heading is placed from its top. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -1070,8 +1078,53 @@ body {
 
 .lateral-outline button:hover .lateral-outline-hashes,
 .lateral-outline button:focus-visible .lateral-outline-hashes,
-.lateral-outline button[aria-current] .lateral-outline-hashes {
+.lateral-outline button[aria-current] .lateral-outline-hashes,
+.lateral-outline-ghost .lateral-outline-hashes {
   color: var(--lateral-accent);
+}
+
+/* Dragging a heading to another place in the list. The heading itself
+   stays where it is, faded, until it is dropped. */
+.lateral-outline li.is-being-dragged {
+  opacity: 0.35;
+}
+
+.lateral-outline.is-dragging button {
+  cursor: grabbing;
+}
+
+/* Where the heading would land: a line between two entries. */
+.lateral-outline-drop {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--lateral-accent);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+/* The copy of the heading that follows the pointer. */
+.lateral-outline-ghost {
+  position: fixed;
+  z-index: 100;
+  padding: 0.3rem 0.5rem;
+  overflow: hidden;
+  font-weight: 500;
+  color: var(--outline-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--tt-bg-color);
+  border: 1px solid var(--tt-border-color);
+  border-radius: var(--tt-radius-xs);
+  box-shadow: var(--tt-shadow-elevated-md);
+  pointer-events: none;
+  user-select: none;
+}
+
+.lateral-outline-ghost em {
+  font-weight: 400;
 }
 
 /* ---------- Markdown shown while editing ---------- */

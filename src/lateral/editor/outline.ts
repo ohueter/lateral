@@ -33,6 +33,27 @@ export function titleText(doc: PMNode): string {
   return isTitle(doc.firstChild) ? doc.firstChild!.textContent.trim() : ""
 }
 
+/**
+ * Where in the row of columns a heading lands that is dropped at `place` in
+ * the list: in front of the column at this index (one past the last column
+ * for the end of the list). `place` counts the headings, from 0.
+ */
+export function columnForPlace(headings: ColumnHeading[], place: number): number {
+  if (headings.length === 0) return 0
+  return place < headings.length ? headings[place].column : headings[headings.length - 1].column + 1
+}
+
+/**
+ * Where the column at `index` stands after the column at `from` was moved
+ * in front of the one at `to` (as `moveColumn` counts them).
+ */
+export function indexAfterMove(index: number, from: number, to: number): number {
+  const landed = to > from ? to - 1 : to
+  if (index === from) return landed
+  const without = index > from ? index - 1 : index
+  return without >= landed ? without + 1 : without
+}
+
 export function sameHeadings(a: ColumnHeading[], b: ColumnHeading[]): boolean {
   return a.length === b.length && a.every((h, i) => h.column === b[i].column && h.text === b[i].text)
 }
