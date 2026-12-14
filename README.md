@@ -15,13 +15,15 @@ pnpm install
 pnpm dev
 ```
 
-Then open the address that Vite prints.
+Then open http://localhost:5173. The development server always uses this
+port. If it is taken, a server is already running, and `pnpm dev` stops
+with an error instead of starting a second one on another port.
 
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Starts the development server |
 | `pnpm build` | Checks types and builds the static site into `dist/` |
-| `pnpm preview` | Serves the built site locally |
+| `pnpm preview` | Serves the built site locally, on port 4173 |
 | `pnpm test` | Runs the tests |
 | `pnpm lint` | Runs the linter |
 | `pnpm check` | Types, linter and tests in one go |
