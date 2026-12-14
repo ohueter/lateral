@@ -989,7 +989,7 @@ body {
   flex-direction: column;
   min-height: 0;
   /* At most this tall, and less when the canvas has less room: see
-     .lateral-corner. Then the headings scroll, under the title. */
+     .lateral-corner. Then the list scrolls. */
   max-height: 32rem;
   font-size: 0.8125rem;
   line-height: 1.3;
@@ -998,24 +998,6 @@ body {
 .dark .lateral-outline {
   --outline-tone: var(--tt-gray-dark-a-100);
   --outline-text: var(--tt-gray-dark-900);
-}
-
-/* The document's title, as the list's own heading. Not a link. */
-.lateral-outline-title {
-  flex: none;
-  margin: 0 0 4px;
-  padding: 0.3rem 0.5rem 0.45rem 0.75rem;
-  overflow: hidden;
-  font-weight: 600;
-  color: var(--outline-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border-bottom: 1px solid var(--tt-border-color);
-}
-
-.lateral-outline-title em {
-  font-weight: 400;
-  color: var(--lateral-muted);
 }
 
 .lateral-outline ol {
