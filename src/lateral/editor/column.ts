@@ -1,8 +1,16 @@
 import { mergeAttributes, Node } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { TextSelection } from "@tiptap/pm/state"
-import { COLUMN, COLUMN_HEADING_LEVEL } from "../model/columns"
+import {
+  COLUMN,
+  COLUMN_HEADING_LEVEL,
+  MAX_COLUMN_WIDTH,
+  MIN_COLUMN_WIDTH,
+  ownColumnWidth,
+  STANDARD_COLUMN_WIDTH,
+} from "../model/columns"
 import { startColumnDrag } from "./column-drag"
+import { resizeColumnByKey, setColumnWidth, showWidth, startColumnResize } from "./column-resize"
 
 export function isColumnHeading(node: PMNode | null | undefined): boolean {
   return node?.type.name === "heading" && node.attrs.level === COLUMN_HEADING_LEVEL
@@ -29,6 +37,23 @@ export const Column = Node.create({
   content: "block+",
   defining: true,
   isolating: true,
+
+  addAttributes() {
+    return {
+      // The column's own width in px, or null for the standard width.
+      width: {
+        default: null,
+        parseHTML: (element) => {
+          const width = element.getAttribute("data-width")
+          return width ? ownColumnWidth(Number(width)) : null
+        },
+        renderHTML: (attributes) => {
+          const width = ownColumnWidth(attributes.width)
+          return width === null ? {} : { "data-width": width }
+        },
+      },
+    }
+  },
 
   parseHTML() {
     return [{ tag: 'section[data-type="column"]' }]
@@ -66,10 +91,37 @@ export const Column = Node.create({
       const body = document.createElement("div")
       body.className = "lateral-column-body"
 
-      dom.append(bar, body)
+      // The handle at the right edge that changes the column's width.
+      const resize = document.createElement("div")
+      resize.className = "lateral-column-resize"
+      resize.contentEditable = "false"
+      resize.tabIndex = 0
+      resize.title = "Drag to change the width. Double-click for the standard width."
+      resize.setAttribute("role", "separator")
+      resize.setAttribute("aria-orientation", "vertical")
+      resize.setAttribute("aria-label", "Width of this column")
+      resize.setAttribute("aria-valuemin", String(MIN_COLUMN_WIDTH))
+      resize.setAttribute("aria-valuemax", String(MAX_COLUMN_WIDTH))
+      resize.addEventListener("pointerdown", (event) => {
+        startColumnResize(editor.view, getPos, dom, event)
+      })
+      resize.addEventListener("dblclick", () => {
+        const pos = getPos()
+        if (typeof pos === "number") setColumnWidth(editor.view, pos, null)
+      })
+      resize.addEventListener("keydown", (event) => {
+        resizeColumnByKey(editor.view, getPos, dom, event)
+      })
+
+      dom.append(bar, body, resize)
+      const ours = (target: EventTarget | null) =>
+        bar.contains(target as globalThis.Node) || resize.contains(target as globalThis.Node)
 
       const sync = (current: PMNode) => {
         dom.dataset.kind = isColumnHeading(current.firstChild) ? "section" : "intro"
+        const width = ownColumnWidth(current.attrs.width)
+        showWidth(dom, width)
+        resize.setAttribute("aria-valuenow", String(width ?? STANDARD_COLUMN_WIDTH))
       }
       sync(node)
 
@@ -81,10 +133,10 @@ export const Column = Node.create({
           sync(updated)
           return true
         },
-        // The bar is ours; the editor must not react to events or changes in it.
-        stopEvent: (event) => bar.contains(event.target as globalThis.Node),
-        ignoreMutation: (mutation) =>
-          mutation.type === "attributes" || bar.contains(mutation.target),
+        // The bar and the resize handle are ours; the editor must not react
+        // to events or changes in them.
+        stopEvent: (event) => ours(event.target),
+        ignoreMutation: (mutation) => mutation.type === "attributes" || ours(mutation.target),
       }
     }
   },
@@ -95,7 +147,9 @@ export const Column = Node.create({
         () =>
         ({ tr, state, dispatch }) => {
           const { heading, paragraph } = state.schema.nodes
-          const column = state.schema.nodes[COLUMN].create(null, [
+          // As wide as the column it is put beside.
+          const width = ownColumnWidth(tr.doc.lastChild?.attrs.width)
+          const column = state.schema.nodes[COLUMN].create({ width }, [
             heading.create({ level: COLUMN_HEADING_LEVEL }),
             paragraph.create(),
           ])

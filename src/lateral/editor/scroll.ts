@@ -23,6 +23,27 @@ export function centerColumn(
   scroller.scrollTo({ left: scroller.scrollLeft + distance, behavior })
 }
 
+/** The columns as they stand on the canvas, from left to right. */
+export function columnElements(view: EditorView): HTMLElement[] {
+  return Array.from(view.dom.children).filter((el): el is HTMLElement =>
+    el.classList.contains("lateral-column"),
+  )
+}
+
+/** The column whose middle is closest to the middle of what the canvas shows. */
+export function nearestColumn<T extends Element>(scroller: HTMLElement, columns: Iterable<T>): T | null {
+  const bounds = scroller.getBoundingClientRect()
+  const middle = bounds.left + scroller.clientLeft + scroller.clientWidth / 2
+  let closest: T | null = null
+  let distance = Infinity
+  for (const column of columns) {
+    const rect = column.getBoundingClientRect()
+    const d = Math.abs(rect.left + rect.width / 2 - middle)
+    if (d < distance) [closest, distance] = [column, d]
+  }
+  return closest
+}
+
 /**
  * How hard the pointer pulls the canvas towards an edge while dragging:
  * 0 away from the edges, rising to 1 (or -1 at the near edge) at the edge

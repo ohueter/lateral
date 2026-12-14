@@ -3,7 +3,7 @@ import type { Node as PMNode } from "@tiptap/pm/model"
 import { EditorState } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
 import { parseMarkdown, serializeMarkdown } from "../model/markdown"
-import { slideSteps } from "./column-drag"
+import { placeFor, slideOffsets } from "./column-drag"
 import { dragRange, moveBlocks, moveColumn } from "./moves"
 import { normalizeColumns } from "./normalize-columns"
 import { editorSchema } from "./schema"
@@ -202,33 +202,59 @@ describe("normalizeColumns", () => {
   })
 })
 
-describe("slideSteps", () => {
-  // The row as it looks while dragging: every column at its slot plus its slide.
-  const shown = (count: number, from: number, target: number) => {
-    const row: number[] = []
-    slideSteps(count, from, target).forEach((steps, i) => {
-      row[i + steps] = i
+describe("sliding columns aside", () => {
+  const gap = 24
+  const widths = [800, 400, 1200, 800, 320, 640]
+  // The left edges of a row of columns with these widths.
+  const edges = (row: number[]) => {
+    let left = 0
+    return row.map((width) => {
+      const edge = left
+      left += width + gap
+      return edge
     })
-    return row
   }
-  // The row after the real move.
-  const moved = (count: number, from: number, target: number) => {
-    const row = Array.from({ length: count }, (_, i) => i)
+  // The row after the real move, as the widths from left to right.
+  const moved = (from: number, place: number) => {
+    const row = [...widths]
     const [column] = row.splice(from, 1)
-    row.splice(target > from ? target - 1 : target, 0, column)
+    row.splice(place, 0, column)
     return row
   }
 
   test("shows the row exactly as the move will leave it", () => {
-    for (let from = 1; from < 6; from++) {
-      for (let target = 1; target <= 6; target++) {
-        expect(shown(6, from, target)).toEqual(moved(6, from, target))
+    const before = edges(widths)
+    for (let from = 0; from < widths.length; from++) {
+      for (let place = 0; place < widths.length; place++) {
+        const shown = slideOffsets(widths, gap, from, place).map((offset, i) => before[i] + offset)
+        const order = widths.map((_, i) => i).sort((a, b) => shown[a] - shown[b])
+        expect(order.map((i) => widths[i])).toEqual(moved(from, place))
+        expect(order.map((i) => shown[i])).toEqual(edges(moved(from, place)))
       }
     }
   })
 
   test("nothing slides when the column stays where it is", () => {
-    expect(slideSteps(4, 2, 2)).toEqual([0, 0, 0, 0])
-    expect(slideSteps(4, 2, 3)).toEqual([0, 0, 0, 0])
+    expect(slideOffsets(widths, gap, 2, 2)).toEqual([0, 0, 0, 0, 0, 0])
+  })
+
+  test("the column takes the place whose middle is closest to the pointer", () => {
+    // Column 1 (400 wide) stands from 824 to 1224.
+    expect(placeFor(widths, gap, 1, 0, 1024)).toBe(1)
+    // Put first, its middle is at 200; put third, at 824 + 1224 + 200.
+    expect(placeFor(widths, gap, 1, 0, 200)).toBe(0)
+    expect(placeFor(widths, gap, 1, 0, 2248)).toBe(2)
+    expect(placeFor(widths, gap, 1, 0, 99999)).toBe(5)
+  })
+
+  test("never takes the place of the introduction", () => {
+    expect(placeFor(widths, gap, 1, 1, -500)).toBe(1)
+    expect(placeFor(widths, gap, 3, 1, -500)).toBe(1)
+  })
+
+  test("equal columns swap after half a column's width", () => {
+    const equal = [800, 800, 800]
+    expect(placeFor(equal, gap, 0, 0, 400 + 411)).toBe(0)
+    expect(placeFor(equal, gap, 0, 0, 400 + 413)).toBe(1)
   })
 })

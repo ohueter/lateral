@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/react"
 import { useEffect, useRef } from "react"
-import { centerColumn } from "../editor/scroll"
+import { centerColumn, nearestColumn } from "../editor/scroll"
 import { mapScale, scrollFor } from "./map-math"
 import { subscribeToTheme } from "./theme"
 
@@ -127,15 +127,10 @@ export function Minimap({ editor, scroller }: MinimapProps) {
       root.releasePointerCapture(event.pointerId)
       scroller.classList.remove("is-panning")
       // Settle on the column that is closest to the middle.
-      const bounds = scroller.getBoundingClientRect()
-      const middle = bounds.left + bounds.width / 2
-      let closest: Element | null = null
-      let distance = Infinity
-      for (const column of editor.view.dom.querySelectorAll(":scope > .lateral-column")) {
-        const rect = column.getBoundingClientRect()
-        const d = Math.abs(rect.left + rect.width / 2 - middle)
-        if (d < distance) [closest, distance] = [column, d]
-      }
+      const closest = nearestColumn(
+        scroller,
+        editor.view.dom.querySelectorAll(":scope > .lateral-column"),
+      )
       if (closest) centerColumn(scroller, closest)
     }
 
