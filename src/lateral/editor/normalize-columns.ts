@@ -29,7 +29,8 @@ function fixOne(tr: Transaction): boolean {
     // A heading further down starts a new column from that point.
     column.forEach((block: PMNode, blockOffset: number, blockIndex: number) => {
       if (fixed || blockIndex === 0 || !isColumnHeading(block)) return
-      tr.split(columnPos + 1 + blockOffset, 1)
+      // The new column has the standard width, not the width of this one.
+      tr.split(columnPos + 1 + blockOffset, 1, [{ type: column.type }])
       fixed = true
     })
   })

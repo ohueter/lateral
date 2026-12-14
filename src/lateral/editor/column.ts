@@ -147,9 +147,7 @@ export const Column = Node.create({
         () =>
         ({ tr, state, dispatch }) => {
           const { heading, paragraph } = state.schema.nodes
-          // As wide as the column it is put beside.
-          const width = ownColumnWidth(tr.doc.lastChild?.attrs.width)
-          const column = state.schema.nodes[COLUMN].create({ width }, [
+          const column = state.schema.nodes[COLUMN].create(null, [
             heading.create({ level: COLUMN_HEADING_LEVEL }),
             paragraph.create(),
           ])

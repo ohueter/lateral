@@ -24,9 +24,13 @@ import { firstColumn } from "./title"
  * with the column, is saved with the document in the browser, and a change
  * can be undone. It is not written to the markdown file.
  *
- * While the handle is dragged only the look changes: the column's left edge
- * stays where it is and the columns after it move along. The document
- * changes once, when the handle is let go.
+ * The column in the middle of the window changes its width around its
+ * middle: both edges move, and it is still centred when the handle is let
+ * go, so nothing has to move then. Any other column keeps its left edge
+ * where it is, and the columns after it move along.
+ *
+ * While the handle is dragged only the look changes. The document changes
+ * once, when the handle is let go.
  */
 
 const EDGE = 96 // px from the canvas edge where dragging starts to scroll
@@ -78,8 +82,8 @@ export function draggedWidth(width: number, widest: number): number {
 
 /**
  * Gives the column at `pos` a width (null: the standard width), as one
- * change that can be undone. What is on screen stays where it is, then the
- * column `keep` is brought to the middle.
+ * change that can be undone. The column in the middle of the window stays
+ * there: `keep`, or the one that is closest to the middle now.
  */
 export function setColumnWidth(
   view: EditorView,
@@ -92,21 +96,28 @@ export function setColumnWidth(
   const next = ownColumnWidth(width)
   const scroller = scrollerOf(view)
   const column = view.nodeDOM(pos) as HTMLElement | null
-  const before = column?.getBoundingClientRect().left
+  const middle = keep?.isConnected ? keep : nearestColumn(scroller, columnElements(view))
+  // What stays in its place on screen: the middle of the column if it is
+  // the one in the middle of the window, else its left edge.
+  const place = () => {
+    if (!column?.isConnected) return null
+    const rect = column.getBoundingClientRect()
+    return column === middle ? rect.left + rect.width / 2 : rect.left
+  }
+  const before = place()
 
   // Snapping would move the view while the widths change.
   scroller.classList.add(RESIZING)
   if (node.attrs.width !== next) view.dispatch(view.state.tr.setNodeAttribute(pos, "width", next))
   showEdgeWidths(view)
+  if (column?.isConnected) showWidth(column, next)
 
-  if (column?.isConnected && before !== undefined) {
-    showWidth(column, next)
-    // A new width of the first column changes the room in front of it, and
-    // with it where everything stands. Scroll by as much, so nothing moves.
-    const left = () => column.getBoundingClientRect().left
-    if (Math.abs(left() - before) >= 1) scroller.scrollLeft += left() - before
+  const moved = () => (place() ?? 0) - (before ?? 0)
+  if (before !== null && place() !== null) {
+    // Scroll by as much as it moved, so that it stands where it stood.
+    if (Math.abs(moved()) >= 0.5) scroller.scrollLeft += moved()
     // Where scrolling cannot make up for it, slide there instead of jumping.
-    const rest = left() - before
+    const rest = moved()
     if (Math.abs(rest) >= 1) {
       for (const part of scroller.children) {
         part.animate([{ transform: `translateX(${-rest}px)` }, { transform: "none" }], {
@@ -118,8 +129,7 @@ export function setColumnWidth(
   }
 
   scroller.classList.remove(RESIZING)
-  const middle = keep?.isConnected ? keep : nearestColumn(scroller, columnElements(view))
-  if (middle) centerColumn(scroller, middle)
+  if (middle?.isConnected) centerColumn(scroller, middle)
   return true
 }
 
@@ -140,13 +150,22 @@ export function startColumnResize(
   const scroller = scrollerOf(view)
   const widest = widestShown()
   const shownBefore = column.style.getPropertyValue("--lateral-own-width")
+  const rect = column.getBoundingClientRect()
   const start = {
-    width: column.getBoundingClientRect().width,
+    width: rect.width,
+    middle: rect.left + rect.width / 2,
     x: event.clientX,
     scroll: scroller.scrollLeft,
   }
-  // The column in the middle of the window is there again afterwards.
-  const keep = nearestColumn(scroller, columnElements(view))
+  // The column in the middle of the window stays there.
+  const all = columnElements(view)
+  const keep = nearestColumn(scroller, all)
+  const centred = keep === column
+  // The room beside the first and the last column follows their width.
+  const sides = [
+    ...(column === all[0] ? ["--lateral-first-width"] : []),
+    ...(column === all[all.length - 1] ? ["--lateral-last-width"] : []),
+  ]
 
   let pointerX = start.x
   let width = start.width
@@ -157,22 +176,38 @@ export function startColumnResize(
   scroller.classList.add(RESIZING)
   column.classList.add("is-being-resized")
 
-  // Near the left or right edge of the canvas, scroll that way, so a column
-  // can be made wider or narrower than the window has room to show.
+  // The centred column: both edges move, the middle stays.
+  const resizeAroundMiddle = () => {
+    // The handle follows the pointer, and the other edge goes as far the other way.
+    width = draggedWidth(start.width + 2 * (pointerX - start.x), widest)
+    showWidth(column, width)
+    for (const side of sides) scroller.style.setProperty(side, `${width}px`)
+    const now = column.getBoundingClientRect()
+    const drift = now.left + now.width / 2 - start.middle
+    if (Math.abs(drift) >= 0.5) scroller.scrollLeft += drift
+  }
+
+  // Any other column: the left edge stays. Near the left or right edge of
+  // the canvas, scroll that way, so the column can be made wider or narrower
+  // than the window has room to show.
   const scroll = steadyScroll(scroller)
-  const tick = () => {
+  const resizeFromLeft = () => {
     const bounds = scroller.getBoundingClientRect()
     const pull = edgePull(pointerX, bounds.left, bounds.right, EDGE)
     // Only when the pointer was moved towards that edge: a handle that is
     // near the edge to begin with must not start to scroll when grabbed.
     const towards = Math.sign(pointerX - start.x) === Math.sign(pull)
     scroll(moved && towards ? SPEED * speedUp(pull) : 0, 0)
-    if (moved) {
-      // Scrolling moves the column's left edge under the pointer.
-      const dragged = pointerX - start.x + scroller.scrollLeft - start.scroll
-      width = draggedWidth(start.width + dragged, widest)
-      showWidth(column, width)
-    }
+    if (!moved) return
+    // Scrolling moves the column's left edge under the pointer.
+    const dragged = pointerX - start.x + scroller.scrollLeft - start.scroll
+    width = draggedWidth(start.width + dragged, widest)
+    showWidth(column, width)
+  }
+
+  const tick = () => {
+    if (!centred) resizeFromLeft()
+    else if (moved) resizeAroundMiddle()
     frame = requestAnimationFrame(tick)
   }
 
@@ -194,6 +229,7 @@ export function startColumnResize(
     // Nothing changes: back to how it was.
     if (shownBefore) column.style.setProperty("--lateral-own-width", shownBefore)
     else column.style.removeProperty("--lateral-own-width")
+    showEdgeWidths(view)
     scroller.classList.remove(RESIZING)
     if (moved && keep?.isConnected) centerColumn(scroller, keep)
   }
