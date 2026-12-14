@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { edgePull, speedUp, steadyScroll } from "./scroll"
+import { edgePull, speedUp, steadyScroll } from "@/lateral/editor/scroll"
 
 describe("edgePull", () => {
   // A canvas from 100 to 1100, pulling within 100px of an edge.

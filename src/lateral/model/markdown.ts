@@ -1,9 +1,9 @@
 import { getSchema, type JSONContent, Node } from "@tiptap/core"
 import type { Mark, Node as DocumentNode, Schema } from "@tiptap/pm/model"
 import { MarkdownManager } from "@tiptap/markdown"
-import { contentExtensions } from "../editor/content-extensions"
-import { isHeading, joinColumns, splitIntoColumns } from "./columns"
-import type { LateralDocument } from "./document"
+import { contentExtensions } from "@/lateral/editor/content-extensions"
+import { isHeading, joinColumns, splitIntoColumns } from "@/lateral/model/columns"
+import type { LateralDocument } from "@/lateral/model/document"
 
 // In a markdown file the blocks simply follow each other, so the converter
 // works on a flat document. The columns are added and removed around it.

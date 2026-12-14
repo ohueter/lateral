@@ -1,8 +1,8 @@
 import { Extension } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state"
-import { isColumnHeading } from "./column"
-import { dropEmptyIntroduction, firstColumnIndex, isTitle, promoteTitle, TITLE } from "./title"
+import { isColumnHeading } from "@/lateral/editor/column"
+import { dropEmptyIntroduction, firstColumnIndex, isTitle, promoteTitle, TITLE } from "@/lateral/editor/title"
 
 /**
  * Finds the first place where the document breaks the column rule and fixes

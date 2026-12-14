@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest"
-import { editorSchema, isValidContent } from "../editor/schema"
-import { parseMarkdown, serializeMarkdown } from "./markdown"
-import sample from "./sample.test.md?raw"
+import { editorSchema, isValidContent } from "@/lateral/editor/schema"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
+import sample from "@/lateral/model/sample.test.md?raw"
 
 function columnHeadings(md: string) {
   return (parseMarkdown(md).content.content ?? []).map((col) => {

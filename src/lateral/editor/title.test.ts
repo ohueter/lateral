@@ -2,11 +2,11 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { AllSelection, EditorState, TextSelection, type Transaction } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
-import { parseMarkdown, serializeMarkdown } from "../model/markdown"
-import { markedBlock } from "./markers"
-import { moveColumn } from "./moves"
-import { normalizeDocument } from "./normalize-columns"
-import { editorSchema } from "./schema"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
+import { markedBlock } from "@/lateral/editor/markers"
+import { moveColumn } from "@/lateral/editor/moves"
+import { normalizeDocument } from "@/lateral/editor/normalize-columns"
+import { editorSchema } from "@/lateral/editor/schema"
 import {
   dropEmptyIntroduction,
   enterIntroduction,
@@ -14,7 +14,7 @@ import {
   leaveEmptyIntroduction,
   titleToBlock,
   toEditorContent,
-} from "./title"
+} from "@/lateral/editor/title"
 
 /**
  * An editor document for this markdown, with the cursor `offset` characters

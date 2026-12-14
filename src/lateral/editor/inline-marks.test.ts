@@ -2,7 +2,7 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
-import { parseMarkdown, serializeMarkdown } from "../model/markdown"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
 import {
   arriveFrom,
   deleteMarker,
@@ -10,8 +10,8 @@ import {
   setAddress,
   stepOver,
   stretchesAt,
-} from "./inline-marks"
-import { editorSchema } from "./schema"
+} from "@/lateral/editor/inline-marks"
+import { editorSchema } from "@/lateral/editor/schema"
 
 /** A one-paragraph document with the cursor behind `offset` characters of its text. */
 function at(md: string, offset: number) {

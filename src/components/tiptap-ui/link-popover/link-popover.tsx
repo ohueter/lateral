@@ -32,7 +32,7 @@ import {
 import { Input } from "@/components/tiptap-ui-primitive/input"
 import { ButtonGroup } from "@/components/tiptap-ui-primitive/button-group"
 
-import "./link-popover.css"
+import "@/components/tiptap-ui/link-popover/link-popover.css"
 
 export interface LinkMainProps {
   /**

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { AllSelection, NodeSelection, TextSelection } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
-import { parseMarkdown, serializeMarkdown } from "../model/markdown"
-import { markdownOfSelection, sliceOfMarkdown } from "./clipboard"
-import { editorSchema } from "./schema"
-import { toEditorContent } from "./title"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
+import { markdownOfSelection, sliceOfMarkdown } from "@/lateral/editor/clipboard"
+import { editorSchema } from "@/lateral/editor/schema"
+import { toEditorContent } from "@/lateral/editor/title"
 
 const md = [
   "Intro with **bold** text.",

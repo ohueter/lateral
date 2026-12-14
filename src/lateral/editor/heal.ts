@@ -1,7 +1,7 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { canJoin, findWrapping, ReplaceStep } from "@tiptap/pm/transform"
-import { isClosingFence, readHeadingMarker, readListMarker, readOpeningFence } from "./markers"
+import { isClosingFence, readHeadingMarker, readListMarker, readOpeningFence } from "@/lateral/editor/markers"
 
 /**
  * Markdown that was broken and is put right again.

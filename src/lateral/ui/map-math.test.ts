@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { mapScale, scrollFor } from "./map-math"
+import { mapScale, scrollFor } from "@/lateral/ui/map-math"
 
 describe("mapScale", () => {
   const max = { width: 240, height: 160 }

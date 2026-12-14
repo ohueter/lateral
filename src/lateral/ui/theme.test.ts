@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import page from "../../../index.html?raw"
-import { currentChoice, currentTheme, nextChoice, setThemeChoice, THEME_KEY } from "./theme"
+import page from "/index.html?raw"
+import { currentChoice, currentTheme, nextChoice, setThemeChoice, THEME_KEY } from "@/lateral/ui/theme"
 
 function systemAsksFor(theme: "light" | "dark") {
   vi.stubGlobal("matchMedia", () => ({ matches: theme === "dark" }))

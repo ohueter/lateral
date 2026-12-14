@@ -3,7 +3,7 @@ import type { Node as PMNode } from "@tiptap/pm/model"
 import { Selection, TextSelection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { common, createLowlight } from "lowlight"
-import { fenceFor, isClosingFence, readOpeningFence, unfence } from "./markers"
+import { fenceFor, isClosingFence, readOpeningFence, unfence } from "@/lateral/editor/markers"
 
 const lowlight = createLowlight(common)
 

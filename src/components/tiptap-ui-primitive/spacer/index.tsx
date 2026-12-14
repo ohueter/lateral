@@ -1,1 +1,1 @@
-export * from "./spacer"
+export * from "@/components/tiptap-ui-primitive/spacer/spacer"

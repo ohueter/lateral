@@ -1,2 +1,2 @@
-export * from "./link-popover"
-export * from "./use-link-popover"
+export * from "@/components/tiptap-ui/link-popover/link-popover"
+export * from "@/components/tiptap-ui/link-popover/use-link-popover"

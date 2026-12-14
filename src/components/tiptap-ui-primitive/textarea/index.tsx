@@ -1,1 +1,1 @@
-export * from "./textarea"
+export * from "@/components/tiptap-ui-primitive/textarea/textarea"

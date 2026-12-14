@@ -3,7 +3,7 @@ import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/tiptap-utils"
 import { Separator } from "@/components/tiptap-ui-primitive/separator"
-import "./button-group.css"
+import "@/components/tiptap-ui-primitive/button-group/button-group.css"
 
 const buttonGroupVariants = cva("tiptap-button-group", {
   variants: {

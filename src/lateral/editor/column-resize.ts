@@ -5,7 +5,7 @@ import {
   MIN_COLUMN_WIDTH,
   ownColumnWidth,
   STANDARD_COLUMN_WIDTH,
-} from "../model/columns"
+} from "@/lateral/model/columns"
 import {
   centerColumn,
   columnElements,
@@ -14,8 +14,8 @@ import {
   scrollerOf,
   speedUp,
   steadyScroll,
-} from "./scroll"
-import { firstColumn } from "./title"
+} from "@/lateral/editor/scroll"
+import { firstColumn } from "@/lateral/editor/title"
 
 /**
  * Changing a column's width with the handle at its right edge.

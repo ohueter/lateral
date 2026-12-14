@@ -1,2 +1,2 @@
-export * from "./heading-dropdown-menu"
-export * from "./use-heading-dropdown-menu"
+export * from "@/components/tiptap-ui/heading-dropdown-menu/heading-dropdown-menu"
+export * from "@/components/tiptap-ui/heading-dropdown-menu/use-heading-dropdown-menu"

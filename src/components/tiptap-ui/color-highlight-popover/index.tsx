@@ -1,1 +1,1 @@
-export * from "./color-highlight-popover"
+export * from "@/components/tiptap-ui/color-highlight-popover/color-highlight-popover"

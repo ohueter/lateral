@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/react"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { moveColumn } from "../editor/moves"
+import { moveColumn } from "@/lateral/editor/moves"
 import {
   type ColumnHeading,
   columnForPlace,
@@ -9,7 +9,7 @@ import {
   indexAfterMove,
   sameHeadings,
   titleText,
-} from "../editor/outline"
+} from "@/lateral/editor/outline"
 import {
   centerColumn,
   columnElements,
@@ -18,7 +18,7 @@ import {
   nearestColumn,
   speedUp,
   steadyScroll,
-} from "../editor/scroll"
+} from "@/lateral/editor/scroll"
 
 /** How far the pointer moves before a press on a heading becomes a drag. */
 const DRAG_START = 4

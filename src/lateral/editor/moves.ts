@@ -1,6 +1,6 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { TextSelection, type Transaction } from "@tiptap/pm/state"
-import { firstColumnIndex, introduction } from "./title"
+import { firstColumnIndex, introduction } from "@/lateral/editor/title"
 
 /**
  * The changes behind drag and drop, as plain document operations.

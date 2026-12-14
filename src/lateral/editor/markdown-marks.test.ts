@@ -2,8 +2,8 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
-import { parseMarkdown, serializeMarkdown } from "../model/markdown"
-import { healFence, healMarker, typedAt } from "./heal"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
+import { healFence, healMarker, typedAt } from "@/lateral/editor/heal"
 import {
   fenceFor,
   headingToText,
@@ -16,8 +16,8 @@ import {
   unfence,
   unlistItem,
   unquote,
-} from "./markers"
-import { editorSchema } from "./schema"
+} from "@/lateral/editor/markers"
+import { editorSchema } from "@/lateral/editor/schema"
 
 /** A document with the cursor at the start of the block with this text. */
 function stateAt(md: string, text: string) {

@@ -1,1 +1,1 @@
-export * from "./switch"
+export * from "@/components/tiptap-ui-primitive/switch/switch"

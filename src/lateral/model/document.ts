@@ -1,5 +1,5 @@
 import type { JSONContent } from "@tiptap/core"
-import { emptyColumnsDocument } from "./columns"
+import { emptyColumnsDocument } from "@/lateral/model/columns"
 
 /**
  * Everything Lateral knows about one document.

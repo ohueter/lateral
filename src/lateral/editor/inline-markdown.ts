@@ -11,7 +11,7 @@ import {
   stepOver,
   stretchesAt,
   type Stretch,
-} from "./inline-marks"
+} from "@/lateral/editor/inline-marks"
 
 /** The text field with a link's address, between `](` and `)`. */
 interface AddressField {

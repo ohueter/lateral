@@ -6,11 +6,11 @@ import { toggleBlockquote } from "@/components/tiptap-ui/blockquote-button/use-b
 import { toggleCodeBlock } from "@/components/tiptap-ui/code-block-button/use-code-block"
 import { toggleHeading } from "@/components/tiptap-ui/heading-button/use-heading"
 import { toggleList } from "@/components/tiptap-ui/list-button/use-list"
-import { parseMarkdown, serializeMarkdown } from "../model/markdown"
-import { Column, ColumnsDocument } from "./column"
-import { contentExtensions } from "./content-extensions"
-import { NormalizeColumns } from "./normalize-columns"
-import { fromEditorContent, Title, toEditorContent } from "./title"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
+import { Column, ColumnsDocument } from "@/lateral/editor/column"
+import { contentExtensions } from "@/lateral/editor/content-extensions"
+import { NormalizeColumns } from "@/lateral/editor/normalize-columns"
+import { fromEditorContent, Title, toEditorContent } from "@/lateral/editor/title"
 
 /**
  * The toolbar's buttons come from a template in which a block is a direct

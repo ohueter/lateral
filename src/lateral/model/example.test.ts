@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test } from "vitest"
-import example from "../example.md?raw"
-import { parseMarkdown, serializeMarkdown } from "./markdown"
+import example from "@/lateral/example.md?raw"
+import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
 
 test("the example document comes back unchanged", () => {
   const doc = parseMarkdown(example, "lateral-tour.md")

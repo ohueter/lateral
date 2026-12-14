@@ -1,8 +1,8 @@
 import { Extension } from "@tiptap/core"
 import { Fragment, Slice, type Schema } from "@tiptap/pm/model"
 import { Plugin, PluginKey, type Selection } from "@tiptap/pm/state"
-import { parseMarkdownBlocks, serializeMarkdown } from "../model/markdown"
-import { fromEditorContent } from "./title"
+import { parseMarkdownBlocks, serializeMarkdown } from "@/lateral/model/markdown"
+import { fromEditorContent } from "@/lateral/editor/title"
 
 /**
  * What copying puts on the clipboard as plain text: the markdown of the

@@ -1,7 +1,7 @@
 import { Node, type JSONContent } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
-import { COLUMN, isEmptyParagraph, isHeading, COLUMN_HEADING_LEVEL } from "../model/columns"
+import { COLUMN, isEmptyParagraph, isHeading, COLUMN_HEADING_LEVEL } from "@/lateral/model/columns"
 
 /**
  * The document's title, as part of the editor's text.

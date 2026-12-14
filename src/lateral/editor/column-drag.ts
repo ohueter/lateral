@@ -1,7 +1,7 @@
 import type { EditorView } from "@tiptap/pm/view"
-import { moveColumn } from "./moves"
-import { centerColumn, columnElements, edgePull, scrollerOf, speedUp, steadyScroll } from "./scroll"
-import { firstColumnIndex, introduction } from "./title"
+import { moveColumn } from "@/lateral/editor/moves"
+import { centerColumn, columnElements, edgePull, scrollerOf, speedUp, steadyScroll } from "@/lateral/editor/scroll"
+import { firstColumnIndex, introduction } from "@/lateral/editor/title"
 
 /**
  * Dragging a column to a new place in the row (FR-16).
