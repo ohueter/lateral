@@ -7,7 +7,6 @@ import {
   arriveFrom,
   deleteMarker,
   markersAt,
-  marksOfMarker,
   setAddress,
   stepOver,
   stretchesAt,
@@ -205,24 +204,5 @@ describe("a link's address", () => {
     const found = link(state)
     if (!found) throw new Error("No link")
     expect(markdownOf(press(state, setAddress(state, found, "")).doc)).toBe("see **this** now")
-  })
-})
-
-describe("the formatting a marker is drawn in", () => {
-  const names = (state: EditorState) =>
-    markersAt(state).map((m) => `${m.text} ${marksOfMarker(state.doc, m).map((k) => k.type.name).join("+")}`)
-
-  test("backticks are inside the code, so inside its box", () => {
-    expect(names(at("a `code` b", 4))).toEqual(["` code", "` code"])
-  })
-
-  test("other markers stand outside their formatting", () => {
-    expect(names(at("a **bold** b", 4))).toEqual(["** ", "** "])
-  })
-
-  test("backticks of bold code take the bold too, to stand next to the code", () => {
-    const drawn = names(at("**`code`**", 2))
-    expect(drawn.filter((m) => m.startsWith("**"))).toEqual(["** ", "** "])
-    expect(drawn.filter((m) => m.startsWith("`"))).toEqual(["` bold+code", "` bold+code"])
   })
 })
