@@ -496,69 +496,69 @@ body {
 /* ---------- Changing a column's width ---------- */
 
 /* A strip along the column's right edge. It lies in the column's padding,
-   so it covers no text. */
+   so it covers no text. It is meant to stay in the background: nothing of
+   it shows until the pointer is over the column. */
 .lateral-column-resize {
   position: absolute;
-  top: var(--tt-radius-lg);
+  top: 0;
   right: 0;
-  bottom: var(--tt-radius-lg);
+  bottom: 0;
   z-index: 3;
-  width: 0.75rem;
+  width: 1rem;
+  color: var(--lateral-muted);
+  border-radius: 0 var(--tt-radius-lg) var(--tt-radius-lg) 0;
   cursor: col-resize;
   touch-action: none;
   user-select: none;
   outline: none;
 }
 
-/* A line along the edge while the strip is pointed at, dragged or focused. */
+/* A faint tint that fades out towards the text while the strip is pointed
+   at, dragged or focused. It is the tint of the canvas's edges while a
+   column is dragged there, only narrower. */
 .lateral-column-resize::before {
   content: "";
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--lateral-accent);
+  inset: 0;
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--lateral-accent) 28%, transparent),
+    transparent
+  );
+  border-radius: inherit;
   opacity: 0;
+  transition: opacity 150ms;
+}
+
+/* The grip: the six dots of the handle at the top, turned on their side.
+   It stays in the middle of the window's height when the column is longer
+   than the window. */
+.lateral-column-resize svg {
+  position: sticky;
+  top: calc(50cqh - 0.5rem);
+  display: block;
+  opacity: 0;
+  pointer-events: none;
   transition: opacity var(--tt-transition-duration-short);
 }
 
-/* The grip. It stays in the middle of the window's height when the column
-   is longer than the window. */
-.lateral-column-resize::after {
-  content: "";
-  position: sticky;
-  top: calc(50cqh - 1.25rem);
-  display: block;
-  width: 4px;
-  height: 2.5rem;
-  margin-left: auto;
-  margin-right: 3px;
-  background: var(--lateral-muted);
-  border-radius: 2px;
-  opacity: 0;
-  transition:
-    opacity var(--tt-transition-duration-short),
-    background-color var(--tt-transition-duration-short);
-}
-
-.lateral-column:hover .lateral-column-resize::after {
-  opacity: 0.45;
+.lateral-column:hover .lateral-column-resize svg {
+  opacity: 0.4;
 }
 
 .lateral-column-resize:hover::before,
-.lateral-column-resize:focus-visible::before,
-.lateral-column.is-being-resized .lateral-column-resize::before,
-.lateral-column-resize:hover::after,
-.lateral-column-resize:focus-visible::after,
-.lateral-column.is-being-resized .lateral-column-resize::after {
-  opacity: 1;
+.lateral-column-resize:focus-visible::before {
+  opacity: 0.5;
 }
 
-.lateral-column-resize:hover::after,
-.lateral-column-resize:focus-visible::after,
-.lateral-column.is-being-resized .lateral-column-resize::after {
-  background: var(--lateral-accent);
+.lateral-column.is-being-resized .lateral-column-resize::before {
+  opacity: 0.8;
+}
+
+.lateral-column-resize:hover svg,
+.lateral-column-resize:focus-visible svg,
+.lateral-column.is-being-resized .lateral-column-resize svg {
+  opacity: 0.9;
 }
 
 .lateral-canvas.is-resizing-column,
