@@ -124,14 +124,20 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
   // The title leads to the first column. It is marked there only when that
   // column is the introduction: one with a heading has an entry of its own.
   const entries = [
-    { key: "title", column: 0, text: title, marked: !headings.some((h) => h.column === 0) },
-    ...headings.map((h) => ({ key: `column-${h.column}`, ...h, marked: true })),
+    {
+      key: "title",
+      column: 0,
+      text: title,
+      hashes: "#",
+      marked: !headings.some((h) => h.column === 0),
+    },
+    ...headings.map((h) => ({ key: `column-${h.column}`, ...h, hashes: "##", marked: true })),
   ]
 
   return (
     <nav className="lateral-outline" aria-label="Columns of the document">
       <ol ref={listRef}>
-        {entries.map(({ key, column, text, marked }) => (
+        {entries.map(({ key, column, text, hashes, marked }) => (
           <li key={key}>
             <button
               type="button"
@@ -140,6 +146,10 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => go(column)}
             >
+              {/* As in the file: one hash for the title, two for a column. */}
+              <span className="lateral-outline-hashes" aria-hidden="true">
+                {hashes}
+              </span>
               {text || <em>Untitled</em>}
             </button>
           </li>
