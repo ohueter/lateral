@@ -900,36 +900,55 @@ body {
 
 /* ---------- Minimap ---------- */
 
-.lateral-minimap {
-  /* The colours the picture is drawn with. Read by Minimap.tsx. */
-  --map-column: var(--tt-gray-light-a-100);
-  --map-text: var(--tt-gray-light-a-200);
-  --map-heading: var(--lateral-accent);
-
+/* The bottom right corner of the window: the list of columns, and under it
+   the minimap. Both float over the canvas. */
+.lateral-corner {
   position: absolute;
   right: 1.5rem;
   bottom: 1.5rem;
   z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  /* Never taller than the canvas: the list gives way and scrolls. */
+  max-height: calc(100% - 3rem);
+  /* The room between the two belongs to the canvas. */
+  pointer-events: none;
+}
+
+.lateral-minimap,
+.lateral-outline {
   padding: 6px;
   background: color-mix(in srgb, var(--tt-bg-color) 90%, transparent);
   border: 1px solid var(--tt-border-color);
   border-radius: var(--tt-radius-md);
   box-shadow: var(--tt-shadow-elevated-md);
   backdrop-filter: blur(6px);
-  cursor: pointer;
   opacity: 0.8;
-  touch-action: none;
+  pointer-events: auto;
   user-select: none;
   transition: opacity var(--lateral-fade);
+}
+
+.lateral-minimap:hover {
+  opacity: 1;
+}
+
+.lateral-minimap {
+  /* The colours the picture is drawn with. Read by Minimap.tsx. */
+  --map-column: var(--tt-gray-light-a-100);
+  --map-text: var(--tt-gray-light-a-200);
+  --map-heading: var(--lateral-accent);
+
+  flex: none;
+  cursor: pointer;
+  touch-action: none;
 }
 
 .dark .lateral-minimap {
   --map-column: var(--tt-gray-dark-a-100);
   --map-text: var(--tt-gray-dark-a-200);
-}
-
-.lateral-minimap:hover {
-  opacity: 1;
 }
 
 .lateral-minimap-inner {
@@ -951,6 +970,92 @@ body {
   border: 1.5px solid var(--lateral-accent);
   border-radius: 2px;
   pointer-events: none;
+}
+
+/* The list of columns: the heading of each, one to a line. */
+.lateral-outline {
+  --outline-tone: var(--tt-gray-light-a-100);
+  --outline-text: var(--tt-gray-light-900);
+
+  /* Text over text: unlike the map, the list lets next to nothing of the
+     column behind it through. Its headings are quiet instead. */
+  background: color-mix(in srgb, var(--tt-bg-color) 94%, transparent);
+  backdrop-filter: blur(12px);
+  opacity: 1;
+  /* As wide as the minimap at its widest: 240px, its padding and border. */
+  width: 254px;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 16rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.dark .lateral-outline {
+  --outline-tone: var(--tt-gray-dark-a-100);
+  --outline-text: var(--tt-gray-dark-900);
+}
+
+.lateral-outline ol {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lateral-outline button {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+  overflow: hidden;
+  font: inherit;
+  color: var(--lateral-muted);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  border-radius: var(--tt-radius-xs);
+  cursor: pointer;
+  transition:
+    color var(--lateral-fade),
+    background-color var(--lateral-fade);
+}
+
+.lateral-outline button:hover,
+.lateral-outline button:focus-visible {
+  color: var(--outline-text);
+  background: var(--outline-tone);
+  outline: none;
+}
+
+/* The column in the middle of the window. */
+.lateral-outline button[aria-current] {
+  font-weight: 500;
+  color: var(--outline-text);
+}
+
+.lateral-outline button::before {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: 3px;
+  width: 2px;
+  background: var(--lateral-accent);
+  border-radius: 1px;
+  opacity: 0;
+  transition: opacity var(--lateral-fade);
+}
+
+.lateral-outline button[aria-current]::before {
+  opacity: 1;
 }
 
 /* ---------- Markdown shown while editing ---------- */
