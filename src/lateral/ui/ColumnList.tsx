@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/react"
 import { useEffect, useRef, useState } from "react"
-import { type ColumnHeading, columnHeadings, sameHeadings } from "../editor/outline"
+import { type ColumnHeading, columnHeadings, sameHeadings, titleText } from "../editor/outline"
 import { columnElements, goToColumn, nearestColumn } from "../editor/scroll"
 
 interface ColumnListProps {
@@ -10,11 +10,12 @@ interface ColumnListProps {
 }
 
 /**
- * The document's table of contents, above the minimap: the heading of every
- * column. Clicking one scrolls to that column. The column in the middle of
- * the window is marked.
+ * The document's table of contents, above the minimap: its title, and under
+ * it the heading of every column. Clicking a heading scrolls to that column.
+ * The column in the middle of the window is marked.
  */
 export function ColumnList({ editor, scroller }: ColumnListProps) {
+  const [title, setTitle] = useState("")
   const [headings, setHeadings] = useState<ColumnHeading[]>([])
   // The column in the middle of the window.
   const [current, setCurrent] = useState<number | null>(null)
@@ -23,13 +24,14 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
   const target = useRef<number | null>(null)
   // When the canvas last scrolled.
   const lastScroll = useRef(0)
-  const listRef = useRef<HTMLElement>(null)
+  const listRef = useRef<HTMLOListElement>(null)
 
   useEffect(() => {
     if (!editor) return
     const read = () => {
       const next = columnHeadings(editor.state.doc)
       setHeadings((before) => (sameHeadings(before, next) ? before : next))
+      setTitle(titleText(editor.state.doc))
     }
     const onTransaction = ({ transaction }: { transaction: { docChanged: boolean } }) => {
       if (transaction.docChanged) read()
@@ -97,12 +99,10 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
     const list = listRef.current
     const marked = list?.querySelector<HTMLElement>("[aria-current]")
     if (!list || !marked) return
-    const top = marked.offsetTop
-    const bottom = top + marked.offsetHeight
-    if (top < list.scrollTop) list.scrollTop = top - 6
-    else if (bottom > list.scrollTop + list.clientHeight) {
-      list.scrollTop = bottom - list.clientHeight + 6
-    }
+    const shown = list.getBoundingClientRect()
+    const rect = marked.getBoundingClientRect()
+    if (rect.top < shown.top) list.scrollTop -= shown.top - rect.top
+    else if (rect.bottom > shown.bottom) list.scrollTop += rect.bottom - shown.bottom
   }, [current, headings])
 
   if (!editor || !scroller || headings.length === 0) return null
@@ -121,8 +121,9 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
   }
 
   return (
-    <nav ref={listRef} className="lateral-outline" aria-label="Columns of the document">
-      <ol>
+    <nav className="lateral-outline" aria-label="Columns of the document">
+      <p className="lateral-outline-title">{title || <em>Untitled</em>}</p>
+      <ol ref={listRef}>
         {headings.map(({ column, text }) => (
           <li key={column}>
             <button

@@ -1,6 +1,7 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { COLUMN } from "../model/columns"
 import { isColumnHeading } from "./column"
+import { isTitle } from "./title"
 
 export interface ColumnHeading {
   /** Which column it is, counted from 0 along the row of columns. */
@@ -25,6 +26,11 @@ export function columnHeadings(doc: PMNode): ColumnHeading[] {
     column += 1
   })
   return headings
+}
+
+/** The document's title as plain text. Empty while it has none. */
+export function titleText(doc: PMNode): string {
+  return isTitle(doc.firstChild) ? doc.firstChild!.textContent.trim() : ""
 }
 
 export function sameHeadings(a: ColumnHeading[], b: ColumnHeading[]): boolean {
