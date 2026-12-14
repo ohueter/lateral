@@ -976,6 +976,8 @@ body {
 .lateral-outline {
   --outline-tone: var(--tt-gray-light-a-100);
   --outline-text: var(--tt-gray-light-900);
+  /* The hash signs: a step lighter than the headings. */
+  --outline-hashes: var(--tt-gray-light-400);
 
   /* Text over text: unlike the map, the list lets next to nothing of the
      column behind it through. Its headings are quiet instead. */
@@ -998,6 +1000,8 @@ body {
 .dark .lateral-outline {
   --outline-tone: var(--tt-gray-dark-a-100);
   --outline-text: var(--tt-gray-dark-900);
+  /* On the dark theme, a step darker. */
+  --outline-hashes: var(--tt-gray-dark-400);
 }
 
 .lateral-outline ol {
@@ -1018,10 +1022,9 @@ body {
 }
 
 .lateral-outline button {
-  position: relative;
   display: block;
   width: 100%;
-  padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+  padding: 0.3rem 0.5rem;
   overflow: hidden;
   font: inherit;
   color: var(--lateral-muted);
@@ -1050,21 +1053,19 @@ body {
   color: var(--outline-text);
 }
 
-.lateral-outline button::before {
-  content: "";
-  position: absolute;
-  top: 25%;
-  bottom: 25%;
-  left: 3px;
-  width: 2px;
-  background: var(--lateral-accent);
-  border-radius: 1px;
-  opacity: 0;
-  transition: opacity var(--lateral-fade);
+/* The hash signs of the file in front of each entry. The title has one and
+   a column two, so the columns' headings stand in by one hash. */
+.lateral-outline-hashes {
+  margin-right: 0.4em;
+  font-weight: 400;
+  color: var(--outline-hashes);
+  transition: color var(--lateral-fade);
 }
 
-.lateral-outline button[aria-current]::before {
-  opacity: 1;
+.lateral-outline button:hover .lateral-outline-hashes,
+.lateral-outline button:focus-visible .lateral-outline-hashes,
+.lateral-outline button[aria-current] .lateral-outline-hashes {
+  color: var(--lateral-accent);
 }
 
 /* ---------- Markdown shown while editing ---------- */
