@@ -22,6 +22,15 @@ import { titleToBlock } from "@/lateral/editor/title"
 type Marked = MarkedTitle | MarkedHeading | MarkedListItem | MarkedQuote
 
 /**
+ * Whether this is the key for the start or the end of the line: Cmd with
+ * an arrow on a Mac, or Home and End.
+ */
+function isLineKey(event: KeyboardEvent, arrow: "ArrowLeft" | "ArrowRight", named: "Home" | "End"): boolean {
+  if (event.shiftKey || event.ctrlKey || event.altKey) return false
+  return event.key === arrow ? event.metaKey : event.key === named && !event.metaKey
+}
+
+/**
  * Shows the markdown of the block that is being edited, as text that can
  * be edited too.
  *
@@ -127,6 +136,24 @@ export const MarkdownMarks = Extension.create({
     const toTextStart = () => {
       const block = current()
       if (block) toDocument((doc) => TextSelection.create(doc, block.from + 1))
+    }
+    /** To the end of the line the marker stands in: the first line of the block's text. */
+    const toLineEnd = () => {
+      const block = current()
+      if (!block) return
+      const { view } = editor
+      const start = block.from + 1
+      const dom = view.nodeDOM(block.from)
+      const line = view.coordsAtPos(start)
+      const found =
+        dom instanceof HTMLElement
+          ? view.posAtCoords({
+              left: dom.getBoundingClientRect().right - 1,
+              top: (line.top + line.bottom) / 2,
+            })
+          : null
+      const at = found && found.pos >= start && found.pos < block.to ? found.pos : start
+      toDocument((doc) => TextSelection.create(doc, at))
     }
 
     /** Changes the document to match a marker typed into the field. */
@@ -242,6 +269,12 @@ export const MarkdownMarks = Extension.create({
         editor.view.focus()
         if (event.key.toLowerCase() === "y" || event.shiftKey) editor.commands.redo()
         else editor.commands.undo()
+        return
+      }
+      // To the end of the line, which is in the text.
+      if (isLineKey(event, "ArrowRight", "End")) {
+        done()
+        if (!settle(text.length)) toLineEnd()
         return
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -395,16 +428,23 @@ export const MarkdownMarks = Extension.create({
           },
 
           // From the start of the text, Backspace and the left arrow go into
-          // the marker, as they would in the file.
+          // the marker, as they would in the file. The key for the start of
+          // the line goes to the start of the text first, which the browser
+          // does. Pressed again there, it goes in front of the marker.
           handleKeyDown(view, event) {
-            if (event.key !== "Backspace" && event.key !== "ArrowLeft") return false
-            if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return false
+            const toLineStart = isLineKey(event, "ArrowLeft", "Home")
+            if (event.key !== "Backspace" && event.key !== "ArrowLeft" && !toLineStart) return false
+            if (!toLineStart && (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey)) {
+              return false
+            }
             const { selection } = view.state
             if (!selection.empty || selection.$head.parentOffset !== 0) return false
             const block = current()
             if (!block) return false
 
-            if (event.key === "ArrowLeft") {
+            if (toLineStart) {
+              caretAt(0, block.marker)
+            } else if (event.key === "ArrowLeft") {
               caretAt(block.marker.length - 1, block.marker)
             } else {
               // Backspace deletes the space that ends the marker.
