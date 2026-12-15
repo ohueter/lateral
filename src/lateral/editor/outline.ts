@@ -1,5 +1,6 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { COLUMN } from "@/lateral/model/columns"
+import { SYNTAX_MARK } from "@/lateral/model/syntax"
 import { isColumnHeading } from "@/lateral/editor/column"
 import { isTitle } from "@/lateral/editor/title"
 
@@ -8,6 +9,15 @@ export interface ColumnHeading {
   column: number
   /** The heading's text. Empty while the heading has none. */
   text: string
+}
+
+/** A block's text without the markdown characters that show next to the cursor. */
+function textOf(block: PMNode): string {
+  let text = ""
+  block.forEach((child) => {
+    if (!child.marks.some((mark) => mark.type.name === SYNTAX_MARK)) text += child.textContent
+  })
+  return text
 }
 
 /**
@@ -21,7 +31,7 @@ export function columnHeadings(doc: PMNode): ColumnHeading[] {
   doc.forEach((node) => {
     if (node.type.name !== COLUMN) return
     if (isColumnHeading(node.firstChild)) {
-      headings.push({ column, text: node.firstChild!.textContent.trim() })
+      headings.push({ column, text: textOf(node.firstChild!).trim() })
     }
     column += 1
   })

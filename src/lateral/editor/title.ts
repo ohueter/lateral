@@ -2,6 +2,7 @@ import { Node, type JSONContent } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { COLUMN, isEmptyParagraph, isHeading, COLUMN_HEADING_LEVEL } from "@/lateral/model/columns"
+import { withoutSyntax } from "@/lateral/model/syntax"
 
 /**
  * The document's title, as part of the editor's text.
@@ -224,7 +225,8 @@ export function toEditorContent(content: JSONContent, title: string): JSONConten
 
 /** The title and the columns of an editor document, as they are stored. */
 export function fromEditorContent(content: JSONContent): { title: string; content: JSONContent } {
-  const children = content.content ?? []
+  // Markdown characters that only show next to the cursor are not content.
+  const children = withoutSyntax(content).content ?? []
   const title = children[0]?.type === TITLE ? children[0] : null
   return {
     title: (title?.content ?? []).map((node) => node.text ?? "").join(""),
