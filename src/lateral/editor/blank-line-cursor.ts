@@ -1,6 +1,6 @@
 import { Extension } from "@tiptap/core"
 import { Fragment, Slice } from "@tiptap/pm/model"
-import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state"
+import { Plugin, PluginKey, TextSelection, type Selection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { aimFor, goalX, indexInField, watchGoal } from "@/lateral/editor/goal-column"
 import {
@@ -10,6 +10,7 @@ import {
   deleteBlankLine,
   enterAtLineBreak,
   isBlankLine,
+  lineBeside,
   typeOnBlankLine,
 } from "@/lateral/editor/blank-line"
 
@@ -30,11 +31,38 @@ function gapAt(view: EditorView, pos: number): { left: number; top: number; bott
 }
 
 /**
+ * Puts the cursor into the first or last line of a block, as near to `x`
+ * on the page as that line's text reaches. `edge` is the start or the end
+ * of the block.
+ *
+ * The cursor goes to the edge first. Only then is the block laid out as it
+ * is with the cursor in it: a heading shows its `#` signs, which moves its
+ * text to the right.
+ */
+function arrive(view: EditorView, edge: Selection, x: number | null): void {
+  view.dispatch(view.state.tr.setSelection(edge).scrollIntoView())
+  if (x === null || !(edge instanceof TextSelection)) return
+  const { $head } = view.state.selection
+  const block = $head.depth > 0 ? view.nodeDOM($head.before()) : null
+  if (!$head.parent.isTextblock || !(block instanceof HTMLElement)) return
+  const line = view.coordsAtPos($head.pos)
+  const box = block.getBoundingClientRect()
+  const left = Math.max(box.left + 1, Math.min(box.right - 1, x))
+  const found = view.posAtCoords({ left, top: (line.top + line.bottom) / 2 })
+  if (!found || found.pos === $head.pos || found.pos < $head.start() || found.pos > $head.end()) return
+  const place = TextSelection.create(view.state.doc, found.pos)
+  view.dispatch(view.state.tr.setSelection(place).scrollIntoView())
+}
+
+/**
  * Lets the cursor stand on the empty line between two blocks (see
  * blank-line.ts), as it can in a text editor.
  *
  * - The arrow keys stop on the line on the way from one block to the next.
  *   Up and down keep the place across the line, as far as the text reaches.
+ *   They do so from one item of a list to the next as well, where no empty
+ *   line is. The browser's own step goes wrong there: the markdown shown in
+ *   front of the item makes it skip lines.
  * - A click between two blocks puts the cursor on the line.
  * - Typing on the line starts a new paragraph there, and Enter an empty one.
  * - Backspace and Delete take the line away: two paragraphs become one,
@@ -79,19 +107,8 @@ export const BlankLineCursor = Extension.create({
         field.scrollIntoView({ block: "nearest", inline: "nearest" })
         return
       }
-      let target = besideBlankLine(doc, pos, dir)
-      if (!target) return
-      if (vertical && x !== null && target instanceof TextSelection) {
-        const line = view.coordsAtPos(target.head)
-        const found = view.posAtCoords({ left: x, top: (line.top + line.bottom) / 2 })
-        const $pos = doc.resolve(pos)
-        const from = dir < 0 ? pos - $pos.nodeBefore!.nodeSize : pos
-        const to = dir < 0 ? pos : pos + $pos.nodeAfter!.nodeSize
-        if (found && found.pos > from && found.pos < to && doc.resolve(found.pos).parent.isTextblock) {
-          target = TextSelection.create(doc, found.pos)
-        }
-      }
-      view.dispatch(view.state.tr.setSelection(target).scrollIntoView())
+      const target = besideBlankLine(doc, pos, dir)
+      if (target) arrive(view, target, vertical ? x : null)
     }
 
     return [
@@ -178,7 +195,13 @@ export const BlankLineCursor = Extension.create({
             const edge = vertical ? (dir < 0 ? "up" : "down") : dir < 0 ? "backward" : "forward"
             if (!view.endOfTextblock(edge)) return false
             const pos = blankLineBeside($head, dir, vertical)
-            if (pos === null) return false
+            if (pos === null) {
+              // No empty line: straight on to the line above or below.
+              const line = vertical ? lineBeside($head, dir) : null
+              if (!line) return false
+              arrive(view, line, aimFor(view, view.coordsAtPos($head.pos).left))
+              return true
+            }
             if (vertical) aimFor(view, view.coordsAtPos($head.pos).left)
             view.dispatch(state.tr.setSelection(new BlankLine(state.doc.resolve(pos))).scrollIntoView())
             return true

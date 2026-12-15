@@ -8,6 +8,7 @@ import {
   deleteBlankLine,
   enterAtLineBreak,
   isBlankLine,
+  lineBeside as textLineBeside,
   typeOnBlankLine,
 } from "@/lateral/editor/blank-line"
 import { BlankLineCursor } from "@/lateral/editor/blank-line-cursor"
@@ -110,6 +111,14 @@ describe("where there is an empty line", () => {
     expect(lineBeside("b", 1)).toBe(lineBeside("two", -1))
   })
 
+  test("not between a list item's text and the list inside it", () => {
+    editing("- a\n  - b\n- c\n\ntwo")
+    expect(lineBeside("a", 1)).toBeNull()
+    expect(lineBeside("b", -1)).toBeNull()
+    expect(lineBeside("b", 1)).toBeNull()
+    expect(lineBeside("c", 1)).toBe(lineBeside("two", -1))
+  })
+
   test("between the paragraphs of a quote, and around the quote", () => {
     editing("one\n\n> a\n>\n> b\n\ntwo")
     expect(lineBeside("a", -1)).toBe(lineBeside("one", 1))
@@ -171,6 +180,36 @@ describe("the arrow keys stop on the line", () => {
     cursorBehind("one", "one")
     press("ArrowRight")
     expect(file()).toBe("one\n\ntwo")
+  })
+})
+
+describe("up and down where no empty line is", () => {
+  const beside = (text: string, dir: -1 | 1) => {
+    const found = textLineBeside(editor.state.doc.resolve(block(text)), dir)
+    return found && found.$head.parent.textContent
+  }
+
+  test("go to the next item of a list, and into the list inside an item", () => {
+    editing("- a\n  - b\n- c\n\ntwo")
+    expect(beside("a", 1)).toBe("b")
+    expect(beside("b", 1)).toBe("c")
+    expect(beside("c", -1)).toBe("b")
+    expect(beside("b", -1)).toBe("a")
+  })
+
+  test("not out of the column", () => {
+    editing("# T\n\none\n\n## A\n\n- a\n- b")
+    expect(beside("one", -1)).toBeNull()
+    expect(beside("one", 1)).toBeNull()
+    expect(beside("A", -1)).toBeNull()
+    expect(beside("b", 1)).toBeNull()
+  })
+
+  test("not into a table or a code block, and not inside a table", () => {
+    editing("- a\n\n| c | d |\n| - | - |\n| e | f |\n\n```\ncode\n```")
+    expect(beside("a", 1)).toBeNull()
+    expect(beside("c", 1)).toBeNull()
+    expect(beside("e", 1)).toBeNull()
   })
 })
 

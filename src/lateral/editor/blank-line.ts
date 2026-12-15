@@ -22,10 +22,39 @@ import { COLUMN } from "@/lateral/model/columns"
  * table.
  */
 const HOLDERS = new Set([COLUMN, "blockquote", "listItem", "taskItem"])
+const ITEMS = new Set(["listItem", "taskItem"])
+const LISTS = new Set(["bulletList", "orderedList", "taskList"])
 
 /** Whether this place is an empty line: between two blocks that the file separates by one. */
 export function isBlankLine($pos: ResolvedPos): boolean {
-  return HOLDERS.has($pos.parent.type.name) && $pos.nodeBefore !== null && $pos.nodeAfter !== null
+  const { parent, nodeBefore, nodeAfter } = $pos
+  if (!HOLDERS.has(parent.type.name) || nodeBefore === null || nodeAfter === null) return false
+  // The list inside a list item follows the item's text directly.
+  return !(ITEMS.has(parent.type.name) && LISTS.has(nodeAfter.type.name))
+}
+
+/**
+ * The line of text above or below the block the cursor is in, where no
+ * empty line is between the two: the next item of a list, or the list
+ * inside an item. Null if there is none in the same column.
+ *
+ * A table and a code block are left out. They have their own ways of
+ * moving up and down.
+ */
+export function lineBeside($head: ResolvedPos, dir: -1 | 1): TextSelection | null {
+  for (let depth = $head.depth; depth > 0; depth--) {
+    if ($head.node(depth).type.name === "table") return null
+  }
+  const edge = dir < 0 ? $head.before() : $head.after()
+  const found = Selection.findFrom($head.doc.resolve(edge), dir)
+  if (!(found instanceof TextSelection)) return null
+  const $found = found.$head
+  if ($found.depth < 1 || $found.index(0) !== $head.index(0) || $found.node(1).type.name !== COLUMN) return null
+  if ($found.parent.type.spec.code) return null
+  for (let depth = $found.depth; depth > 0; depth--) {
+    if ($found.node(depth).type.name === "table") return null
+  }
+  return found
 }
 
 /** The cursor on the empty line between two blocks. */
