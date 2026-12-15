@@ -1272,6 +1272,23 @@ body {
   border-bottom-right-radius: 0;
 }
 
+/* Safari only (the test is for a font keyword that only it knows). Safari
+   fills the space beside and above selected lines with the selection's
+   colour, block by block. Above the first line of the paragraph a selection
+   ends in, that left a thin strip across the whole column. A block with a
+   transform is left out of this filling, so every block gets one that
+   changes nothing. A selection then covers the text only, as it does in
+   the other browsers. */
+@supports (font: -apple-system-body) and (-webkit-appearance: none) {
+  .tiptap.ProseMirror.lateral-editor > h1.lateral-title,
+  .tiptap.ProseMirror.lateral-editor .lateral-column-body > *,
+  .tiptap.ProseMirror.lateral-editor
+    .lateral-column-body
+    :is(p, h1, h2, h3, h4, h5, h6, ul, ol, li, li > div, blockquote, pre, pre > code, td, th) {
+    transform: translate(0);
+  }
+}
+
 /* The cursor on the empty line between two blocks, see
    blank-line-cursor.ts. The browser cannot draw its own there, so this is
    one laid over the page. Its place and height are set by that code. */
