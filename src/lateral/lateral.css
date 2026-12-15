@@ -1313,11 +1313,22 @@ body {
   }
 }
 
-/* The cursors and selections beside the editor's own, while there are
-   several (see multi-cursor-plugin.ts). The cursor is an empty piece of the
-   line with a bar drawn into it, so it takes no room and moves no text. */
+/* The cursors while there are several (see multi-cursor-plugin.ts). All of
+   them are drawn here, the editor's own too, so they look the same and blink
+   together; the browser's cursor is hidden meanwhile. A cursor is an empty
+   piece of the line with a bar drawn into it, so it takes no room and moves
+   no text. */
 .lateral-extra-selection {
   background: var(--tt-selection-color);
+}
+
+.tiptap.ProseMirror.lateral-editor.lateral-several-cursors {
+  caret-color: transparent;
+}
+
+/* As the browser's cursor: only while the editor has the keyboard. */
+.tiptap.ProseMirror:not(.ProseMirror-focused) .lateral-extra-caret::after {
+  display: none;
 }
 
 .lateral-extra-caret {
@@ -1331,10 +1342,19 @@ body {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -0.5px;
+  left: 0;
   width: 1px;
   background: var(--tt-cursor-color);
   animation: lateral-cursor-blink 1.1s steps(1) infinite;
+}
+
+/* Safari draws its cursor two pixels wide with round ends. The same here,
+   so the cursor does not change when a second one is added. */
+@supports (font: -apple-system-body) and (-webkit-appearance: none) {
+  .lateral-extra-caret::after {
+    width: 2px;
+    border-radius: 1px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

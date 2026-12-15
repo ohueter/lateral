@@ -30,6 +30,11 @@ import {
  * Delete, the arrow keys (with Shift to select, by word and to the end of
  * the line as usual), copy, cut and paste. Escape goes back to one cursor,
  * and so does anything else: a click, Enter, a button of the toolbar.
+ *
+ * While there are several, every cursor is drawn here, the editor's own
+ * too, and the browser's cursor is hidden. The browser draws its cursor in
+ * its own way and blinks in its own time, so one of them would always look
+ * different from the rest.
  */
 
 type Dir = -1 | 1
@@ -151,12 +156,52 @@ export const MultiCursor = Extension.create({
           apply: (tr, value) => after(tr, value),
         },
 
+        // Every change starts the blinking of all cursors anew, so they are
+        // on and off together, and on right after a key, as a cursor is.
+        view() {
+          // When the blinking last began, on the clock of the page.
+          let began: CSSNumberish | null = null
+          const align = (view: EditorView) => {
+            if (view.isDestroyed || began === null) return
+            for (const element of view.dom.querySelectorAll(".lateral-extra-caret")) {
+              for (const blink of element.getAnimations({ subtree: true })) blink.startTime = began
+            }
+          }
+          return {
+            update(view, before) {
+              const multi = multiOf(view.state)
+              if (!multi.extras.length) {
+                began = null
+                return
+              }
+              const same =
+                multi === multiOf(before) &&
+                view.state.doc.eq(before.doc) &&
+                view.state.selection.eq(before.selection)
+              // A page without a clock (in the tests) has nothing to set.
+              if (!same || began === null) began = document.timeline?.currentTime ?? null
+              // Also when nothing changed: a cursor that was only drawn
+              // again would start on its own otherwise. And once more when
+              // the page has made the new cursors blink.
+              align(view)
+              requestAnimationFrame(() => align(view))
+            },
+          }
+        },
+
         props: {
+          // Hides the browser's own cursor, see the stylesheet.
+          attributes(state): Record<string, string> {
+            return multiOf(state).extras.length ? { class: "lateral-several-cursors" } : {}
+          },
+
           decorations(state) {
             const { extras } = multiOf(state)
             if (!extras.length) return null
-            const drawn = extras.flatMap((range) => [
-              ...(range.anchor === range.head
+            const { ranges, main } = rangesOf(state)
+            const drawn = ranges.flatMap((range, i) => [
+              // The editor's own selection is shown by the browser.
+              ...(range.anchor === range.head || i === main
                 ? []
                 : [Decoration.inline(startOf(range), endOf(range), { class: "lateral-extra-selection" })]),
               Decoration.widget(range.head, caret, {
