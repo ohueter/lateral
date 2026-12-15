@@ -7,7 +7,10 @@ import { Column, ColumnsDocument } from "@/lateral/editor/column"
 import { contentExtensions } from "@/lateral/editor/content-extensions"
 import { InlineSource } from "@/lateral/editor/inline-source-plugin"
 import { multiOf, rangesOf } from "@/lateral/editor/multi-cursor"
-import { MultiCursor } from "@/lateral/editor/multi-cursor-plugin"
+import { toggleHeading } from "@/components/tiptap-ui/heading-button/use-heading"
+import { toggleList } from "@/components/tiptap-ui/list-button/use-list"
+import { toggleMark } from "@/components/tiptap-ui/mark-button/use-mark"
+import { atEachCursor, MultiCursor } from "@/lateral/editor/multi-cursor-plugin"
 import { NormalizeColumns } from "@/lateral/editor/normalize-columns"
 import { fromEditorContent, Title, toEditorContent } from "@/lateral/editor/title"
 import { parseMarkdown, serializeMarkdown } from "@/lateral/model/markdown"
@@ -346,4 +349,123 @@ test("formatted text keeps its formatting", () => {
   cmdD()
   type("term")
   expect(file()).toBe("a **term** and a term")
+})
+
+describe("what is made for one cursor is done at each", () => {
+  const md = "one and someone\n\n- one more\n- the one here\n\nlast one"
+  /** A cursor behind each of the four words "one". */
+  const four = () => {
+    editing(md)
+    select(pos("one") + 1)
+    for (let i = 0; i < 4; i++) cmdD()
+    press("ArrowRight")
+    expect(cursors()).toBe(4)
+  }
+
+  test("Enter breaks the line at every cursor", () => {
+    four()
+    expect(press("Enter")).toBe(true)
+    expect(file()).toBe("one\n\n and someone\n\n- one\n-  more\n- the one\n-  here\n\nlast one")
+    expect(cursors()).toBe(4)
+  })
+
+  test("and the cursors go on from there", () => {
+    four()
+    press("Enter")
+    type("x")
+    expect(file()).toBe("one\n\nx and someone\n\n- one\n- x more\n- the one\n- x here\n\nlast one\n\nx")
+  })
+
+  test("one undo takes all of it back, and the cursors are where they were", () => {
+    four()
+    press("Enter")
+    editor.commands.undo()
+    expect(file()).toBe(md)
+    expect(shown()).toBe("one| and someone / one| more / the one| here / last one|")
+    // Nothing is left to undo but what was there before.
+    editor.commands.redo()
+    expect(file()).toBe("one\n\n and someone\n\n- one\n-  more\n- the one\n-  here\n\nlast one")
+  })
+
+  test("Tab moves every list item in that has a cursor", () => {
+    editing("- zero\n- one more\n- two\n- one again")
+    select(pos("one") + 1)
+    cmdD()
+    cmdD()
+    expect(press("Tab")).toBe(true)
+    expect(file()).toBe("- zero\n  - one more\n- two\n  - one again")
+    expect(cursors()).toBe(2)
+    press("Tab", { shiftKey: true })
+    expect(file()).toBe("- zero\n- one more\n- two\n- one again")
+  })
+
+  test("a button for formatting works on every selection", () => {
+    editing(md)
+    select(pos("one") + 1)
+    for (let i = 0; i < 4; i++) cmdD()
+    toggleMark(editor, "bold")
+    expect(file()).toBe("**one** and someone\n\n- **one** more\n- the **one** here\n\nlast **one**")
+    expect(cursors()).toBe(4)
+    editor.commands.undo()
+    expect(file()).toBe(md)
+  })
+
+  test("so does its key", () => {
+    editing(md)
+    select(pos("one") + 1)
+    for (let i = 0; i < 4; i++) cmdD()
+    expect(press("i", { ctrlKey: true })).toBe(true)
+    expect(file()).toBe("*one* and someone\n\n- *one* more\n- the *one* here\n\nlast *one*")
+  })
+
+  test("a heading for every block with a cursor", () => {
+    editing("one\n\ntwo\n\nthe one")
+    select(pos("one") + 1)
+    cmdD()
+    cmdD()
+    toggleHeading(editor, 3)
+    expect(file()).toBe("### one\n\ntwo\n\n### the one")
+    expect(cursors()).toBe(2)
+  })
+
+  test("a list for every block with a cursor", () => {
+    editing("one\n\ntwo\n\nthe one")
+    select(pos("one") + 1)
+    cmdD()
+    cmdD()
+    toggleList(editor, "bulletList")
+    expect(file()).toBe("- one\n\ntwo\n\n- the one")
+  })
+
+  test("two cursors in one paragraph: the paragraph is changed once", () => {
+    editing("one and one\n\ntwo\n\nthe one")
+    select(pos("one") + 1)
+    cmdD()
+    cmdD()
+    cmdD()
+    toggleHeading(editor, 3)
+    expect(file()).toBe("### one and one\n\ntwo\n\n### the one")
+    toggleList(editor, "bulletList")
+    expect(file()).toBe("- one and one\n\ntwo\n\n- the one")
+  })
+
+  test("but Enter breaks it at both", () => {
+    editing("one and one\n\ntwo")
+    select(pos("one") + 1)
+    cmdD()
+    cmdD()
+    press("ArrowRight")
+    press("Enter")
+    // The second break leaves an empty paragraph behind the last word.
+    expect(file()).toBe("one\n\n and one\n\n\n\ntwo")
+    expect(cursors()).toBe(2)
+  })
+
+  test("with one cursor the action just runs", () => {
+    editing("one two")
+    selectText("two")
+    let runs = 0
+    atEachCursor(editor, () => runs++)
+    expect(runs).toBe(1)
+  })
 })

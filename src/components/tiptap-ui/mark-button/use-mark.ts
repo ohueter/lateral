@@ -15,6 +15,7 @@ import { StrikeIcon } from "@/components/tiptap-icons/strike-icon"
 import { SubscriptIcon } from "@/components/tiptap-icons/subscript-icon"
 import { SuperscriptIcon } from "@/components/tiptap-icons/superscript-icon"
 import { UnderlineIcon } from "@/components/tiptap-icons/underline-icon"
+import { atEachCursor } from "@/lateral/editor/multi-cursor-plugin"
 
 export type Mark =
   | "bold"
@@ -88,9 +89,17 @@ export function isMarkActive(editor: Editor | null, type: Mark): boolean {
 }
 
 /**
- * Toggles a mark in the editor
+ * toggleMark, at every cursor if there are several.
  */
 export function toggleMark(editor: Editor | null, type: Mark): boolean {
+  if (!editor) return false
+  return atEachCursor(editor, () => toggleMarkOnce(editor, type))
+}
+
+/**
+ * Toggles a mark in the editor
+ */
+function toggleMarkOnce(editor: Editor | null, type: Mark): boolean {
   if (!editor || !editor.isEditable) return false
   if (!canToggleMark(editor, type)) return false
 

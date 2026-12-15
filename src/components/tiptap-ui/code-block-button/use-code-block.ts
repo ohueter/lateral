@@ -15,6 +15,7 @@ import {
 
 // --- Icons ---
 import { CodeBlockIcon } from "@/components/tiptap-icons/code-block-icon"
+import { atEachCursor } from "@/lateral/editor/multi-cursor-plugin"
 
 export const CODE_BLOCK_SHORTCUT_KEY = "mod+alt+c"
 
@@ -78,9 +79,17 @@ export function canToggle(
 }
 
 /**
- * Toggles code block in the editor
+ * toggleCodeBlock, for every paragraph with a cursor if there are several.
  */
 export function toggleCodeBlock(editor: Editor | null): boolean {
+  if (!editor) return false
+  return atEachCursor(editor, () => toggleCodeBlockOnce(editor), "block")
+}
+
+/**
+ * Toggles code block in the editor
+ */
+function toggleCodeBlockOnce(editor: Editor | null): boolean {
   if (!editor || !editor.isEditable) return false
   if (!canToggle(editor)) return false
 

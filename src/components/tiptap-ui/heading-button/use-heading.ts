@@ -20,6 +20,7 @@ import { HeadingThreeIcon } from "@/components/tiptap-icons/heading-three-icon"
 import { HeadingFourIcon } from "@/components/tiptap-icons/heading-four-icon"
 import { HeadingFiveIcon } from "@/components/tiptap-icons/heading-five-icon"
 import { HeadingSixIcon } from "@/components/tiptap-icons/heading-six-icon"
+import { atEachCursor } from "@/lateral/editor/multi-cursor-plugin"
 
 export type Level = 1 | 2 | 3 | 4 | 5 | 6
 
@@ -125,9 +126,17 @@ export function isHeadingActive(
 }
 
 /**
+ * toggleHeading, for every paragraph with a cursor if there are several.
+ */
+export function toggleHeading(editor: Editor | null, level: Level | Level[]): boolean {
+  if (!editor) return false
+  return atEachCursor(editor, () => toggleHeadingOnce(editor, level), "block")
+}
+
+/**
  * Toggles heading in the editor
  */
-export function toggleHeading(
+function toggleHeadingOnce(
   editor: Editor | null,
   level: Level | Level[]
 ): boolean {

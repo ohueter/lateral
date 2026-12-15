@@ -17,6 +17,7 @@ import {
   isNodeTypeSelected,
   selectionWithinConvertibleTypes,
 } from "@/lib/tiptap-utils"
+import { atEachCursor } from "@/lateral/editor/multi-cursor-plugin"
 
 export type ListType = "bulletList" | "orderedList" | "taskList"
 
@@ -136,9 +137,17 @@ export function isListActive(editor: Editor | null, type: ListType): boolean {
 }
 
 /**
- * Toggles list in the editor
+ * toggleList, for every paragraph with a cursor if there are several.
  */
 export function toggleList(editor: Editor | null, type: ListType): boolean {
+  if (!editor) return false
+  return atEachCursor(editor, () => toggleListOnce(editor, type), "block")
+}
+
+/**
+ * Toggles list in the editor
+ */
+function toggleListOnce(editor: Editor | null, type: ListType): boolean {
   if (!editor || !editor.isEditable) return false
   if (!canToggleList(editor, type)) return false
 
