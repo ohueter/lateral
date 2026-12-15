@@ -2,7 +2,7 @@ import { Node, type JSONContent } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { COLUMN, isEmptyParagraph, isHeading, COLUMN_HEADING_LEVEL } from "@/lateral/model/columns"
-import { withoutSyntax } from "@/lateral/model/syntax"
+import { contentText, withoutSyntax } from "@/lateral/model/syntax"
 
 /**
  * The document's title, as part of the editor's text.
@@ -129,7 +129,8 @@ export function promoteTitle(tr: Transaction): boolean {
 
   // First the heading goes (it is behind the title, so the title's place
   // does not change), then its words go into the title.
-  const text = heading.textContent
+  // The title is plain text: the heading's markdown characters stay behind.
+  const text = contentText(heading)
   if (intro.node.childCount === 1) {
     tr.replaceWith(headingPos, headingPos + heading.nodeSize, doc.type.schema.nodes.paragraph.create())
   } else {

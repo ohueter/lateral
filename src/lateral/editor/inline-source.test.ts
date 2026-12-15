@@ -3,20 +3,24 @@ import { reread, settle, type Cell, type Kind } from "@/lateral/editor/inline-so
 
 /**
  * A line from pieces: a string is plain text, `[text, ...kinds]` is text
- * with formatting, `{ m: text }` is markers that are in the line already.
+ * with formatting, `{ m: text }` is markers that are in the line already,
+ * `{ a: text, href }` is a link.
  */
-type Piece = string | [string, ...Kind[]] | { m: string }
+type Piece = string | [string, ...Kind[]] | { m: string } | { a: string; href: string }
 
 function line(...pieces: Piece[]): Cell[] {
   const cells: Cell[] = []
   for (const piece of pieces) {
-    const text = typeof piece === "string" ? piece : Array.isArray(piece) ? piece[0] : piece.m
-    const kinds = Array.isArray(piece) ? (piece.slice(1) as Kind[]) : []
-    const isMarker = typeof piece === "object" && !Array.isArray(piece)
+    const isLink = typeof piece === "object" && "a" in piece
+    const isMarker = typeof piece === "object" && "m" in piece
+    const text =
+      typeof piece === "string" ? piece : Array.isArray(piece) ? piece[0] : isLink ? piece.a : piece.m
+    const kinds: Kind[] = Array.isArray(piece) ? (piece.slice(1) as Kind[]) : isLink ? ["link"] : []
+    const link = isLink ? { href: piece.href, title: null } : null
     for (const ch of text) {
       // Which construct a marker belongs to is worked out again anyway.
       const marker = isMarker ? ({ kind: "bold", end: "open" } as const) : null
-      cells.push({ ch, kinds, marker, origin: cells.length })
+      cells.push({ ch, kinds, link, marker, origin: cells.length })
     }
   }
   // The closing half of each run of markers.
@@ -51,6 +55,9 @@ const markers = (cells: Cell[]) => cells.map((cell) => (cell.marker ? cell.ch : 
 /** The text that has a formatting. */
 const having = (cells: Cell[], kind: Kind) =>
   cells.map((cell) => (cell.kinds.includes(kind) ? cell.ch : ".")).join("")
+
+/** The cells and the cursor of a settled line, for `text`. */
+const at = (settled: { cells: Cell[]; cursor: number | null }) => [settled.cells, settled.cursor] as const
 
 const never = () => false
 const always = () => true
@@ -285,5 +292,96 @@ describe("what is not source is not read", () => {
   test("a picture in the line is never markdown", () => {
     const cells = reread(fresh(line("*a§b*"), "*a§b*"), never)
     expect(having(cells, "italic")).toBe(".a§b.")
+  })
+})
+
+describe("code always has its backticks", () => {
+  test("with the cursor elsewhere in the line, or in none", () => {
+    const closed = () => line("a ", ["b", "code"], " c ", ["d", "bold"])
+    expect(text(settle(closed(), 0).cells)).toBe("a `b` c d")
+    expect(text(settle(closed(), null).cells)).toBe("a `b` c d")
+  })
+
+  test("they stay when the cursor leaves, the stars of bold go", () => {
+    const open = line("a ", { m: "`" }, ["b", "code"], { m: "`" }, " ", { m: "**" }, ["d", "bold"], { m: "**" })
+    expect(text(settle(open, 0).cells)).toBe("a `b` d")
+  })
+
+  test("code that begins or ends with a backtick gets a space inside them", () => {
+    const { cells } = settle(line(["`a`", "code"]), null)
+    expect(text(cells)).toBe("`` `a` ``")
+    expect(markers(cells)).toBe("`` ... ``")
+    expect(having(cells, "code")).toBe("...`a`...")
+  })
+
+  test("typed with a space on both sides, the spaces are not code", () => {
+    const cells = reread(fresh(line("x ` a ` y"), "` a `"), never)
+    expect(having(cells, "code")).toBe("....a....")
+    expect(markers(cells)).toBe("..` . `..")
+  })
+})
+
+describe("highlight and the formatting written as tags", () => {
+  test("open with their markdown", () => {
+    expect(text(settle(line("a ", ["b", "highlight"]), 3).cells)).toBe("a ==b==")
+    expect(text(settle(line("a ", ["b", "underline"]), 3).cells)).toBe("a <u>b</u>")
+    expect(text(settle(line("a ", ["b", "superscript"]), 3).cells)).toBe("a <sup>b</sup>")
+    expect(text(settle(line("a ", ["b", "subscript"]), 3).cells)).toBe("a <sub>b</sub>")
+  })
+
+  test("are read from typed text", () => {
+    const cells = reread(fresh(line("a ==b== <u>c</u> d"), "==b== <u>c</u>"), never)
+    expect(having(cells, "highlight")).toBe("....b.............")
+    expect(having(cells, "underline")).toBe("...........c......")
+    expect(markers(cells)).toBe("..==.==.<u>.</u>..")
+  })
+
+  test("highlighted bold has the stars inside", () => {
+    expect(text(settle(line(["b", "highlight", "bold"]), 1).cells)).toBe("==**b**==")
+  })
+})
+
+describe("links", () => {
+  const closed = () => line("a ", { a: "site", href: "x.y" }, " b")
+
+  test("open with the address behind the text", () => {
+    const { cells, cursor } = settle(closed(), 4)
+    expect(text(cells, cursor)).toBe("a [si|te](x.y) b")
+    expect(markers(cells)).toBe("..[....](x.y)..")
+    expect(having(cells, "link")).toBe("...site........")
+  })
+
+  test("the cursor stays outside, on the side it came from", () => {
+    expect(text(...at(settle(closed(), 2)))).toBe("a |[site](x.y) b")
+    expect(text(...at(settle(closed(), 6)))).toBe("a [site](x.y)| b")
+  })
+
+  test("the address in the text is where the link goes", () => {
+    const cells = reread(fresh(line("a [site](x.y/z) b"), "[site](x.y/z)"), never)
+    expect(having(cells, "link")).toBe("...site..........")
+    expect(cells[4].link).toEqual({ href: "x.y/z", title: null })
+  })
+
+  test("an address changed with a button gives new markers", () => {
+    const open = line("a ", { m: "[" }, { a: "site", href: "new" }, { m: "](old)" }, " b")
+    expect(text(settle(open, 4).cells)).toBe("a [site](new) b")
+  })
+
+  test("two links that touch are opened one by one", () => {
+    const two = line({ a: "a", href: "b" }, { a: "c", href: "d" })
+    expect(text(settle(two, 1).cells)).toBe("[a](b)[c](d)")
+    expect(text(settle(two, 0).cells)).toBe("[a](b)c")
+  })
+
+  test("an address that cannot stand as it is goes between angle brackets", () => {
+    expect(text(settle(line({ a: "a", href: "b c" }), 0).cells)).toBe("[a](<b c>)")
+    expect(text(settle(line({ a: "a", href: "b)c" }), 0).cells)).toBe("[a](<b)c>)")
+    expect(text(settle(line({ a: "a", href: "b(c)" }), 0).cells)).toBe("[a](b(c))")
+  })
+
+  test("a web address that is a link by itself is no source", () => {
+    const cells = reread(fresh(line("see https://x.y now"), "https://x.y"), never)
+    expect(markers(cells)).toBe("...................")
+    expect(having(cells, "link")).toBe("...................")
   })
 })

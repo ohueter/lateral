@@ -20,6 +20,8 @@ function editing(md: string) {
     extensions: [ColumnsDocument, Title, Column, NormalizeColumns, InlineSource, ...contentExtensions()],
     content: toEditorContent(content, title),
   })
+  // The first look at the document, which the editor does once it is open.
+  editor.view.dispatch(editor.state.tr)
   return editor
 }
 
@@ -162,7 +164,7 @@ describe("typing markdown", () => {
     editing("x ")
     cursorBehind("x ", "x ")
     type("*a* ~~b~~ `c*d` e")
-    expect(formatted()).toBe("x a[italic] b[strike] c*d[code] e")
+    expect(formatted()).toBe("x a[italic] b[strike] ‹`›c*d[code]‹`› e")
     expect(file()).toBe("x *a* ~~b~~ `c*d` e")
   })
 
@@ -327,11 +329,11 @@ describe("undo", () => {
     type("`x*y` then **bold**")
     move(-1)
     backspace()
-    expect(formatted()).toBe("say x*y[code] then *‹*›bold[italic]‹*›")
+    expect(formatted()).toBe("say ‹`›x*y[code]‹`› then *‹*›bold[italic]‹*›")
     type("*")
-    expect(formatted()).toBe("say x*y[code] then ‹**›bold[bold]‹**›")
+    expect(formatted()).toBe("say ‹`›x*y[code]‹`› then ‹**›bold[bold]‹**›")
     move(-12)
-    expect(formatted()).toBe("say x*y[code] then bold[bold]")
+    expect(formatted()).toBe("say ‹`›x*y[code]‹`› then bold[bold]")
     while (editor.can().undo()) editor.commands.undo()
     cursorBehind("next", "ne")
     expect(JSON.stringify(editor.getJSON())).toBe(before)
@@ -345,5 +347,208 @@ describe("undo", () => {
     expect(file()).toBe("a *b*\\* c")
     editor.commands.undo()
     expect(file()).toBe("a **b** c")
+  })
+})
+
+describe("the backticks of code", () => {
+  test("are there from the start, wherever the cursor is", () => {
+    editing("one `two` three\n\nfour `five`")
+    cursorBehind("four `five`", "fo")
+    expect(formatted()).toBe("four ‹`›five[code]‹`›")
+    cursorBehind("one `two` three", "o")
+    expect(formatted()).toBe("one ‹`›two[code]‹`› three")
+    expect(file()).toBe("one `two` three\n\nfour `five`")
+  })
+
+  test("stay when the cursor leaves the code", () => {
+    editing("x ")
+    cursorBehind("x ", "x ")
+    type("`a` b")
+    expect(shown()).toBe("x `a` b|")
+    cursorBehind("x `a` b", "")
+    expect(formatted()).toBe("x ‹`›a[code]‹`› b")
+  })
+
+  test("code that begins with a backtick has a space inside them, as in the file", () => {
+    editing("x `` `a` `` y")
+    cursorBehind("x `` `a` `` y", "")
+    expect(formatted()).toBe("x ‹`` ›`a`[code]‹ ``› y")
+    expect(file()).toBe("x `` `a` `` y")
+  })
+
+  test("are text in bold code too", () => {
+    editing("x **`a`** y\n\nnext")
+    cursorBehind("x `a` y", "")
+    expect(formatted()).toBe("x ‹`›a[bold,code]‹`› y")
+    move(2)
+    expect(formatted()).toBe("x ‹**›‹`›a[bold,code]‹`›‹**› y")
+  })
+
+  test("one of them deleted: the code is plain text with a backtick", () => {
+    editing("x `a` y")
+    cursorBehind("x `a` y", "x `a`")
+    backspace()
+    expect(formatted()).toBe("x `a y")
+    expect(file()).toBe("x \\`a y")
+  })
+
+  test("code switched on with the button gets them", () => {
+    editing("one two")
+    const at = block("one two")
+    editor.view.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, at + 4, at + 7)),
+    )
+    editor.commands.toggleCode()
+    expect(formatted()).toBe("one ‹`›two[code]‹`›")
+    editor.commands.toggleCode()
+    expect(formatted()).toBe("one two")
+  })
+})
+
+describe("highlight, underline, superscript and subscript", () => {
+  test("show their markdown at the cursor", () => {
+    editing("a ==b== <u>c</u> x<sup>2</sup> H<sub>2</sub>O")
+    cursorBehind("a b c x2 H2O", "a ")
+    expect(shown()).toBe("a |==b== c x2 H2O")
+    cursorBehind("a ==b== c x2 H2O", "a ==b== c")
+    expect(shown()).toBe("a b <u>c</u>| x2 H2O")
+    cursorBehind("a b <u>c</u> x2 H2O", "a b <u>c</u> x")
+    expect(shown()).toBe("a b c x|<sup>2</sup> H2O")
+    cursorBehind("a b c x<sup>2</sup> H2O", "a b c x<sup>2</sup> H")
+    expect(shown()).toBe("a b c x2 H|<sub>2</sub>O")
+    expect(file()).toBe("a ==b== <u>c</u> x<sup>2</sup> H<sub>2</sub>O")
+  })
+
+  test("can be typed", () => {
+    editing("x ")
+    cursorBehind("x ", "x ")
+    type("==a== <u>b</u> c<sup>d</sup> e<sub>f</sub> g")
+    expect(formatted()).toBe("x a[highlight] b[underline] cd[superscript] ef[subscript] g")
+    expect(file()).toBe("x ==a== <u>b</u> c<sup>d</sup> e<sub>f</sub> g")
+  })
+
+  test("a tag that loses a character is text again", () => {
+    editing("a <u>b</u> c")
+    cursorBehind("a b c", "a b")
+    expect(shown()).toBe("a <u>b</u>| c")
+    backspace()
+    expect(formatted()).toBe("a <u>b</u c")
+  })
+})
+
+describe("links", () => {
+  test("show their address as text at the cursor", () => {
+    editing("see [the site](https://example.com) now")
+    cursorBehind("see the site now", "see the")
+    expect(shown()).toBe("see [the| site](https://example.com) now")
+    expect(formatted()).toBe("see ‹[›the site[link]‹](https://example.com)› now")
+    expect(file()).toBe("see [the site](https://example.com) now")
+  })
+
+  test("the arrow keys go through the address one character at a time", () => {
+    editing("a [b](c.d) e")
+    cursorBehind("a b e", "a")
+    const seen: string[] = []
+    for (let i = 0; i < 11; i++) {
+      move(1)
+      seen.push(shown())
+    }
+    expect(seen).toEqual([
+      "a |[b](c.d) e",
+      "a [|b](c.d) e",
+      "a [b|](c.d) e",
+      "a [b]|(c.d) e",
+      "a [b](|c.d) e",
+      "a [b](c|.d) e",
+      "a [b](c.|d) e",
+      "a [b](c.d|) e",
+      "a [b](c.d)| e",
+      "a b |e",
+      "a b e|",
+    ])
+  })
+
+  test("can be typed", () => {
+    editing("x \n\nnext")
+    cursorBehind("x ", "x ")
+    type("[a b](https://example.com/p?q=1_2)")
+    expect(formatted()).toBe("x ‹[›a b[link]‹](https://example.com/p?q=1_2)›")
+    expect(file()).toBe("x [a b](https://example.com/p?q=1_2)\n\nnext")
+    cursorBehind("next", "ne")
+    expect(file()).toBe("x [a b](https://example.com/p?q=1_2)\n\nnext")
+    cursorBehind("x a b", "x")
+    expect(formatted()).toBe("x a b[link]")
+  })
+
+  test("typing in the address changes where the link goes", () => {
+    editing("a [b](c.d) e")
+    cursorBehind("a b e", "a b")
+    move(-1)
+    expect(shown()).toBe("a [b](c.d|) e")
+    type("/x")
+    expect(file()).toBe("a [b](c.d/x) e")
+    backspace()
+    backspace()
+    backspace()
+    backspace()
+    backspace()
+    expect(shown()).toBe("a [b](|) e")
+    expect(file()).toBe("a [b]() e")
+    type("z")
+    expect(file()).toBe("a [b](z) e")
+  })
+
+  test("a title is part of the address", () => {
+    editing('a [b](c.d "the title") e')
+    cursorBehind("a b e", "a")
+    move(1)
+    expect(shown()).toBe('a |[b](c.d "the title") e')
+    expect(file()).toBe('a [b](c.d "the title") e')
+  })
+
+  test("an address with a space is written so that it reads back", () => {
+    editing("a [b](<c d>) e")
+    cursorBehind("a b e", "a ")
+    expect(shown()).toBe("a |[b](<c d>) e")
+    expect(file()).toBe("a [b](<c d>) e")
+  })
+
+  test("without its closing bracket it is text", () => {
+    editing("a [b](c.d) e")
+    cursorBehind("a b e", "a b")
+    move(-1)
+    type(" ")
+    backspace()
+    backspace()
+    backspace()
+    backspace()
+    backspace()
+    backspace()
+    expect(formatted()).toBe("a [b) e")
+    expect(file()).toBe("a \\[b) e")
+  })
+
+  test("two links side by side are two", () => {
+    editing("[a](b)[c](d)")
+    cursorBehind("ac", "a")
+    expect(formatted()).toBe("‹[›a[link]‹](b)›‹[›c[link]‹](d)›")
+  })
+
+  test("formatting inside a link keeps its own markers", () => {
+    editing("a [b **c** d](e) f")
+    cursorBehind("a b c d f", "a b c")
+    expect(shown()).toBe("a [b **c**| d](e) f")
+    expect(file()).toBe("a [b **c** d](e) f")
+  })
+
+  test("undo takes back a typed link", () => {
+    editing("x \n\nnext")
+    const before = JSON.stringify(editor.getJSON())
+    cursorBehind("x ", "x ")
+    type("[a](b)")
+    expect(file()).toContain("[a](b)")
+    while (editor.can().undo()) editor.commands.undo()
+    cursorBehind("next", "ne")
+    expect(JSON.stringify(editor.getJSON())).toBe(before)
   })
 })

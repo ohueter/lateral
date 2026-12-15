@@ -70,11 +70,11 @@ Use the toolbar, the usual shortcuts, or type markdown as you go:
 const columns = document.split("## ")
 ```
 
-Put the cursor into a heading, a list item or the code above: its markdown shows, and you can edit it. One `#` more makes a heading smaller, `1.` in place of `-` numbers a list, and the word after the backticks is the code's language.
+Put the cursor into a heading or a list item: its markdown shows, and you can edit it. One `#` more makes a heading smaller, and `1.` in place of `-` numbers a list. Code always shows its backticks, and the word after those of the block above is its language.
 
 > A quote shows its `>` the same way.
 
-Formatted text shows its markdown too while the cursor is in it: the stars around **bold** and *italic*, and the address of [a link](https://example.org), which you can edit right there. The arrow keys step over these characters, and Backspace behind one removes the formatting.
+Formatted text shows its markdown too while the cursor is in it: the stars around **bold** and *italic*, and the address of [a link](https://example.org). These characters are text like any other. The arrow keys go through them, and you can type and delete them: one star less, and bold is italic.
 
 ## Your own file
 
