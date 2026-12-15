@@ -32,6 +32,16 @@ function gapAt(view: EditorView, pos: number): { left: number; top: number; bott
 }
 
 /**
+ * Whether this is a key for the start or the end of the line, with or
+ * without Shift: Cmd with the left or right arrow on a Mac, or Home and End.
+ */
+function isLineEndKey(event: KeyboardEvent): boolean {
+  if (event.ctrlKey || event.altKey) return false
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") return event.metaKey
+  return (event.key === "Home" || event.key === "End") && !event.metaKey
+}
+
+/**
  * Lets the cursor stand on the empty line between two blocks (see
  * blank-line.ts), as it can in a text editor.
  *
@@ -44,6 +54,8 @@ function gapAt(view: EditorView, pos: number): { left: number; top: number; bott
  *   next, for the same reason.
  * - A click between two blocks puts the cursor on the line.
  * - Typing on the line starts a new paragraph there, and Enter an empty one.
+ * - The keys for the start and the end of the line leave the cursor where
+ *   it is: the line is empty.
  * - Backspace and Delete take the line away: two paragraphs become one,
  *   the second on a new line. Enter at that line break makes them two again.
  *
@@ -136,9 +148,11 @@ export const BlankLineCursor = Extension.create({
           handleKeyDown(view, event) {
             const { key } = event
             const vertical = key === "ArrowUp" || key === "ArrowDown"
-            if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return false
             const { state } = view
             const { selection } = state
+            // The start and the end of an empty line are where the cursor is.
+            if (selection instanceof BlankLine && isLineEndKey(event)) return true
+            if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return false
             const dir = key === "ArrowUp" || key === "ArrowLeft" ? -1 : vertical || key === "ArrowRight" ? 1 : 0
 
             if (event.shiftKey) {

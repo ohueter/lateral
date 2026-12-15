@@ -56,8 +56,8 @@ function cursorBehind(blockText: string, before: string) {
   editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, at)))
 }
 
-const press = (key: string) => {
-  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+const press = (key: string, modifiers: KeyboardEventInit = {}) => {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...modifiers })
   return Boolean(editor.view.someProp("handleKeyDown", (handle) => handle(editor.view, event)))
 }
 
@@ -173,6 +173,22 @@ describe("the arrow keys stop on the line", () => {
     expect(where()).toBe("a b / two")
     press("ArrowLeft")
     expect(where()).toBe("a **b**|")
+  })
+
+  test("the keys for the start and the end of the line leave the cursor on it", () => {
+    editing("one\n\ntwo")
+    cursorBehind("one", "one")
+    press("ArrowRight")
+    for (const [key, modifiers] of [
+      ["ArrowLeft", { metaKey: true }],
+      ["ArrowRight", { metaKey: true }],
+      ["ArrowLeft", { metaKey: true, shiftKey: true }],
+      ["Home", {}],
+      ["End", {}],
+    ] as const) {
+      expect(press(key, modifiers)).toBe(true)
+      expect(where()).toBe("one / two")
+    }
   })
 
   test("the file is the same with the cursor on the line", () => {
