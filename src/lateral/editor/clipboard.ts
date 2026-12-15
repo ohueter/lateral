@@ -1,6 +1,8 @@
-import { Extension } from "@tiptap/core"
-import { Fragment, Slice, type Schema } from "@tiptap/pm/model"
+import { Extension, getMarkRange } from "@tiptap/core"
+import { Fragment, type Node as PMNode, Slice, type Schema } from "@tiptap/pm/model"
 import { Plugin, PluginKey, type Selection } from "@tiptap/pm/state"
+import { Transform } from "@tiptap/pm/transform"
+import { isOwnAddress } from "@/lateral/model/escapes"
 import { parseMarkdownBlocks, serializeMarkdown } from "@/lateral/model/markdown"
 import { withoutMarkers } from "@/lateral/editor/inline-source-plugin"
 import { fromEditorContent } from "@/lateral/editor/title"
@@ -17,13 +19,16 @@ import { fromEditorContent } from "@/lateral/editor/title"
  * - The title is part of the text. If the selection reaches into it, the
  *   copy begins with it as a `# ` line.
  * - Code from inside a code block is copied as it is.
+ * - A part of a web address is copied as those characters, not as a link.
  *
  * This file knows nothing about the screen.
  */
 export function markdownOfSelection(selection: Selection): string {
-  const { $from, $to, from, to } = selection
-  const doc = $from.doc
+  const { from, to } = selection
   if (from === to) return ""
+  const doc = withoutCutAddresses(selection.$from.doc, from, to)
+  const $from = doc.resolve(from)
+  const $to = doc.resolve(to)
 
   if ($from.sameParent($to) && $from.parent.isTextblock) {
     if ($from.parent.type.spec.code) return doc.textBetween(from, to, "\n")
@@ -35,6 +40,27 @@ export function markdownOfSelection(selection: Selection): string {
   // The selected part with all that is around it, so a list stays a list.
   const { title, content } = fromEditorContent(doc.cut(from, to).toJSON())
   return write(title, content)
+}
+
+/**
+ * A web address that is its own link, `www.example.com`, is no longer one
+ * when only a part of it is selected: `example.com` of it would be copied as
+ * `[example.com](http://www.example.com)`. Such a part is taken as plain text.
+ */
+function withoutCutAddresses(doc: PMNode, from: number, to: number): PMNode {
+  const type = doc.type.schema.marks.link
+  if (!type) return doc
+  const tr = new Transform(doc)
+  for (const edge of [from, to]) {
+    const range = getMarkRange(doc.resolve(edge), type)
+    // The edge of the selection is inside the link, not at one of its ends.
+    if (!range || range.from >= edge || range.to <= edge) continue
+    const link = doc.nodeAt(range.from)?.marks.find((mark) => mark.type === type)
+    if (link && isOwnAddress(doc.textBetween(range.from, range.to), link.attrs)) {
+      tr.removeMark(range.from, range.to, type)
+    }
+  }
+  return tr.doc
 }
 
 const write = (title: string, content: Parameters<typeof serializeMarkdown>[0]["content"]) =>

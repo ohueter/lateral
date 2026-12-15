@@ -59,7 +59,7 @@ describe("content that used to change", () => {
     ["a sized picture", 'Logo <img src="logo.png" width="100" alt="Logo"> here.\n'],
     ["a footnote", "Text with a note[^1] and another[^long-name].\n\n[^1]: The note.\n"],
     ["known tags still become formatting", "H<sub>2</sub>O and <u>under</u>.\n"],
-    ["a web address in angle brackets", "a [https://example.com](https://example.com) b\n"],
+    ["a web address", "a https://example.com b\n"],
   ])("HTML inside a line: %s", (_name, markdown) => {
     expect(isValidContent(parseMarkdown(markdown).content)).toBe(true)
     expect(settled(markdown)).toBe(markdown)

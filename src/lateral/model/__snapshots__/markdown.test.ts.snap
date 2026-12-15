@@ -55,7 +55,7 @@ hard break. Footnote[^1] and <u>underline</u> H<sub>2</sub>O x<sup>2</sup>.
 
 ## Section two
 
-Text with a\\_escaped\\* chars and red.
+Text with a_escaped* chars and red.
 
 # Setext
 

@@ -154,7 +154,7 @@ describe("a marker that is broken becomes text", () => {
     if (block?.kind !== "list") throw new Error("not a list item")
     const tr = state.tr
     unlistItem(tr, block, "- [x]")
-    expect(markdownOf(tr.doc)).toBe("- [ ] open\n\n\\- \\[x\\]done")
+    expect(markdownOf(tr.doc)).toBe("- [ ] open\n\n\\- [x]done")
   })
 
   test("a code block falls apart into its lines", () => {
@@ -311,7 +311,7 @@ describe("the > of a quote", () => {
     if (block?.kind !== "quote") throw new Error("Not a quote")
     const tr = state.tr
     const start = unquote(tr, block, ">")
-    expect(markdownOf(tr.doc)).toBe("> one\n\n&gt;two\n\n> three")
+    expect(markdownOf(tr.doc)).toBe("> one\n\n\\>two\n\n> three")
     expect(tr.doc.resolve(start as number).parent.textContent).toBe(">two")
   })
 

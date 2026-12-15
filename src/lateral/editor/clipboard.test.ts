@@ -101,6 +101,46 @@ describe("copying puts markdown on the clipboard", () => {
   })
 })
 
+describe("copying leaves the text as it was written", () => {
+  const text = [
+    "Read [1] & [2], where a > b.",
+    "",
+    "Visit www.example.net or https://example.com/a_b?c=1&d=2 now, or [this page](example.org/page).",
+  ].join("\n")
+  const written = editorSchema().nodeFromJSON(toEditorContent(parseMarkdown(text).content, ""))
+  const at = (part: string, end = false) => {
+    let found = -1
+    written.descendants((node, pos) => {
+      const index = node.isText ? (node.text?.indexOf(part) ?? -1) : -1
+      if (found === -1 && index !== -1) found = pos + index + (end ? part.length : 0)
+    })
+    return found
+  }
+  const copied = (from: string, to: string) =>
+    markdownOfSelection(TextSelection.create(written, at(from), at(to, true)))
+
+  test("brackets, & and > stay what they are", () => {
+    expect(copied("Read", "a > b.")).toBe("Read [1] & [2], where a > b.")
+    expect(markdownOfSelection(new AllSelection(written))).toBe(text)
+  })
+
+  test("a web address stays that address", () => {
+    expect(copied("Visit", "now")).toBe("Visit www.example.net or https://example.com/a_b?c=1&d=2 now")
+    expect(copied("www", "net")).toBe("www.example.net")
+  })
+
+  test("a part of a web address is those characters", () => {
+    expect(copied("example.net", "example.net")).toBe("example.net")
+    expect(copied("Visit", "www.exam")).toBe("Visit www.exam")
+    expect(copied("a_b?c=1", "now")).toBe("a_b?c=1&d=2 now")
+  })
+
+  test("a link with a text keeps its address as written, also in part", () => {
+    expect(copied("this page", "this page")).toBe("[this page](example.org/page)")
+    expect(copied("this", "this")).toBe("[this](example.org/page)")
+  })
+})
+
 describe("pasting reads markdown", () => {
   const schema = editorSchema()
 
