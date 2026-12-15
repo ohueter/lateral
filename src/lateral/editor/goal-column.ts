@@ -11,6 +11,14 @@ import type { EditorView } from "@tiptap/pm/view"
  */
 const goals = new WeakMap<EditorView, number>()
 
+/**
+ * The place for a cursor that wants to be at the very start of the line:
+ * in front of a block's marker, if the line has one. Lines start at
+ * different places on the page, as a list item's marker stands further
+ * right than a heading's.
+ */
+export const LINE_START = Number.NEGATIVE_INFINITY
+
 // Kept as a distance from the document's left edge, so that it stays right
 // when the canvas scrolls sideways.
 const origin = (view: EditorView) => view.dom.getBoundingClientRect().left
@@ -46,26 +54,37 @@ export function watchGoal(view: EditorView): () => void {
   }
 }
 
-/** How wide a character is in this text field. Its font has one width for all. */
-function characterWidth(input: HTMLInputElement): number {
+/**
+ * How far from the field's left edge the cursor is in front of each of its
+ * characters, and behind the last one.
+ */
+function offsets(input: HTMLInputElement): number[] {
   const probe = document.createElement("span")
-  probe.textContent = "0".repeat(10)
-  probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre;font:inherit"
+  probe.style.cssText =
+    "position:absolute;visibility:hidden;white-space:pre;font:inherit;letter-spacing:inherit"
   input.after(probe)
-  const width = probe.getBoundingClientRect().width / 10
+  const found: number[] = []
+  for (let index = 0; index <= input.value.length; index++) {
+    probe.textContent = input.value.slice(0, index)
+    found.push(probe.getBoundingClientRect().width)
+  }
   probe.remove()
-  return width
+  return found
 }
 
 /** Where on the page the cursor is when it stands in front of this character of the field. */
 export function xInField(input: HTMLInputElement, index: number): number {
-  return input.getBoundingClientRect().left - input.scrollLeft + index * characterWidth(input)
+  const all = offsets(input)
+  const at = all[Math.max(0, Math.min(all.length - 1, index))]
+  return input.getBoundingClientRect().left - input.scrollLeft + at
 }
 
-/** The character of the field that is nearest to this place on the page. */
+/** The place in the field's text that is nearest to this place on the page. */
 export function indexInField(input: HTMLInputElement, x: number): number {
-  const width = characterWidth(input)
-  if (!(width > 0)) return 0
-  const index = Math.round((x - input.getBoundingClientRect().left + input.scrollLeft) / width)
-  return Math.max(0, Math.min(input.value.length, index))
+  const inside = x - input.getBoundingClientRect().left + input.scrollLeft
+  let nearest = 0
+  offsets(input).forEach((at, index, all) => {
+    if (Math.abs(at - inside) < Math.abs(all[nearest] - inside)) nearest = index
+  })
+  return nearest
 }

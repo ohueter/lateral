@@ -1,8 +1,8 @@
 import { Extension } from "@tiptap/core"
-import { Fragment, Slice, type ResolvedPos } from "@tiptap/pm/model"
-import { Plugin, PluginKey, TextSelection, type Selection } from "@tiptap/pm/state"
+import { Fragment, Slice } from "@tiptap/pm/model"
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
-import { aimFor, goalX, indexInField, watchGoal } from "@/lateral/editor/goal-column"
+import { aimFor, goalX, indexInField, LINE_START, watchGoal } from "@/lateral/editor/goal-column"
 import {
   besideBlankLine,
   BlankLine,
@@ -13,6 +13,7 @@ import {
   lineBeside,
   typeOnBlankLine,
 } from "@/lateral/editor/blank-line"
+import { arrive, inEdgeLine } from "@/lateral/editor/line-step"
 
 /** Where on the page the empty line at this place is: between the two blocks beside it. */
 function gapAt(view: EditorView, pos: number): { left: number; top: number; bottom: number } | null {
@@ -28,43 +29,6 @@ function gapAt(view: EditorView, pos: number): { left: number; top: number; bott
   const style = getComputedStyle(holder)
   const left = holder.getBoundingClientRect().left + holder.clientLeft + parseFloat(style.paddingLeft)
   return { left, top: above.getBoundingClientRect().bottom, bottom: below.getBoundingClientRect().top }
-}
-
-/**
- * Puts the cursor into the first or last line of a block, as near to `x`
- * on the page as that line's text reaches. `edge` is the start or the end
- * of the block.
- *
- * The cursor goes to the edge first. Only then is the block laid out as it
- * is with the cursor in it: a heading shows its `#` signs, which moves its
- * text to the right.
- *
- * With `anchor`, a selection that starts there is stretched to that place.
- */
-function arrive(view: EditorView, edge: Selection, x: number | null, anchor: number | null = null): void {
-  const { doc } = view.state
-  const first = anchor === null ? edge : TextSelection.create(doc, anchor, edge.head)
-  view.dispatch(view.state.tr.setSelection(first).scrollIntoView())
-  if (x === null || !(edge instanceof TextSelection)) return
-  const { $head } = view.state.selection
-  const block = $head.depth > 0 ? view.nodeDOM($head.before()) : null
-  if (!$head.parent.isTextblock || !(block instanceof HTMLElement)) return
-  const line = view.coordsAtPos($head.pos)
-  const box = block.getBoundingClientRect()
-  const left = Math.max(box.left + 1, Math.min(box.right - 1, x))
-  const found = view.posAtCoords({ left, top: (line.top + line.bottom) / 2 })
-  if (!found || found.pos === $head.pos || found.pos < $head.start() || found.pos > $head.end()) return
-  // Showing a block's markdown may have moved the selection's other end.
-  const from = anchor === null ? found.pos : view.state.selection.anchor
-  const place = TextSelection.create(view.state.doc, from, found.pos)
-  view.dispatch(view.state.tr.setSelection(place).scrollIntoView())
-}
-
-/** Whether this place is in the first (`dir` -1) or last (1) line of its block of text. */
-function inEdgeLine(view: EditorView, $pos: ResolvedPos, dir: -1 | 1): boolean {
-  const here = view.coordsAtPos($pos.pos)
-  const edge = view.coordsAtPos(dir < 0 ? $pos.start() : $pos.end())
-  return here.top < edge.bottom && here.bottom > edge.top
 }
 
 /**
@@ -109,15 +73,14 @@ export const BlankLineCursor = Extension.create({
       const { doc } = view.state
       // Up and down go to the same place in the line next to the empty one:
       // the place the cursor came from, or else where it is now, which is
-      // the line's start. Just inside the text, so that the text is found.
-      const start = gapAt(view, pos)
-      const x = goalX(view) ?? (start ? start.left + 1 : null)
+      // the line's start.
+      const x = goalX(view) ?? LINE_START
       // A code block begins and ends with its line of backticks.
       const field = fence(view, pos, dir)
       if (field) {
         field.focus({ preventScroll: true })
         const end = dir < 0 ? field.value.length : 0
-        const caret = vertical && x !== null ? indexInField(field, x) : end
+        const caret = vertical ? indexInField(field, x) : end
         field.setSelectionRange(caret, caret)
         field.scrollIntoView({ block: "nearest", inline: "nearest" })
         return

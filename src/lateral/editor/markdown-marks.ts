@@ -3,7 +3,9 @@ import type { Node as PMNode } from "@tiptap/pm/model"
 import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
 import { BlankLine, blankLineBeside } from "@/lateral/editor/blank-line"
+import { aimFor, LINE_START, xInField } from "@/lateral/editor/goal-column"
 import { healFence, healMarker, typedAt, type HealFocus } from "@/lateral/editor/heal"
+import { stepLine } from "@/lateral/editor/line-step"
 import {
   headingToText,
   markedBlock,
@@ -309,10 +311,21 @@ export const MarkdownMarks = Extension.create({
             settle(0)
           }
           return
+        case "ArrowUp":
+        case "ArrowDown": {
+          // A line up or down, to the same place there. That may be in
+          // front of the next block's marker.
+          done()
+          if (settle(caret)) return
+          const { view } = editor
+          // In front of the marker is the start of the line, wherever
+          // on the page the line above or below starts.
+          const x = aimFor(view, caret === 0 ? LINE_START : xInField(input, caret))
+          stepLine(view, view.state.doc.resolve(block.from + 1), event.key === "ArrowUp" ? -1 : 1, x)
+          return
+        }
         case "Enter":
         case "Tab":
-        case "ArrowUp":
-        case "ArrowDown":
           done()
           if (!settle(caret)) toTextStart()
           return
