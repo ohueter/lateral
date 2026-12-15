@@ -13,7 +13,7 @@ import {
   lineBeside,
   typeOnBlankLine,
 } from "@/lateral/editor/blank-line"
-import { arrive, inEdgeLine } from "@/lateral/editor/line-step"
+import { arrive, inEdgeLine, stretchByPlace } from "@/lateral/editor/line-step"
 
 /** Where on the page the empty line at this place is: between the two blocks beside it. */
 function gapAt(view: EditorView, pos: number): { left: number; top: number; bottom: number } | null {
@@ -38,7 +38,22 @@ function gapAt(view: EditorView, pos: number): { left: number; top: number; bott
  * which stands further left.
  */
 function placeOf(view: EditorView, $pos: ResolvedPos): number {
+  // A table's row is one line, and only its first cell starts it. The
+  // place in a cell is the place on the page.
+  for (let depth = $pos.depth; depth > 0; depth--) {
+    if ($pos.node(depth).type.name === "table") return view.coordsAtPos($pos.pos).left
+  }
   return $pos.parentOffset === 0 ? LINE_START : view.coordsAtPos($pos.pos).left
+}
+
+/** Whether `$head` is in a table's cell and `anchor` is not in that cell. */
+function beganOutsideCell($head: ResolvedPos, anchor: number): boolean {
+  for (let depth = $head.depth; depth > 0; depth--) {
+    const { name } = $head.node(depth).type
+    if (name !== "tableCell" && name !== "tableHeader") continue
+    return anchor < $head.start(depth) || anchor > $head.end(depth)
+  }
+  return false
 }
 
 /**
@@ -175,8 +190,15 @@ export const BlankLineCursor = Extension.create({
               if (!$head.parent.isTextblock || $head.parent.type.spec.code) return false
               if (!inEdgeLine(view, $head, dir)) return false
               const line = lineBeside($head, dir)
-              if (!line) return false
-              arrive(view, line, aimFor(view, placeOf(view, $head)), anchor)
+              if (line) {
+                arrive(view, line, aimFor(view, placeOf(view, $head)), anchor)
+                return true
+              }
+              // In a table, a selection that began outside the cell goes on
+              // as through any text. Left to the table, it would be given
+              // up for a selection of whole cells.
+              if (!beganOutsideCell($head, anchor)) return false
+              stretchByPlace(view, $head, dir, aimFor(view, placeOf(view, $head)), anchor)
               return true
             }
 
