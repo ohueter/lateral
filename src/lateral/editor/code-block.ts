@@ -4,6 +4,7 @@ import { Selection, TextSelection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { common, createLowlight } from "lowlight"
 import { BlankLine, isBlankLine } from "@/lateral/editor/blank-line"
+import { aimFor, indexInField, xInField } from "@/lateral/editor/goal-column"
 import { fenceFor, isClosingFence, readOpeningFence, unfence } from "@/lateral/editor/markers"
 
 const lowlight = createLowlight(common)
@@ -59,7 +60,8 @@ function fenceField(view: EditorView, line: Line): HTMLInputElement | null {
  * A code block with coloured syntax, which always shows its markdown: the
  * two lines of backticks, and the language after the first one.
  *
- * The lines are text fields. Changing the language takes effect at once.
+ * The lines are text fields that look and behave like lines of the code.
+ * Changing the language takes effect at once.
  * A line that no longer opens or closes a code block (a backtick was
  * deleted) is only held in its field; when the field is left, the block
  * falls apart into plain paragraphs, as it would in the file.
@@ -77,15 +79,17 @@ export const CodeBlock = CodeBlockLowlight.extend({
   addKeyboardShortcuts() {
     // The two lines of backticks are lines like those of the code: the
     // arrow keys go into them from the code's first and last line, and
-    // from its first and last character.
+    // from its first and last character. Up and down keep their place.
     const into = (line: Line, edge: "up" | "down" | "backward" | "forward") => () => {
       const { view } = this.editor
       if (!view.state.selection.empty) return false
       const field = fenceField(view, line)
       if (!field || !view.endOfTextblock(edge)) return false
+      const vertical = edge === "up" || edge === "down"
+      const x = vertical ? aimFor(view, view.coordsAtPos(view.state.selection.head).left) : 0
       field.focus({ preventScroll: true })
       // Forwards the cursor arrives at the start of the line.
-      const caret = edge === "forward" ? 0 : field.value.length
+      const caret = vertical ? indexInField(field, x) : edge === "forward" ? 0 : field.value.length
       field.setSelectionRange(caret, caret)
       return true
     }
@@ -158,8 +162,6 @@ export const CodeBlock = CodeBlockLowlight.extend({
       const show = (line: Line, text: string) => {
         const { input } = line === "opening" ? opening : closing
         if (input.value !== text) input.value = text
-        // The font has one width for all characters, so this fits.
-        input.style.width = `${Math.max(text.length, 3) + 1}ch`
         input.classList.toggle("is-broken", !isValid(line, text))
       }
 
@@ -200,6 +202,20 @@ export const CodeBlock = CodeBlockLowlight.extend({
         const at = end ? pos + current.nodeSize - 1 : pos + 1
         toDocument((doc) => TextSelection.create(doc, at))
       }
+      /** Into the code's first or last line, as near to `x` on the page as its text reaches. */
+      const toCodeAt = (line: Line, x: number) => {
+        const pos = getPos()
+        if (pos === undefined) return
+        const from = pos + 1
+        const to = pos + current.nodeSize - 1
+        const { view } = editor
+        const edge = view.coordsAtPos(line === "opening" ? from : to)
+        const box = code.getBoundingClientRect()
+        const left = Math.max(box.left + 1, Math.min(box.right - 1, x))
+        const found = view.posAtCoords({ left, top: (edge.top + edge.bottom) / 2 })
+        if (!found || found.pos < from || found.pos > to) return toCode(line === "closing")
+        toDocument((doc) => TextSelection.create(doc, found.pos))
+      }
 
       /**
        * Settles a line that no longer opens or closes a code block: the
@@ -239,6 +255,7 @@ export const CodeBlock = CodeBlockLowlight.extend({
           if (event.isComposing) return
           const caret = input.selectionStart ?? 0
           const done = () => event.preventDefault()
+          const vertical = event.key === "ArrowUp" || event.key === "ArrowDown"
 
           // Undo belongs to the document, not to this field.
           if ((event.metaKey || event.ctrlKey) && ["z", "y"].includes(event.key.toLowerCase())) {
@@ -271,10 +288,13 @@ export const CodeBlock = CodeBlockLowlight.extend({
             toCode(line === "closing")
           } else if (inward || event.key === "Enter" || event.key === "Tab") {
             done()
-            if (!settle(line, caret)) toCode(line === "closing")
+            if (settle(line, caret)) return
+            if (vertical) toCodeAt(line, aimFor(editor.view, xInField(input, caret)))
+            else toCode(line === "closing")
           } else if (outward) {
             done()
             if (settle(line, caret)) return
+            if (vertical) aimFor(editor.view, xInField(input, caret))
             const pos = getPos()
             if (pos === undefined) return
             const edge = line === "opening" ? pos : pos + current.nodeSize
