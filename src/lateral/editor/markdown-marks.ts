@@ -1,6 +1,7 @@
 import { Extension } from "@tiptap/core"
 import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
+import { BlankLine, blankLineBeside } from "@/lateral/editor/blank-line"
 import { healFence, healMarker, typedAt, type HealFocus } from "@/lateral/editor/heal"
 import {
   headingToText,
@@ -240,7 +241,13 @@ export const MarkdownMarks = Extension.create({
           done()
           if (settle(0)) return
           const before = block.kind === "list" ? block.item.from : block.from
-          toDocument((doc) => Selection.findFrom(doc.resolve(before), -1, true))
+          toDocument((doc) => {
+            // The empty line above the block, if there is one.
+            const line = blankLineBeside(doc.resolve(block.from + 1), -1, false)
+            return line === null
+              ? Selection.findFrom(doc.resolve(before), -1, true)
+              : new BlankLine(doc.resolve(line))
+          })
           return
         }
         case "Backspace":
