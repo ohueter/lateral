@@ -17,6 +17,7 @@ import { Column, ColumnsDocument, isColumnHeading } from "@/lateral/editor/colum
 import { showEdgeWidths } from "@/lateral/editor/column-resize"
 import { contentExtensions } from "@/lateral/editor/content-extensions"
 import { CopyMarkdown } from "@/lateral/editor/clipboard"
+import { MultiCursor } from "@/lateral/editor/multi-cursor-plugin"
 import { FollowCursor } from "@/lateral/editor/follow-cursor"
 import { InlineSource } from "@/lateral/editor/inline-source-plugin"
 import { BlankLineCursor } from "@/lateral/editor/blank-line-cursor"
@@ -76,6 +77,7 @@ export function LateralEditor({
       InlineSource,
       BlankLineCursor,
       CopyMarkdown,
+      MultiCursor,
       ...contentExtensions(),
       Selection,
       FindAndReplace.configure({ searchDebounceMs: 500, injectCSS: false }),
