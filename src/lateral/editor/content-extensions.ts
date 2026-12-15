@@ -35,6 +35,14 @@ export function escapeLineStart(line: string): string {
 }
 
 /**
+ * Whether markdown reads this text as a link without any brackets: a web
+ * address with `http://`, `https://` or `www.` in front, or a mail address.
+ */
+export function isWrittenAddress(text: string): boolean {
+  return /^(?:https?:\/\/|www\.)\S/i.test(text) || /^[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$/.test(text)
+}
+
+/**
  * Formatting is read from the text as it is typed (see inline-source.ts),
  * markers and all. Tiptap's own rules would take the markers away the
  * moment the closing one is typed.
@@ -147,7 +155,12 @@ export function contentExtensions(): Extensions {
       },
     // A click puts the cursor into the link, where its address shows as
     // text and can be edited (see inline-source.ts).
-    }).configure({ openOnClick: false }),
+    }).configure({
+      openOnClick: false,
+      // Only what a markdown file would have as a link too. A pasted
+      // `example.com` stays text, and is not given an `http://` nobody wrote.
+      shouldAutoLink: isWrittenAddress,
+    }),
     Paragraph.extend({
       renderMarkdown(node, helpers, context) {
         const text: string = this.parent?.(node, helpers, context) ?? ""

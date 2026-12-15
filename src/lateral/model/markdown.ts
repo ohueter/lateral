@@ -4,6 +4,7 @@ import { MarkdownManager } from "@tiptap/markdown"
 import { contentExtensions } from "@/lateral/editor/content-extensions"
 import { isHeading, joinColumns, splitIntoColumns } from "@/lateral/model/columns"
 import type { LateralDocument } from "@/lateral/model/document"
+import { type Markdown, writeLean } from "@/lateral/model/escapes"
 import { withoutSyntax } from "@/lateral/model/syntax"
 
 // In a markdown file the blocks simply follow each other, so the converter
@@ -212,6 +213,29 @@ function holdCodeSpaces(node: JSONContent): JSONContent {
   return { ...node, content: node.content.map(holdCodeSpaces) }
 }
 
+/** Writes blocks as markdown, the way Tiptap does it. */
+function write(blocks: JSONContent[]): string {
+  const root: JSONContent = { type: "doc", content: blocks }
+  // A document that uses the stand-in character itself is written as it is.
+  const canHold = !JSON.stringify(root).includes(HELD_SPACE)
+  const written = markdownManager().serialize(canHold ? holdCodeSpaces(root) : root)
+  return canHold ? written.replaceAll(HELD_SPACE, " ") : written
+}
+
+/** The same content with the formatting of each text in a fixed order, to compare two readings. */
+function inOrder(node: JSONContent): JSONContent {
+  const marks = node.marks && [...node.marks].sort((a, b) => a.type.localeCompare(b.type))
+  const content = node.content?.map(inOrder)
+  return { ...node, ...(marks && { marks }), ...(content && { content }) }
+}
+
+const markdown: Markdown = {
+  write,
+  read: (text) => JSON.stringify(inOrder(markdownManager().parse(text))),
+  isCode: (type) =>
+    Boolean(type && (schema().nodes[type]?.spec.code || schema().marks[type]?.spec.code)),
+}
+
 /** Writes a Lateral document as the text of a markdown file. */
 export function serializeMarkdown(
   doc: Pick<LateralDocument, "title" | "frontMatter" | "content">,
@@ -227,11 +251,8 @@ export function serializeMarkdown(
     })
   }
 
-  const root: JSONContent = { type: "doc", content: blocks }
-  // A document that uses the stand-in character itself is written as it is.
-  const canHold = !JSON.stringify(root).includes(HELD_SPACE)
-  const written = markdownManager().serialize(canHold ? holdCodeSpaces(root) : root)
-  const body = (canHold ? written.replaceAll(HELD_SPACE, " ") : written).trim()
+  // Text is written with a backslash only where it needs one (see escapes.ts).
+  const body = writeLean(blocks, markdown).trim()
   const frontMatter =
     doc.frontMatter && !doc.frontMatter.endsWith("\n") ? `${doc.frontMatter}\n` : doc.frontMatter
   const separator = frontMatter && body ? "\n" : ""

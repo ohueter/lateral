@@ -134,7 +134,7 @@ describe("the markers are in the document while the cursor is there", () => {
     type(" *x*")
     expect(editor.state.doc.firstChild?.textContent).toBe("Title *x*")
     // Written so that it is still plain text when the file is read.
-    expect(file()).toBe("# Title \\*x\\*\n\ntext")
+    expect(file()).toBe("# Title \\*x*\n\ntext")
   })
 })
 
@@ -224,7 +224,7 @@ describe("deleting markers", () => {
     backspace()
     expect(shown()).toBe("a |*b** c")
     expect(formatted()).toBe("a ‹*›b[italic]‹*›* c")
-    expect(file()).toBe("a *b*\\* c")
+    expect(file()).toBe("a *b** c")
   })
 
   test("the star back: it is bold again", () => {
@@ -344,7 +344,7 @@ describe("undo", () => {
     cursorBehind("a b c", "a ")
     move(1)
     backspace()
-    expect(file()).toBe("a *b*\\* c")
+    expect(file()).toBe("a *b** c")
     editor.commands.undo()
     expect(file()).toBe("a **b** c")
   })
@@ -389,7 +389,7 @@ describe("the backticks of code", () => {
     cursorBehind("x `a` y", "x `a`")
     backspace()
     expect(formatted()).toBe("x `a y")
-    expect(file()).toBe("x \\`a y")
+    expect(file()).toBe("x `a y")
   })
 
   test("code switched on with the button gets them", () => {
@@ -525,7 +525,7 @@ describe("links", () => {
     backspace()
     backspace()
     expect(formatted()).toBe("a [b) e")
-    expect(file()).toBe("a \\[b) e")
+    expect(file()).toBe("a [b) e")
   })
 
   test("two links side by side are two", () => {
