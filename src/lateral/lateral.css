@@ -1220,25 +1220,31 @@ body {
   visibility: hidden;
 }
 
-/* The markdown around formatted text, such as the ** of bold. It is drawn
-   at the two ends of the formatting while the cursor is in it, see
-   inline-markdown.ts. */
-.lateral-md-inline {
+/* The markdown around formatted text, such as the ** of bold. It is there
+   while the cursor is in the formatted text. For bold, italic, strike and
+   code the characters are real text (.lateral-md-source, see
+   inline-source.ts). For the other kinds they are drawn at the two ends
+   (.lateral-md-inline, see inline-markdown.ts). */
+.lateral-md-inline,
+.lateral-md-source {
   color: color-mix(in srgb, currentColor 45%, transparent);
   font-weight: 400;
   font-style: normal;
   font-variant-ligatures: none;
   text-decoration: none;
+}
+
+.lateral-md-inline {
   white-space: pre;
   user-select: none;
 }
 
 /* The backticks of code belong into the code's box. They are not part of
    the code, though: they stand in front of it and behind it, like every
-   other marker, and the cursor can stand on either side of them. So they
-   are drawn as the two ends of the box, and the code between them gives up
-   its own ends. The values are those of the template's inline code. */
-.lateral-md-inline.lateral-md-tick {
+   other marker. So they are drawn as the two ends of the box, and the code
+   between them gives up its own ends. The values are those of the
+   template's inline code. */
+.lateral-md-source.lateral-md-tick {
   padding: 0.1em 0;
   font-family: "JetBrains Mono NL", monospace;
   font-size: 0.875em;
@@ -1248,13 +1254,13 @@ body {
   border: 1px solid var(--tt-inline-code-border-color);
 }
 
-.lateral-md-inline.lateral-md-tick-open {
+.lateral-md-source.lateral-md-tick-open {
   padding-left: 0.2em;
   border-right: none;
   border-radius: 6px 0 0 6px;
 }
 
-.lateral-md-inline.lateral-md-tick-close {
+.lateral-md-source.lateral-md-tick-close {
   padding-right: 0.2em;
   border-left: none;
   border-radius: 0 6px 6px 0;

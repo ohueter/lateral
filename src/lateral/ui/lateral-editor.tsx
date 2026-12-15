@@ -19,6 +19,7 @@ import { contentExtensions } from "@/lateral/editor/content-extensions"
 import { CopyMarkdown } from "@/lateral/editor/clipboard"
 import { FollowCursor } from "@/lateral/editor/follow-cursor"
 import { InlineMarkdown } from "@/lateral/editor/inline-markdown"
+import { InlineSource } from "@/lateral/editor/inline-source-plugin"
 import { MarkdownMarks } from "@/lateral/editor/markdown-marks"
 import { NormalizeColumns } from "@/lateral/editor/normalize-columns"
 import { fromEditorContent, isTitle, Title, toEditorContent } from "@/lateral/editor/title"
@@ -73,6 +74,7 @@ export function LateralEditor({
       FollowCursor,
       MarkdownMarks,
       InlineMarkdown,
+      InlineSource,
       CopyMarkdown,
       ...contentExtensions(),
       Selection,

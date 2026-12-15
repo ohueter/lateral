@@ -33,6 +33,13 @@ export function escapeLineStart(line: string): string {
   )
 }
 
+/**
+ * Bold, italic, strike and code are read from the text as it is typed (see
+ * inline-source.ts), markers and all. Tiptap's own rules would take the
+ * markers away the moment the closing one is typed.
+ */
+const readAsSource = { addInputRules: () => [] }
+
 /** The link an image sits in, if any. */
 type LinkAttrs = { href?: string; title?: string | null }
 
@@ -45,7 +52,16 @@ type LinkAttrs = { href?: string; title?: string | null }
  */
 export function contentExtensions(): Extensions {
   return [
-    StarterKit.configure({
+    StarterKit.extend({
+      addExtensions() {
+        const extensions: Extensions = this.parent?.() ?? []
+        return extensions.map((extension) =>
+          ["bold", "italic", "strike"].includes(extension.name)
+            ? (extension.extend(readAsSource) as typeof extension)
+            : extension,
+        )
+      },
+    }).configure({
       // The editor supplies its own document node (a row of columns).
       document: false,
       horizontalRule: false,
@@ -62,7 +78,7 @@ export function contentExtensions(): Extensions {
     // inline code refuses all other formatting, which made such files
     // impossible to load. The low priority makes inline code the innermost
     // formatting when the file is written: ==`code`==, not `==code==`.
-    Code.extend({ excludes: "code", priority: 50 }),
+    Code.extend({ excludes: "code", priority: 50, ...readAsSource }),
     CodeBlock,
     Heading.extend({
       // `## Title #` would lose its last character: markdown reads a `#` at

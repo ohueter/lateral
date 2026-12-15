@@ -4,6 +4,7 @@ import { MarkdownManager } from "@tiptap/markdown"
 import { contentExtensions } from "@/lateral/editor/content-extensions"
 import { isHeading, joinColumns, splitIntoColumns } from "@/lateral/model/columns"
 import type { LateralDocument } from "@/lateral/model/document"
+import { withoutSyntax } from "@/lateral/model/syntax"
 
 // In a markdown file the blocks simply follow each other, so the converter
 // works on a flat document. The columns are added and removed around it.
@@ -107,6 +108,26 @@ function markdownManager(): MarkdownManager {
   return manager
 }
 
+/** One piece of a line as the markdown reader sees it. */
+export interface InlineToken {
+  type: string
+  /** The piece as it stands in the text, markers included. */
+  raw: string
+  /** What is between the markers. */
+  text?: string
+  tokens?: InlineToken[]
+}
+
+/**
+ * Reads one line of text the way a file is read, without building a
+ * document from it. The pieces follow each other without gaps, so their
+ * `raw` texts tell where in the line each one stands.
+ */
+export function readInline(text: string): InlineToken[] {
+  const marked = markdownManager().instance
+  return marked.Lexer.lexInline(text, marked.defaults) as InlineToken[]
+}
+
 // A front matter block: `---` on the first line, up to the next `---` line.
 // The line after the first `---` must not be empty. Otherwise a file that
 // starts with a horizontal line would lose its beginning to the front matter.
@@ -192,7 +213,7 @@ function holdCodeSpaces(node: JSONContent): JSONContent {
 export function serializeMarkdown(
   doc: Pick<LateralDocument, "title" | "frontMatter" | "content">,
 ): string {
-  const blocks = joinColumns(doc.content.content ?? [])
+  const blocks = joinColumns(withoutSyntax(doc.content).content ?? [])
 
   const title = doc.title.trim()
   if (title) {

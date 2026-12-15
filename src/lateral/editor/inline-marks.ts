@@ -14,18 +14,12 @@ import type { EditorState, Transaction } from "@tiptap/pm/state"
  * nothing about the screen.
  */
 
-/** The formatting that shows its markdown, outermost first when two cover the same text. */
-const KINDS = [
-  "link",
-  "bold",
-  "italic",
-  "strike",
-  "highlight",
-  "underline",
-  "superscript",
-  "subscript",
-  "code",
-]
+/**
+ * The formatting that shows its markdown this way, outermost first when two
+ * cover the same text. Bold, italic, strike and code are not among them any
+ * more: their markers are real characters (see inline-source.ts).
+ */
+const KINDS = ["link", "highlight", "underline", "superscript", "subscript"]
 
 const SIMPLE: Record<string, [open: string, close: string]> = {
   bold: ["**", "**"],
