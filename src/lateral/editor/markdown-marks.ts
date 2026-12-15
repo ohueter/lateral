@@ -313,14 +313,15 @@ export const MarkdownMarks = Extension.create({
           return
         case "ArrowUp":
         case "ArrowDown": {
-          // A line up or down, to the same place there. That may be in
-          // front of the next block's marker.
+          // A line up or down, to the same place there. From here on the
+          // arrows go through the markers: that place may be in front of
+          // the next block's marker.
           done()
           if (settle(caret)) return
           const { view } = editor
           // In front of the marker is the start of the line, wherever
           // on the page the line above or below starts.
-          const x = aimFor(view, caret === 0 ? LINE_START : xInField(input, caret))
+          const x = aimFor(view, caret === 0 ? LINE_START : xInField(input, caret), true)
           stepLine(view, view.state.doc.resolve(block.from + 1), event.key === "ArrowUp" ? -1 : 1, x)
           return
         }

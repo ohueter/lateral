@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core"
-import { Fragment, Slice } from "@tiptap/pm/model"
+import { Fragment, Slice, type ResolvedPos } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { aimFor, goalX, indexInField, LINE_START, watchGoal } from "@/lateral/editor/goal-column"
@@ -32,6 +32,16 @@ function gapAt(view: EditorView, pos: number): { left: number; top: number; bott
 }
 
 /**
+ * The place the up and down arrows keep to from here. The start of a
+ * block's text is the start of the line, wherever on the page that is: from
+ * the start of a list item the cursor goes to the start of a paragraph,
+ * which stands further left.
+ */
+function placeOf(view: EditorView, $pos: ResolvedPos): number {
+  return $pos.parentOffset === 0 ? LINE_START : view.coordsAtPos($pos.pos).left
+}
+
+/**
  * Whether this is a key for the start or the end of the line, with or
  * without Shift: Cmd with the left or right arrow on a Mac, or Home and End.
  */
@@ -47,6 +57,8 @@ function isLineEndKey(event: KeyboardEvent): boolean {
  *
  * - The arrow keys stop on the line on the way from one block to the next.
  *   Up and down keep the place across the line, as far as the text reaches.
+ *   They land in the text, behind the marker of a heading or list item.
+ *   From inside such a marker they go from marker to marker.
  *   They do so from one item of a list to the next as well, where no empty
  *   line is. The browser's own step goes wrong there: the markdown shown in
  *   front of the item makes it skip lines.
@@ -164,7 +176,7 @@ export const BlankLineCursor = Extension.create({
               if (!inEdgeLine(view, $head, dir)) return false
               const line = lineBeside($head, dir)
               if (!line) return false
-              arrive(view, line, aimFor(view, view.coordsAtPos($head.pos).left), anchor)
+              arrive(view, line, aimFor(view, placeOf(view, $head)), anchor)
               return true
             }
 
@@ -205,10 +217,10 @@ export const BlankLineCursor = Extension.create({
               // No empty line: straight on to the line above or below.
               const line = vertical ? lineBeside($head, dir) : null
               if (!line) return false
-              arrive(view, line, aimFor(view, view.coordsAtPos($head.pos).left))
+              arrive(view, line, aimFor(view, placeOf(view, $head)))
               return true
             }
-            if (vertical) aimFor(view, view.coordsAtPos($head.pos).left)
+            if (vertical) aimFor(view, placeOf(view, $head))
             view.dispatch(state.tr.setSelection(new BlankLine(state.doc.resolve(pos))).scrollIntoView())
             return true
           },
