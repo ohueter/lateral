@@ -1,4 +1,5 @@
 import { Extension } from "@tiptap/core"
+import type { Node as PMNode } from "@tiptap/pm/model"
 import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
 import { BlankLine, blankLineBeside } from "@/lateral/editor/blank-line"
@@ -39,7 +40,11 @@ type Marked = MarkedTitle | MarkedHeading | MarkedListItem | MarkedQuote
  *   in it becomes ordinary text and the block a plain paragraph, as it would
  *   be in the file.
  *
- * The field is one element that moves to wherever the cursor is.
+ * The field is one element that moves to wherever the cursor is. Its text
+ * is about one block. If that block changes under it while the field has
+ * the focus (a toolbar button does that), the field starts afresh with the
+ * new block's marker, so that what was typed for one block is never applied
+ * to another.
  *
  * The way back is here too: text that typing turns into valid markdown
  * again becomes the block it stands for (see heal.ts).
@@ -78,6 +83,18 @@ export const MarkdownMarks = Extension.create({
           ? readQuoteMarker(text)
           : readListMarker(text) !== null
 
+    // The block the field's text is about, and the marker it had then.
+    let shownFor: { node: PMNode | null; marker: string } | null = null
+    const adopt = (block: Marked | null) => {
+      shownFor = block && { node: editor.state.doc.nodeAt(block.from), marker: block.marker }
+    }
+    /** Whether the field's text is still about this block. */
+    const owns = (block: Marked | null): block is Marked =>
+      block !== null &&
+      shownFor !== null &&
+      shownFor.marker === block.marker &&
+      shownFor.node === editor.state.doc.nodeAt(block.from)
+
     /** Puts text into the field. The wrapper takes its width from the copy. */
     const show = (text: string, block = current()) => {
       if (input.value !== text) input.value = text
@@ -96,6 +113,7 @@ export const MarkdownMarks = Extension.create({
         busy = false
       }
       show(text)
+      adopt(current())
       input.setSelectionRange(offset, offset)
     }
 
@@ -162,7 +180,7 @@ export const MarkdownMarks = Extension.create({
      */
     const settle = (caret: number, focus = true): boolean => {
       const block = current()
-      if (!block || isMarker(block, input.value)) return false
+      if (!owns(block) || isMarker(block, input.value)) return false
       const { view } = editor
       const tr = view.state.tr
       const rest = input.value
@@ -202,6 +220,7 @@ export const MarkdownMarks = Extension.create({
         busy = false
       }
       const now = current()
+      adopt(now)
       if (!now) return
       // Changing the block redraws it, and the field loses the focus.
       if (caret >= text.length) toTextStart()
@@ -289,6 +308,7 @@ export const MarkdownMarks = Extension.create({
       if (settle(0, false)) return
       const block = current()
       if (block) show(block.marker, block)
+      adopt(block)
     })
 
     // Where to put the cursor after a block came back. Set by the change
@@ -399,9 +419,17 @@ export const MarkdownMarks = Extension.create({
           const sync = () => {
             const block = current()
             wrapper.dataset.kind = block?.kind ?? ""
-            // While someone types in the field, leave their text alone.
-            if (busy || document.activeElement === input) return
+            if (busy) return
+            // While someone types in the field, leave their text alone, as
+            // long as it is still about the block the cursor is in.
+            const typing = document.activeElement === input
+            if (typing && owns(block)) return
             show(block?.marker ?? "", block)
+            adopt(block)
+            if (typing && block) {
+              const caret = Math.max(0, block.marker.length - 1)
+              input.setSelectionRange(caret, caret)
+            }
           }
           sync()
           return { update: sync, destroy: () => wrapper.remove() }
