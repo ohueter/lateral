@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core"
-import { Fragment, Slice } from "@tiptap/pm/model"
+import { Fragment, Slice, type ResolvedPos } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection, type Selection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { aimFor, goalX, indexInField, watchGoal } from "@/lateral/editor/goal-column"
@@ -38,9 +38,13 @@ function gapAt(view: EditorView, pos: number): { left: number; top: number; bott
  * The cursor goes to the edge first. Only then is the block laid out as it
  * is with the cursor in it: a heading shows its `#` signs, which moves its
  * text to the right.
+ *
+ * With `anchor`, a selection that starts there is stretched to that place.
  */
-function arrive(view: EditorView, edge: Selection, x: number | null): void {
-  view.dispatch(view.state.tr.setSelection(edge).scrollIntoView())
+function arrive(view: EditorView, edge: Selection, x: number | null, anchor: number | null = null): void {
+  const { doc } = view.state
+  const first = anchor === null ? edge : TextSelection.create(doc, anchor, edge.head)
+  view.dispatch(view.state.tr.setSelection(first).scrollIntoView())
   if (x === null || !(edge instanceof TextSelection)) return
   const { $head } = view.state.selection
   const block = $head.depth > 0 ? view.nodeDOM($head.before()) : null
@@ -50,8 +54,17 @@ function arrive(view: EditorView, edge: Selection, x: number | null): void {
   const left = Math.max(box.left + 1, Math.min(box.right - 1, x))
   const found = view.posAtCoords({ left, top: (line.top + line.bottom) / 2 })
   if (!found || found.pos === $head.pos || found.pos < $head.start() || found.pos > $head.end()) return
-  const place = TextSelection.create(view.state.doc, found.pos)
+  // Showing a block's markdown may have moved the selection's other end.
+  const from = anchor === null ? found.pos : view.state.selection.anchor
+  const place = TextSelection.create(view.state.doc, from, found.pos)
   view.dispatch(view.state.tr.setSelection(place).scrollIntoView())
+}
+
+/** Whether this place is in the first (`dir` -1) or last (1) line of its block of text. */
+function inEdgeLine(view: EditorView, $pos: ResolvedPos, dir: -1 | 1): boolean {
+  const here = view.coordsAtPos($pos.pos)
+  const edge = view.coordsAtPos(dir < 0 ? $pos.start() : $pos.end())
+  return here.top < edge.bottom && here.bottom > edge.top
 }
 
 /**
@@ -63,6 +76,8 @@ function arrive(view: EditorView, edge: Selection, x: number | null): void {
  *   They do so from one item of a list to the next as well, where no empty
  *   line is. The browser's own step goes wrong there: the markdown shown in
  *   front of the item makes it skip lines.
+ * - With Shift, up and down stretch the selection from one block into the
+ *   next, for the same reason.
  * - A click between two blocks puts the cursor on the line.
  * - Typing on the line starts a new paragraph there, and Enter an empty one.
  * - Backspace and Delete take the line away: two paragraphs become one,
@@ -158,12 +173,23 @@ export const BlankLineCursor = Extension.create({
           handleKeyDown(view, event) {
             const { key } = event
             const vertical = key === "ArrowUp" || key === "ArrowDown"
-            if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) {
-              return false
-            }
+            if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return false
             const { state } = view
             const { selection } = state
             const dir = key === "ArrowUp" || key === "ArrowLeft" ? -1 : vertical || key === "ArrowRight" ? 1 : 0
+
+            if (event.shiftKey) {
+              // Stretching a selection: its moving end steps from the first
+              // or last line of its block into the line beside that block.
+              if (!vertical || !dir || !(selection instanceof TextSelection)) return false
+              const { $head, anchor } = selection
+              if (!$head.parent.isTextblock || $head.parent.type.spec.code) return false
+              if (!inEdgeLine(view, $head, dir)) return false
+              const line = lineBeside($head, dir)
+              if (!line) return false
+              arrive(view, line, aimFor(view, view.coordsAtPos($head.pos).left), anchor)
+              return true
+            }
 
             if (selection instanceof BlankLine) {
               const pos = selection.head
@@ -188,8 +214,11 @@ export const BlankLineCursor = Extension.create({
               if (tr) view.dispatch(tr)
               return tr !== null
             }
-            if (!dir || !(selection instanceof TextSelection) || !selection.empty) return false
-            const { $head } = selection
+            if (!dir || !(selection instanceof TextSelection)) return false
+            // Up and down leave a selection at its upper or lower end, and
+            // step on from there. Left and right only close it.
+            if (!selection.empty && !vertical) return false
+            const $head = selection.empty ? selection.$head : dir < 0 ? selection.$from : selection.$to
             // A code block has its lines of backticks first (see code-block.ts).
             if (!$head.parent.isTextblock || $head.parent.type.spec.code) return false
             const edge = vertical ? (dir < 0 ? "up" : "down") : dir < 0 ? "backward" : "forward"
