@@ -4,7 +4,7 @@ import { Selection, TextSelection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { common, createLowlight } from "lowlight"
 import { BlankLine, isBlankLine } from "@/lateral/editor/blank-line"
-import { aimFor, indexInField, xInField } from "@/lateral/editor/goal-column"
+import { aimFor, indexInField, LINE_START, xInField } from "@/lateral/editor/goal-column"
 import { fenceFor, isClosingFence, readOpeningFence, unfence } from "@/lateral/editor/markers"
 
 const lowlight = createLowlight(common)
@@ -86,7 +86,11 @@ export const CodeBlock = CodeBlockLowlight.extend({
       const field = fenceField(view, line)
       if (!field || !view.endOfTextblock(edge)) return false
       const vertical = edge === "up" || edge === "down"
-      const x = vertical ? aimFor(view, view.coordsAtPos(view.state.selection.head).left) : 0
+      // The start of a line of code is the start of the line in the file.
+      const { $head } = view.state.selection
+      const before = $head.parent.textBetween(Math.max(0, $head.parentOffset - 1), $head.parentOffset)
+      const lineStart = $head.parentOffset === 0 || before === "\n"
+      const x = vertical ? aimFor(view, lineStart ? LINE_START : view.coordsAtPos($head.pos).left) : 0
       field.focus({ preventScroll: true })
       // Forwards the cursor arrives at the start of the line.
       const caret = vertical ? indexInField(field, x) : edge === "forward" ? 0 : field.value.length
@@ -256,6 +260,8 @@ export const CodeBlock = CodeBlockLowlight.extend({
           const caret = input.selectionStart ?? 0
           const done = () => event.preventDefault()
           const vertical = event.key === "ArrowUp" || event.key === "ArrowDown"
+          // The start of this line is the start of a line in the file.
+          const placeOf = (at: number) => (at === 0 ? LINE_START : xInField(input, at))
 
           // Undo belongs to the document, not to this field.
           if ((event.metaKey || event.ctrlKey) && ["z", "y"].includes(event.key.toLowerCase())) {
@@ -289,12 +295,12 @@ export const CodeBlock = CodeBlockLowlight.extend({
           } else if (inward || event.key === "Enter" || event.key === "Tab") {
             done()
             if (settle(line, caret)) return
-            if (vertical) toCodeAt(line, aimFor(editor.view, xInField(input, caret)))
+            if (vertical) toCodeAt(line, aimFor(editor.view, placeOf(caret)))
             else toCode(line === "closing")
           } else if (outward) {
             done()
             if (settle(line, caret)) return
-            if (vertical) aimFor(editor.view, xInField(input, caret))
+            if (vertical) aimFor(editor.view, placeOf(caret))
             const pos = getPos()
             if (pos === undefined) return
             const edge = line === "opening" ? pos : pos + current.nodeSize
