@@ -55,12 +55,8 @@ function fenceField(view: EditorView, line: Line): HTMLInputElement | null {
 }
 
 /**
- * A code block with coloured syntax, which shows its markdown while the
- * cursor is in it: the two lines of backticks, and the language after the
- * first one.
- *
- * Both lines always take up their room and are only invisible otherwise, so
- * the code does not move when they appear.
+ * A code block with coloured syntax, which always shows its markdown: the
+ * two lines of backticks, and the language after the first one.
  *
  * The lines are text fields. Changing the language takes effect at once.
  * A line that no longer opens or closes a code block (a backtick was

@@ -1,10 +1,12 @@
 import type { JSONContent } from "@tiptap/core"
+import type { Node as PMNode } from "@tiptap/pm/model"
 
 /**
- * The mark of markdown characters that are only in the document while the
- * cursor is next to them: the `**` of bold, the backticks of code (see
- * inline-source.ts). They are not content. What they stand for is the
- * formatting of the text between them, and the file is written from that.
+ * The mark of markdown characters that are text in the document: the
+ * backticks of code always, the `**` of bold and the like while the cursor
+ * is next to them (see inline-source.ts). They are not content. What they
+ * stand for is the formatting of the text between them, and the file is
+ * written from that.
  */
 export const SYNTAX_MARK = "markdownSyntax"
 
@@ -15,4 +17,36 @@ export function withoutSyntax(node: JSONContent): JSONContent {
     .filter((child) => !child.marks?.some((mark) => mark.type === SYNTAX_MARK))
     .map(withoutSyntax)
   return { ...node, content }
+}
+
+/** A block's text without those characters. */
+export function contentText(block: PMNode): string {
+  let text = ""
+  block.forEach((child) => {
+    if (!child.marks.some((mark) => mark.type.name === SYNTAX_MARK)) text += child.textContent
+  })
+  return text
+}
+
+/** Where a link goes. */
+export interface Link {
+  href: string
+  title: string | null
+}
+
+/**
+ * What the file has behind a link's text. An address that would not be
+ * read back as it is written, one with a space in it for example, goes
+ * between `<` and `>`.
+ */
+export function linkEnd({ href, title }: Link): string {
+  let depth = 0
+  let balanced = true
+  for (const ch of href) {
+    if (ch === "(") depth++
+    if (ch === ")" && --depth < 0) balanced = false
+  }
+  const plain = balanced && depth === 0 && !/[\s<>\\]/.test(href) && !(title && href === "")
+  const quoted = title ? ` "${title.replace(/(["\\])/g, "\\$1")}"` : ""
+  return `](${plain ? href : `<${href}>`}${quoted})`
 }

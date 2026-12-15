@@ -1220,30 +1220,24 @@ body {
   visibility: hidden;
 }
 
-/* The markdown around formatted text, such as the ** of bold. It is there
-   while the cursor is in the formatted text. For bold, italic, strike and
-   code the characters are real text (.lateral-md-source, see
-   inline-source.ts). For the other kinds they are drawn at the two ends
-   (.lateral-md-inline, see inline-markdown.ts). */
-.lateral-md-inline,
+/* The markdown around formatted text, such as the ** of bold or the [ and
+   ](address) of a link. The characters are text in the document while the
+   cursor is in the formatted text, see inline-source.ts. A long address
+   may break anywhere, so it does not push a narrow column wider. */
 .lateral-md-source {
   color: color-mix(in srgb, currentColor 45%, transparent);
   font-weight: 400;
   font-style: normal;
   font-variant-ligatures: none;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
-.lateral-md-inline {
-  white-space: pre;
-  user-select: none;
-}
-
-/* The backticks of code belong into the code's box. They are not part of
-   the code, though: they stand in front of it and behind it, like every
-   other marker. So they are drawn as the two ends of the box, and the code
-   between them gives up its own ends. The values are those of the
-   template's inline code. */
+/* The backticks of code are always there, and belong into the code's box.
+   They are not part of the code, though: they stand in front of it and
+   behind it, like every other marker. So they are drawn as the two ends of
+   the box, and the code between them gives up its own ends. The values are
+   those of the template's inline code. */
 .lateral-md-source.lateral-md-tick {
   padding: 0.1em 0;
   font-family: "JetBrains Mono NL", monospace;
@@ -1284,18 +1278,9 @@ body {
   border-bottom-right-radius: 0;
 }
 
-/* A link's address is a text field between the ]( and the ). A long one
-   scrolls inside the field. */
-.lateral-md-inline .lateral-md-url {
-  max-width: 24em;
-  overflow: hidden;
-  color: inherit;
-}
-
 /* A code block: a line for the opening backticks and the language, the
-   code, a line for the closing backticks. The two lines are always there
-   and only show while the cursor is in the block, so the code stays put.
-   Each line is a text field, see code-block.ts. */
+   code, a line for the closing backticks. Each line is a text field, see
+   code-block.ts. */
 .tiptap.ProseMirror pre.lateral-code-block {
   padding: 0.3em 1em;
 }
@@ -1307,11 +1292,6 @@ body {
   line-height: 1.4;
   color: color-mix(in srgb, var(--tt-codeblock-text) 55%, transparent);
   user-select: none;
-  visibility: hidden;
-}
-
-.lateral-md-active > .lateral-code-fence {
-  visibility: visible;
 }
 
 .lateral-code-fence > input {

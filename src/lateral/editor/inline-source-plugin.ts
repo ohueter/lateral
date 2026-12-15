@@ -7,9 +7,11 @@ import {
   constructsIn,
   KINDS,
   reread,
+  sameLink,
   settle,
   type Cell,
   type Kind,
+  type Link,
   type Marker,
 } from "@/lateral/editor/inline-source"
 import { SYNTAX_MARK } from "@/lateral/model/syntax"
@@ -23,7 +25,7 @@ interface Line {
   cells: Cell[]
   /** Each cell's place from `start`, and one more entry for the end. */
   offsets: number[]
-  /** Each cell's marks that are not handled here, such as a link. */
+  /** Each cell's marks that are not handled here. */
   others: (readonly Mark[])[]
 }
 
@@ -39,8 +41,12 @@ function lineOf(block: PMNode, start: number): Line {
     const marker = child.marks.find((mark) => mark.type.name === SYNTAX_MARK)
     const kinds = child.marks.map((mark) => mark.type.name).filter(isKind)
     const other = child.marks.filter((mark) => mark !== marker && !isKind(mark.type.name))
+    const linked = child.marks.find((mark) => mark.type.name === "link")
+    const link: Link | null = linked
+      ? { href: linked.attrs.href ?? "", title: linked.attrs.title || null }
+      : null
     const add = (ch: string, at: number, markerOf: Marker | null) => {
-      cells.push({ ch, kinds, marker: markerOf, origin: cells.length })
+      cells.push({ ch, kinds, link, marker: markerOf, origin: cells.length })
       offsets.push(at)
       others.push(other)
     }
@@ -58,20 +64,31 @@ function lineOf(block: PMNode, start: number): Line {
   return { start, cells, offsets, others }
 }
 
-/** The textblocks that hold markers, with the position of their content. */
+/**
+ * The textblocks that hold markers or should: those with markers in them,
+ * and those with code, which always has its backticks. With the position
+ * of their content.
+ */
 function blocksWithMarkers(doc: PMNode, syntax: MarkType): { block: PMNode; start: number }[] {
   const found: { block: PMNode; start: number }[] = []
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true
+    if (!reads(node, syntax)) return false
     let has = false
     node.forEach((child) => {
-      if (syntax.isInSet(child.marks)) has = true
+      if (child.marks.some((mark) => mark.type === syntax || mark.type.name === "code")) has = true
     })
     if (has) found.push({ block: node, start: pos + 1 })
     return false
   })
   return found
 }
+
+/**
+ * Blocks whose markers were found right while the cursor was elsewhere. A
+ * block that has not changed since is still right, and most never change.
+ */
+const settledBlocks = new WeakSet<PMNode>()
 
 const sameMarker = (a: Marker | null, b: Marker | null) =>
   a === b || (a !== null && b !== null && a.kind === b.kind && a.end === b.end)
@@ -154,8 +171,34 @@ function apply(tr: Transaction, line: Line, next: readonly Cell[], syntax: MarkT
     })
     if (from !== -1) change(from, at)
   }
+  const linkType = schema.marks.link
+  if (linkType) {
+    const goesTo = (cell: Cell) => (cell.kinds.includes("link") ? (cell.link ?? null) : null)
+    stretches(
+      (cell, before) => goesTo(before) !== null && !sameLink(goesTo(cell), goesTo(before)),
+      (from, to) => {
+        tr.removeMark(from, to, linkType)
+        changed = true
+      },
+    )
+    // Each address in turn.
+    const targets: Link[] = []
+    for (const cell of next) {
+      const link = cell.origin === -1 ? null : goesTo(cell)
+      if (link && !targets.some((target) => sameLink(target, link))) targets.push(link)
+    }
+    for (const target of targets) {
+      stretches(
+        (cell, before) => sameLink(goesTo(cell), target) && !sameLink(goesTo(before), target),
+        (from, to) => {
+          tr.addMark(from, to, linkType.create({ href: target.href, title: target.title }))
+          changed = true
+        },
+      )
+    }
+  }
   for (const kind of KINDS) {
-    const type = schema.marks[kind]
+    const type = kind === "link" ? null : schema.marks[kind]
     if (!type) continue
     stretches(
       (cell, before) => !cell.kinds.includes(kind) && before.kinds.includes(kind),
@@ -266,7 +309,11 @@ export function readTyped(state: EditorState, since: Since): Transaction | null 
 
   // The text that was open before: its formatting came from its markers.
   const open: { kind: Kind; from: number; to: number }[] = []
+  const lineEnd = place(line.cells.length)
   for (const found of blocksWithMarkers(since.old.doc, syntax)) {
+    // Only what is in this block now.
+    if (since.mapping.map(found.start, -1) > lineEnd) continue
+    if (since.mapping.map(found.start + found.block.content.size, 1) < line.start) continue
     const old = lineOf(found.block, found.start)
     for (const construct of constructsIn(old.cells, (i) => !old.cells[i].marker)) {
       open.push({
@@ -307,9 +354,11 @@ export function settleMarkers(state: EditorState, since: Since | null): Transact
   const lean = empty ? 0 : anchor < headNow ? -1 : 1
   const here = cursorBlock(state, syntax)
 
-  // The cursor's block, and every other block that still has markers. From
-  // the end of the document, so the places further up stay right.
-  const blocks = blocksWithMarkers(state.doc, syntax).filter((found) => found.start !== here?.start)
+  // The cursor's block, and every other block that has markers or may need
+  // them. From the end of the document, so the places further up stay right.
+  const blocks = blocksWithMarkers(state.doc, syntax).filter(
+    (found) => found.start !== here?.start && !settledBlocks.has(found.block),
+  )
   if (here) blocks.push(here)
   blocks.sort((a, b) => b.start - a.start)
 
@@ -318,8 +367,9 @@ export function settleMarkers(state: EditorState, since: Since | null): Transact
   for (const found of blocks) {
     const line = lineOf(found.block, found.start)
     if (found !== here) {
-      // The cursor is elsewhere: the markers go.
+      // The cursor is elsewhere: the markers go, but for those of code.
       if (apply(tr, line, settle(line.cells, null).cells, syntax)) changed = true
+      else settledBlocks.add(found.block)
       continue
     }
     const cells = since ? withChanges(line, since) : line.cells
@@ -343,12 +393,25 @@ export function settleMarkers(state: EditorState, since: Since | null): Transact
   return tr.setMeta("addToHistory", false).setMeta(inlineSourceKey, "settle")
 }
 
+/** A piece of the document as it is copied: without the markers. */
+export function withoutMarkers(slice: Slice): Slice {
+  const strip = (fragment: Fragment): Fragment => {
+    const nodes: PMNode[] = []
+    fragment.forEach((node) => {
+      if (node.marks.some((mark) => mark.type.name === SYNTAX_MARK)) return
+      nodes.push(node.isText ? node : node.copy(strip(node.content)))
+    })
+    return Fragment.fromArray(nodes)
+  }
+  return new Slice(strip(slice.content), slice.openStart, slice.openEnd)
+}
+
 const isTextChange = (tr: Transaction) =>
   tr.steps.some((step) => !(step instanceof AddMarkStep || step instanceof RemoveMarkStep))
 
 /**
- * The mark of the markdown characters next to the cursor, and the plugin
- * that keeps them right.
+ * The mark of the markdown characters that are text in the document, and
+ * the plugin that keeps them right.
  */
 export const InlineSource = TiptapMark.create({
   name: SYNTAX_MARK,
@@ -371,7 +434,6 @@ export const InlineSource = TiptapMark.create({
   },
 
   addProseMirrorPlugins() {
-    const syntax = this.type
     let view: EditorView | null = null
     // Changes that were left alone because a character was being composed.
     let waiting: Since | null = null
@@ -425,21 +487,16 @@ export const InlineSource = TiptapMark.create({
           },
 
           // Markers are not part of what is copied.
-          transformCopied(slice) {
-            const strip = (fragment: Fragment): Fragment => {
-              const nodes: PMNode[] = []
-              fragment.forEach((node) => {
-                if (syntax.isInSet(node.marks)) return
-                nodes.push(node.isText ? node : node.copy(strip(node.content)))
-              })
-              return Fragment.fromArray(nodes)
-            }
-            return new Slice(strip(slice.content), slice.openStart, slice.openEnd)
-          },
+          transformCopied: withoutMarkers,
         },
 
         view(editorView) {
           view = editorView
+          // The document as it was opened has no markers yet.
+          queueMicrotask(() => {
+            if (editorView.isDestroyed) return
+            editorView.dispatch(editorView.state.tr.setMeta(inlineSourceKey, "catch-up"))
+          })
           return {
             // Catch up on what was left alone above.
             update(updated) {

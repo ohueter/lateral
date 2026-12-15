@@ -116,6 +116,9 @@ export interface InlineToken {
   /** What is between the markers. */
   text?: string
   tokens?: InlineToken[]
+  /** For a link: where it goes. */
+  href?: string
+  title?: string | null
 }
 
 /**

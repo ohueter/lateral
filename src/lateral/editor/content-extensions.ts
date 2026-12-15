@@ -1,4 +1,4 @@
-import type { Extensions } from "@tiptap/core"
+import type { Extensions, MarkdownLexerConfiguration, MarkdownToken } from "@tiptap/core"
 import { Code } from "@tiptap/extension-code"
 import { Heading } from "@tiptap/extension-heading"
 import { Highlight } from "@tiptap/extension-highlight"
@@ -14,6 +14,7 @@ import { CodeBlock } from "@/lateral/editor/code-block"
 import { HtmlBlock } from "@/lateral/editor/html-block"
 import { MarkdownImage } from "@/lateral/editor/image"
 import { CharacterNames, RawInline } from "@/lateral/editor/raw-inline"
+import { linkEnd } from "@/lateral/model/syntax"
 
 /**
  * Makes sure a line of plain text is not read as markdown when the file is
@@ -34,11 +35,48 @@ export function escapeLineStart(line: string): string {
 }
 
 /**
- * Bold, italic, strike and code are read from the text as it is typed (see
- * inline-source.ts), markers and all. Tiptap's own rules would take the
- * markers away the moment the closing one is typed.
+ * Formatting is read from the text as it is typed (see inline-source.ts),
+ * markers and all. Tiptap's own rules would take the markers away the
+ * moment the closing one is typed.
  */
 const readAsSource = { addInputRules: () => [] }
+
+/**
+ * Reads `<sup>text</sup>` as one piece, the way Tiptap reads `<u>`. Without
+ * it the two tags are separate pieces of HTML, and typed text could not be
+ * read as superscript.
+ */
+function tagTokenizer(name: string, tag: string) {
+  const opening = new RegExp(`^<${tag}>`, "i")
+  return {
+    name,
+    level: "inline" as const,
+    start: (src: string) => src.toLowerCase().indexOf(`<${tag}>`),
+    tokenize(src: string, _tokens: MarkdownToken[], lexer: MarkdownLexerConfiguration) {
+      if (!opening.test(src)) return undefined
+      const from = tag.length + 2
+      // The end tag counts where it is not escaped and not inside code.
+      const delimiters = new RegExp(`\\\\[\\s\\S]|\`+|<\\/${tag}>`, "gi")
+      delimiters.lastIndex = from
+      for (let match = delimiters.exec(src); match; match = delimiters.exec(src)) {
+        if (match[0].startsWith("`")) {
+          const code = /^(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/.exec(src.slice(match.index))
+          if (code) delimiters.lastIndex = match.index + code[0].length
+        } else if (!match[0].startsWith("\\")) {
+          const text = src.slice(from, match.index)
+          if (!text) return undefined
+          return {
+            type: name,
+            raw: src.slice(0, delimiters.lastIndex),
+            text,
+            tokens: lexer.inlineTokens(text),
+          }
+        }
+      }
+      return undefined
+    },
+  }
+}
 
 /** The link an image sits in, if any. */
 type LinkAttrs = { href?: string; title?: string | null }
@@ -100,8 +138,15 @@ export function contentExtensions(): Extensions {
         )
         return helpers.applyMark("link", content, attrs)
       },
-    // A click puts the cursor into the link, where its address shows and
-    // can be edited (see inline-markdown.ts).
+      // An address with a space or an unpaired bracket in it would not be
+      // read back as it was.
+      renderMarkdown(node, helpers) {
+        const href: string = node.attrs?.href ?? ""
+        const title: string | null = node.attrs?.title || null
+        return `[${helpers.renderChildren(node)}${linkEnd({ href, title })}`
+      },
+    // A click puts the cursor into the link, where its address shows as
+    // text and can be edited (see inline-source.ts).
     }).configure({ openOnClick: false }),
     Paragraph.extend({
       renderMarkdown(node, helpers, context) {
@@ -119,14 +164,22 @@ export function contentExtensions(): Extensions {
     Table.extend({
       renderMarkdown: (node, helpers) => renderTableToMarkdown(node, helpers).trim(),
     }),
-    Highlight,
+    Highlight.extend(readAsSource),
     // Markdown has no syntax for these two, so they are written as HTML tags.
     Subscript.extend({
+      markdownTokenizer: tagTokenizer("subscript", "sub"),
+      parseMarkdown(token, helpers) {
+        return helpers.applyMark("subscript", helpers.parseInline(token.tokens || []))
+      },
       renderMarkdown(node, helpers) {
         return `<sub>${helpers.renderChildren(node)}</sub>`
       },
     }),
     Superscript.extend({
+      markdownTokenizer: tagTokenizer("superscript", "sup"),
+      parseMarkdown(token, helpers) {
+        return helpers.applyMark("superscript", helpers.parseInline(token.tokens || []))
+      },
       renderMarkdown(node, helpers) {
         return `<sup>${helpers.renderChildren(node)}</sup>`
       },

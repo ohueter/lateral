@@ -2,6 +2,7 @@ import { Extension } from "@tiptap/core"
 import { Fragment, Slice, type Schema } from "@tiptap/pm/model"
 import { Plugin, PluginKey, type Selection } from "@tiptap/pm/state"
 import { parseMarkdownBlocks, serializeMarkdown } from "@/lateral/model/markdown"
+import { withoutMarkers } from "@/lateral/editor/inline-source-plugin"
 import { fromEditorContent } from "@/lateral/editor/title"
 
 /**
@@ -80,7 +81,9 @@ export const CopyMarkdown = Extension.create({
           clipboardTextSerializer(slice, view) {
             const { selection } = view.state
             // Something other than the selection is being copied.
-            if (!slice.eq(selection.content())) {
+            // (The slice comes without the markdown characters that are
+            // text in the document, see inline-source-plugin.ts.)
+            if (!slice.eq(withoutMarkers(selection.content()))) {
               return slice.content.textBetween(0, slice.content.size, "\n\n")
             }
             return markdownOfSelection(selection)

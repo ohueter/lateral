@@ -1,14 +1,20 @@
 import { readInline, type InlineToken } from "@/lateral/model/markdown"
+import { linkEnd, type Link } from "@/lateral/model/syntax"
+
+export type { Link }
 
 /**
  * Formatted text as markdown source, while the cursor is in it.
  *
- * Next to the cursor the `**` of bold, the `*` of italic, the `~~` of
- * strike and the backticks of code are real characters in the document.
- * They are put in when the cursor reaches the formatted text and taken out
- * when it leaves. In between they are text like any other: the cursor goes
- * through them one by one, and they can be typed and deleted. What the
- * text then says is what counts. `*bold**` is no longer bold, as in a file.
+ * Next to the cursor the markdown of formatted text is real characters in
+ * the document: the `**` of bold, the `==` of a highlight, the `[` and
+ * `](address)` of a link. They are put in when the cursor reaches the
+ * formatted text and taken out when it leaves. In between they are text
+ * like any other: the cursor goes through them one by one, and they can be
+ * typed and deleted. What the text then says is what counts. `*bold**` is
+ * no longer bold, as in a file, and a link goes where its address says.
+ *
+ * The backticks of code are the exception: they are always there.
  *
  * This file is the logic of that, on one line of text taken as a row of
  * cells. It knows nothing about the document or the screen (see
@@ -23,18 +29,39 @@ import { readInline, type InlineToken } from "@/lateral/model/markdown"
  */
 
 /** The formatting that is handled this way, outermost first when two cover the same text. */
-export const KINDS = ["bold", "italic", "strike", "code"] as const
+export const KINDS = [
+  "link",
+  "highlight",
+  "underline",
+  "superscript",
+  "subscript",
+  "bold",
+  "italic",
+  "strike",
+  "code",
+] as const
 export type Kind = (typeof KINDS)[number]
 
 const rank = (kind: Kind) => KINDS.indexOf(kind)
 
 /** How the markdown reader calls them. */
 const KIND_OF_TOKEN: Record<string, Kind> = {
+  link: "link",
+  highlight: "highlight",
+  underline: "underline",
+  superscript: "superscript",
+  subscript: "subscript",
   strong: "bold",
   em: "italic",
   del: "strike",
   codespan: "code",
 }
+
+/** Markdown has no characters for these, so the file has HTML tags. */
+const TAGS: Partial<Record<Kind, string>> = { underline: "u", superscript: "sup", subscript: "sub" }
+
+export const sameLink = (a: Link | null | undefined, b: Link | null | undefined) =>
+  a && b ? a.href === b.href && a.title === b.title : !a && !b
 
 /** What a marker belongs to. */
 export interface Marker {
@@ -52,6 +79,8 @@ export interface Cell {
   ch: string
   /** The formatting it has. Markers have none. */
   kinds: readonly Kind[]
+  /** Where it goes, if "link" is among its formatting. */
+  link?: Link | null
   /** Set if the character is a marker. */
   marker: Marker | null
   /** Where the cell was in the line that was given, or -1 for a marker that is new. */
@@ -73,6 +102,8 @@ export interface Construct {
   inner: number
   innerEnd: number
   to: number
+  /** For a link: where its markers say it goes. */
+  link?: Link
 }
 
 const NEUTRAL = "§"
@@ -85,16 +116,18 @@ function innerOffset(token: InlineToken): number {
   const { raw, text } = token
   if (text === undefined) return -1
   const fits = (at: number) => at >= 0 && raw.slice(at, at + text.length) === text
-  if (token.type in KIND_OF_TOKEN) {
-    // The same marker on both sides.
-    const centred = (raw.length - text.length) / 2
-    return Number.isInteger(centred) && fits(centred) ? centred : -1
-  }
   if (raw.startsWith("![")) return -1
   if (raw.startsWith("[")) return fits(1) ? 1 : -1
   if (raw.startsWith("<")) {
     const at = raw.indexOf(">") + 1
     return fits(at) ? at : -1
+  }
+  // A web address that is a link without any markers.
+  if (token.type === "link") return -1
+  if (token.type in KIND_OF_TOKEN) {
+    // The same marker on both sides.
+    const centred = (raw.length - text.length) / 2
+    return Number.isInteger(centred) && fits(centred) ? centred : -1
   }
   const centred = (raw.length - text.length) / 2
   if (Number.isInteger(centred) && fits(centred)) return centred
@@ -129,15 +162,30 @@ export function constructsIn(cells: readonly Cell[], inert: (index: number) => b
       if (kind === "code") {
         const ticks = /^`+/.exec(token.raw)?.[0].length ?? 0
         const end = at + token.raw.length
-        if (ticks && end - ticks > at + ticks) {
-          found.push({ kind, from: at, inner: at + ticks, innerEnd: end - ticks, to: end })
-        }
+        // One space on each side is not part of the code, if both sides
+        // have one: that is how code is written that begins or ends with a
+        // backtick.
+        const body = token.raw.slice(ticks, token.raw.length - ticks)
+        const pad = body.length > 2 && body.startsWith(" ") && body.endsWith(" ") && /[^ ]/.test(body) ? 1 : 0
+        const inner = at + ticks + pad
+        const innerEnd = end - ticks - pad
+        if (ticks && innerEnd > inner) found.push({ kind, from: at, inner, innerEnd, to: end })
       } else if (token.tokens) {
         const offset = innerOffset(token)
         if (offset >= 0) {
           const inner = at + offset
           const innerEnd = inner + (token.text?.length ?? 0)
-          if (kind) found.push({ kind, from: at, inner, innerEnd, to: at + token.raw.length })
+          const to = at + token.raw.length
+          if (kind === "link") {
+            // The address is read from the line as it is. Where a character
+            // of it had to be hidden from the reader, it cannot be trusted.
+            let asIs = true
+            for (let i = innerEnd; i < to; i++) if (chars[i] !== cells[i].ch) asIs = false
+            const link = { href: token.href ?? "", title: token.title || null }
+            if (asIs) found.push({ kind, from: at, inner, innerEnd, to, link })
+          } else if (kind) {
+            found.push({ kind, from: at, inner, innerEnd, to })
+          }
           walk(token.tokens, inner)
         }
       }
@@ -167,7 +215,9 @@ function withMarkers(cells: Cell[], constructs: readonly Construct[]): Cell[] {
       line[i] = { ...line[i], marker: { kind: construct.kind, end } }
     }
   }
-  return line.map((cell) => (cell.marker && cell.kinds.length ? { ...cell, kinds: [] } : cell))
+  return line.map((cell) =>
+    cell.marker && (cell.kinds.length || cell.link) ? { ...cell, kinds: [], link: null } : cell,
+  )
 }
 
 /**
@@ -205,12 +255,17 @@ export function reread(
     for (const construct of stale) for (const i of markerCells(construct)) inert[i] = true
   }
 
-  const line = cells.map((cell, i) => ({ ...cell, kinds: kept[i] as readonly Kind[] }))
+  const line = cells.map((cell, i) => ({
+    ...cell,
+    kinds: kept[i] as readonly Kind[],
+    link: kept[i].includes("link") ? cell.link : null,
+  }))
   for (const construct of found) {
     for (let i = construct.inner; i < construct.innerEnd; i++) {
       if (!line[i].kinds.includes(construct.kind)) {
         line[i] = { ...line[i], kinds: [...line[i].kinds, construct.kind] }
       }
+      if (construct.link) line[i] = { ...line[i], link: construct.link }
     }
   }
   return withMarkers(line, found)
@@ -236,14 +291,23 @@ const spanOf = (cells: readonly Cell[], construct: Construct): Span => ({
 
 const sameSpan = (a: Span, b: Span) => a.from === b.from && a.to === b.to
 
-/** The markers a file would have around this text. */
-function canonical(kind: Kind, text: string): string {
-  if (kind === "bold") return "**"
-  if (kind === "italic") return "*"
-  if (kind === "strike") return "~~"
+/** The markers a file would have in front of and behind this text. */
+function canonical(kind: Kind, text: string, link?: Link | null): [open: string, close: string] {
+  if (kind === "link") return ["[", linkEnd(link ?? { href: "", title: null })]
+  if (kind === "bold") return ["**", "**"]
+  if (kind === "italic") return ["*", "*"]
+  if (kind === "strike") return ["~~", "~~"]
+  if (kind === "highlight") return ["==", "=="]
+  const tag = TAGS[kind]
+  if (tag) return [`<${tag}>`, `</${tag}>`]
   // Longer than any run of backticks in the code itself.
   const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
-  return "`".repeat(longest + 1)
+  const ticks = "`".repeat(longest + 1)
+  // See constructsIn for the space.
+  const edged = text.startsWith("`") || text.endsWith("`")
+  const spaced = text.startsWith(" ") && text.endsWith(" ") && /[^ ]/.test(text)
+  const pad = edged || spaced ? " " : ""
+  return [ticks + pad, pad + ticks]
 }
 
 const open = (cells: readonly Cell[]) => constructsIn(cells, (i) => !cells[i].marker)
@@ -254,6 +318,7 @@ interface Run {
   /** The first and the last of its cells. */
   first: number
   last: number
+  link?: Link | null
 }
 
 function closedRuns(cells: readonly Cell[], constructs: readonly Construct[]): Run[] {
@@ -266,8 +331,9 @@ function closedRuns(cells: readonly Cell[], constructs: readonly Construct[]): R
       // Markers of other formatting do not interrupt a run.
       if (cell.marker) return
       if (cell.kinds.includes(kind) && !covered(i)) {
-        if (run) run.last = i
-        else runs.push((run = { kind, first: i, last: i }))
+        // Two links side by side are two.
+        if (run && (kind !== "link" || sameLink(run.link, cell.link))) run.last = i
+        else runs.push((run = { kind, first: i, last: i, link: kind === "link" ? cell.link : null }))
       } else {
         run = null
       }
@@ -284,8 +350,9 @@ export interface Settled {
 
 /**
  * Makes the markers of a line fit where the cursor is: formatted text the
- * cursor is in or touches gets its markers, all other loses them.
- * `cursor` is null if the cursor is not in the line.
+ * cursor is in or touches gets its markers, all other loses them. Code
+ * always has its backticks. `cursor` is null if the cursor is not in the
+ * line.
  *
  * Markers that are put in next to the cursor leave it outside the formatted
  * text, on the side it came from. Only behind text that was just typed it
@@ -314,8 +381,11 @@ export function settle(cells: readonly Cell[], cursor: number | null, lean: -1 |
     // Markers that stand for nothing, as undo can leave them.
     const stray = line.flatMap((cell, i) => (cell.marker && !used.has(i) ? [i] : []))
     const wrong = constructs.filter((construct) => {
+      const is = (cell: Cell | undefined) =>
+        Boolean(cell?.kinds.includes(construct.kind)) &&
+        (construct.kind !== "link" || sameLink(cell?.link, construct.link))
       for (let i = construct.inner; i < construct.innerEnd; i++) {
-        if (!line[i].marker && !line[i].kinds.includes(construct.kind)) return true
+        if (!line[i].marker && !is(line[i])) return true
       }
       // The formatting goes on beyond the markers, and no other markers
       // around these stand for that.
@@ -324,8 +394,7 @@ export function settle(cells: readonly Cell[], cursor: number | null, lean: -1 |
           (other) =>
             other !== construct && other.kind === construct.kind && i >= other.inner && i < other.innerEnd,
         )
-      const goesOn = (i: number) =>
-        Boolean(line[i]?.kinds.includes(construct.kind)) && !around(i)
+      const goesOn = (i: number) => is(line[i]) && !around(i)
       let left = construct.from - 1
       while (left >= 0 && line[left].marker) left--
       let right = construct.to
@@ -343,8 +412,11 @@ export function settle(cells: readonly Cell[], cursor: number | null, lean: -1 |
   }
 
   // Close what the cursor has left.
+  const stays = (kind: Kind, span: Span) => kind === "code" || touches(span)
   const constructs = open(line)
-  remove(constructs.filter((construct) => !touches(spanOf(line, construct))).flatMap(markerCells))
+  remove(
+    constructs.filter((construct) => !stays(construct.kind, spanOf(line, construct))).flatMap(markerCells),
+  )
 
   // Open what it has reached, the outermost first.
   const spanOfRun = (run: Run): Span => ({
@@ -352,7 +424,7 @@ export function settle(cells: readonly Cell[], cursor: number | null, lean: -1 |
     to: contentBefore(line, run.last) + 1,
   })
   const waiting = closedRuns(line, open(line))
-    .filter((run) => touches(spanOfRun(run)))
+    .filter((run) => stays(run.kind, spanOfRun(run)))
     .map((run) => ({ kind: run.kind, span: spanOfRun(run) }))
     .sort((a, b) => b.span.to - b.span.from - (a.span.to - a.span.from) || rank(a.kind) - rank(b.kind))
 
@@ -429,10 +501,11 @@ function opening(
     .filter((cell) => !cell.marker)
     .map((cell) => cell.ch)
     .join("")
-  const marker = (end: Marker["end"]): Cell[] =>
-    [...canonical(kind, text)].map((ch) => ({ ch, kinds: [], marker: { kind, end }, origin: -1 }))
-  const opener = marker("open")
-  const closer = marker("close")
+  const [inFront, behind] = canonical(kind, text, run.link)
+  const marker = (chars: string, end: Marker["end"]): Cell[] =>
+    [...chars].map((ch) => ({ ch, kinds: [], marker: { kind, end }, origin: -1 }))
+  const opener = marker(inFront, "open")
+  const closer = marker(behind, "close")
 
   let at = cursor
   if (at !== null) {
@@ -445,10 +518,15 @@ function opening(
 
   // It must read back as what it is, and so must everything that was open.
   const after = open(result)
-  const has = (kind: Kind, span: Span) =>
-    after.some((c) => c.kind === kind && sameSpan(spanOf(result, c), span))
-  if (!has(kind, own)) return null
-  if (!before.every((c) => has(c.kind, spanOf(line, c)))) return null
+  const has = (kind: Kind, span: Span, link: Link | null | undefined) =>
+    after.some(
+      (c) =>
+        c.kind === kind &&
+        sameSpan(spanOf(result, c), span) &&
+        (kind !== "link" || sameLink(c.link, link)),
+    )
+  if (!has(kind, own, run.link)) return null
+  if (!before.every((c) => has(c.kind, spanOf(line, c), c.link))) return null
   return { cells: result, cursor: at }
 }
 
