@@ -319,10 +319,15 @@ export const MarkdownMarks = Extension.create({
           done()
           if (settle(caret)) return
           const { view } = editor
+          const dir = event.key === "ArrowUp" ? -1 : 1
+          const start = block.from + 1
           // In front of the marker is the start of the line, wherever
           // on the page the line above or below starts.
-          const x = aimFor(view, caret === 0 ? LINE_START : xInField(input, caret), true)
-          stepLine(view, view.state.doc.resolve(block.from + 1), event.key === "ArrowUp" ? -1 : 1, x)
+          const place = caret === 0 ? LINE_START : xInField(input, caret)
+          // With Shift, a selection: from the start of this line's text
+          // to the line above or below. A selection ends in the text.
+          if (event.shiftKey) stepLine(view, view.state.doc.resolve(start), dir, aimFor(view, place), start)
+          else stepLine(view, view.state.doc.resolve(start), dir, aimFor(view, place, true))
           return
         }
         case "Enter":

@@ -1,5 +1,5 @@
 import type { ResolvedPos } from "@tiptap/pm/model"
-import { TextSelection, type Selection } from "@tiptap/pm/state"
+import { Selection, TextSelection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { BlankLine, blankLineBeside, lineBeside } from "@/lateral/editor/blank-line"
 import { indexInField, throughMarkers, xInField } from "@/lateral/editor/goal-column"
@@ -95,8 +95,17 @@ export function inEdgeLine(view: EditorView, $pos: ResolvedPos, dir: -1 | 1): bo
  * `x`: to another line of the same block, onto the empty line beside the
  * block, or into the line beside it. Returns false if there is no line to
  * go to.
+ *
+ * With `anchor`, a selection that starts there is stretched to the line
+ * instead. It does not stop on an empty line.
  */
-export function stepLine(view: EditorView, $pos: ResolvedPos, dir: -1 | 1, x: number): boolean {
+export function stepLine(
+  view: EditorView,
+  $pos: ResolvedPos,
+  dir: -1 | 1,
+  x: number,
+  anchor: number | null = null,
+): boolean {
   const { doc } = view.state
   if (!inEdgeLine(view, $pos, dir)) {
     const block = view.nodeDOM($pos.before())
@@ -108,11 +117,12 @@ export function stepLine(view: EditorView, $pos: ResolvedPos, dir: -1 | 1, x: nu
     const top = dir < 0 ? here.top - height / 2 : here.bottom + height / 2
     const found = view.posAtCoords({ left, top })
     if (!found || found.pos < $pos.start() || found.pos > $pos.end()) return false
-    view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, found.pos)).scrollIntoView())
+    const place = TextSelection.create(doc, anchor ?? found.pos, found.pos)
+    view.dispatch(view.state.tr.setSelection(place).scrollIntoView())
     view.focus()
     return true
   }
-  const blank = blankLineBeside($pos, dir, true)
+  const blank = anchor === null ? blankLineBeside($pos, dir, true) : null
   if (blank !== null) {
     view.dispatch(view.state.tr.setSelection(new BlankLine(doc.resolve(blank))).scrollIntoView())
     view.focus()
@@ -120,6 +130,59 @@ export function stepLine(view: EditorView, $pos: ResolvedPos, dir: -1 | 1, x: nu
   }
   const line = lineBeside($pos, dir)
   if (!line) return false
-  arrive(view, line, x)
+  arrive(view, line, x, anchor)
   return true
+}
+
+/**
+ * Stretches a selection that starts at `anchor` one line up or down from
+ * `$head`, to whatever text is there at `x` on the page. For a table, whose
+ * rows are lines with several cells: the selection goes on through it like
+ * through any other text, into the cell above or below and out of the
+ * table. Returns false if no text is there.
+ */
+export function stretchByPlace(
+  view: EditorView,
+  $head: ResolvedPos,
+  dir: -1 | 1,
+  x: number,
+  anchor: number,
+): boolean {
+  const { doc } = view.state
+  let table = 0
+  let cell = 0
+  for (let depth = $head.depth; depth > 0 && !table; depth--) {
+    const { name } = $head.node(depth).type
+    if (name === "tableCell" || name === "tableHeader") cell = depth
+    if (name === "table") table = depth
+  }
+  // Out of the table's first or last row: to the line beside the table.
+  if (table && cell) {
+    const last = (depth: number) => $head.index(depth) === (dir < 0 ? 0 : $head.node(depth).childCount - 1)
+    if (last(table) && last(cell)) {
+      const beside = Selection.findFrom(doc.resolve(dir < 0 ? $head.before(table) : $head.after(table)), dir)
+      if (!(beside instanceof TextSelection) || beside.$head.index(0) !== $head.index(0)) return false
+      arrive(view, beside, x, anchor)
+      return true
+    }
+  }
+  // Text is looked for where there is some: inside the table, if the
+  // selection's end is in one, and not in the space around it.
+  const within = view.nodeDOM($head.before(table || 1))
+  const box = (within instanceof HTMLElement ? within : view.dom).getBoundingClientRect()
+  const left = Math.max(box.left + 2, Math.min(box.right - 2, x))
+  const page = view.dom.getBoundingClientRect()
+  const here = view.coordsAtPos($head.pos)
+  const height = here.bottom - here.top
+  // Rows and blocks have space between them. Look further until text turns up.
+  for (let step = 1; step <= 8; step++) {
+    const top = dir < 0 ? here.top - step * height * 0.6 : here.bottom + step * height * 0.6
+    if (top < page.top || top > page.bottom) return false
+    const found = view.posAtCoords({ left, top })
+    if (!found || !doc.resolve(found.pos).parent.isTextblock) continue
+    if (dir < 0 ? found.pos >= $head.start() : found.pos <= $head.end()) continue
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, anchor, found.pos)).scrollIntoView())
+    return true
+  }
+  return false
 }
