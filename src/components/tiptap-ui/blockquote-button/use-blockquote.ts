@@ -15,6 +15,7 @@ import {
   isNodeTypeSelected,
   selectionWithinConvertibleTypes,
 } from "@/lib/tiptap-utils"
+import { atEachCursor } from "@/lateral/editor/multi-cursor-plugin"
 
 export const BLOCKQUOTE_SHORTCUT_KEY = "mod+shift+b"
 
@@ -75,9 +76,17 @@ export function canToggleBlockquote(
 }
 
 /**
- * Toggles blockquote formatting for a specific node or the current selection
+ * toggleBlockquote, for every paragraph with a cursor if there are several.
  */
 export function toggleBlockquote(editor: Editor | null): boolean {
+  if (!editor) return false
+  return atEachCursor(editor, () => toggleBlockquoteOnce(editor), "block")
+}
+
+/**
+ * Toggles blockquote formatting for a specific node or the current selection
+ */
+function toggleBlockquoteOnce(editor: Editor | null): boolean {
   if (!editor || !editor.isEditable) return false
   if (!canToggleBlockquote(editor)) return false
 

@@ -2,6 +2,7 @@ import type { Node as PMNode } from "@tiptap/pm/model"
 import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { canJoin, findWrapping, ReplaceStep } from "@tiptap/pm/transform"
 import { isClosingFence, readHeadingMarker, readListMarker, readOpeningFence } from "@/lateral/editor/markers"
+import { REPLAYED } from "@/lateral/editor/multi-cursor"
 
 /**
  * Markdown that was broken and is put right again.
@@ -45,8 +46,14 @@ export function typedAt(transactions: readonly Transaction[]): number | null {
   for (let t = 0; t < transactions.length; t++) {
     const tr = transactions[t]
     if (!tr.docChanged) continue
-    // Undo and redo put back what was there; that is not editing.
-    if (tr.getMeta("history$") || tr.getMeta("paste") || tr.getMeta("uiEvent") === "drop") {
+    // Undo and redo put back what was there; that is not editing. Nor is a
+    // change that only repeats ones which were looked at before.
+    if (
+      tr.getMeta("history$") ||
+      tr.getMeta(REPLAYED) ||
+      tr.getMeta("paste") ||
+      tr.getMeta("uiEvent") === "drop"
+    ) {
       return null
     }
     for (let s = 0; s < tr.steps.length; s++) {

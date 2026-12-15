@@ -1,5 +1,6 @@
-import { Extension, isMacOS } from "@tiptap/core"
-import { Plugin, TextSelection } from "@tiptap/pm/state"
+import { type Editor, Extension, isMacOS } from "@tiptap/core"
+import { Plugin, Selection, TextSelection, type Transaction } from "@tiptap/pm/state"
+import type { Step } from "@tiptap/pm/transform"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import { markdownOfSelection } from "@/lateral/editor/clipboard"
 import {
@@ -15,6 +16,7 @@ import {
   place,
   type Range,
   rangesOf,
+  REPLAYED,
   selectNext,
   startOf,
   typeText,
@@ -28,8 +30,10 @@ import {
  *
  * With several cursors these keys act on all of them: typing, Backspace and
  * Delete, the arrow keys (with Shift to select, by word and to the end of
- * the line as usual), copy, cut and paste. Escape goes back to one cursor,
- * and so does anything else: a click, Enter, a button of the toolbar.
+ * the line as usual), copy, cut and paste. Enter, Tab, the keys for
+ * formatting and the buttons of the toolbar are made for one cursor; they
+ * are done once at each (see atEachCursor). Escape goes back to one cursor,
+ * and so does anything else, a click for example.
  *
  * While there are several, every cursor is drawn here, the editor's own
  * too, and the browser's cursor is hidden. The browser draws its cursor in
@@ -127,6 +131,136 @@ function copied(view: EditorView): string | null {
   return texts.length ? texts.join("\n") : null
 }
 
+/** True while atEachCursor is at work. */
+let repeating = false
+
+/**
+ * Does at every cursor what `action` does at one.
+ *
+ * Enter, Tab and the toolbar have many special cases, a list, a code block,
+ * the title, and all of them are written for the editor's one selection. So
+ * nothing is written again for several cursors. The selection is put at each
+ * cursor in turn and the action runs there, as if the cursor had been
+ * alone. The other cursors are moved along with every change.
+ *
+ * That makes one change in the document per cursor, and undo would take
+ * them back one by one. So afterwards the editor is set back to where it
+ * began, and all the changes are made again as a single one.
+ *
+ * `each` says how often: "cursor" for what acts on a cursor or its selection
+ * (Enter, bold), "block" for what acts on the whole paragraph (a heading, a
+ * list, Tab). Two cursors in one paragraph would otherwise make it a quote
+ * and at once a paragraph again.
+ *
+ * With one cursor the action just runs. Returns what it returned last.
+ */
+export function atEachCursor<T>(editor: Editor, action: () => T, each: "cursor" | "block" = "cursor"): T {
+  const view = editor.view
+  const start = view.state
+  if (repeating || !multiOf(start).extras.length) return action()
+
+  const { ranges, main } = rangesOf(start)
+  let cursors: (Range | null)[] = ranges.map((range) => ({ ...range }))
+  const steps: Step[] = []
+  // Every change that is made meanwhile, also the ones other parts of the
+  // editor add to tidy up.
+  const follow = (made: { transaction: Transaction; appendedTransactions: Transaction[] }) => {
+    for (const tr of [made.transaction, ...made.appendedTransactions]) {
+      steps.push(...tr.steps)
+      if (!tr.docChanged) continue
+      cursors = cursors.map(
+        (range) => range && { anchor: tr.mapping.map(range.anchor), head: tr.mapping.map(range.head) },
+      )
+    }
+  }
+  const inText = (pos: number) =>
+    pos >= 0 && pos <= view.state.doc.content.size && view.state.doc.resolve(pos).parent.inlineContent
+
+  // The editor's own cursor comes last, so that the document ends as it is
+  // with the cursor there: its markdown showing, and nobody else's.
+  const order = [...ranges.keys()].filter((i) => i !== main).reverse()
+  order.push(main)
+
+  let result: T | undefined
+  const done: number[] = []
+  repeating = true
+  editor.on("transaction", follow)
+  try {
+    for (const i of order) {
+      const range = cursors[i]
+      if (!range || !inText(range.anchor) || !inText(range.head)) {
+        cursors[i] = null
+        continue
+      }
+      const $head = view.state.doc.resolve(range.head)
+      const blockDone =
+        each === "block" &&
+        done.some((j) => {
+          const other = cursors[j]
+          return other !== null && inText(other.head) && $head.sameParent(view.state.doc.resolve(other.head))
+        })
+      done.push(i)
+      // Not the editor's own cursor, though: the selection has to end there.
+      if (blockDone && i !== main) continue
+      const here = TextSelection.create(view.state.doc, range.anchor, range.head)
+      view.dispatch(view.state.tr.setSelection(here).setMeta(multiKey, NONE))
+      if (!blockDone) result = action()
+      // Where the action left the cursor. If that is not in a text (the
+      // empty line between two blocks), the text beside it.
+      const { selection } = view.state
+      const text =
+        selection instanceof TextSelection
+          ? selection
+          : (Selection.findFrom(selection.$head, 1, true) ?? Selection.findFrom(selection.$head, -1, true))
+      cursors[i] = text ? { anchor: text.anchor, head: text.head } : null
+    }
+  } finally {
+    editor.off("transaction", follow)
+    repeating = false
+  }
+
+  const end = view.state
+  const left = cursors.filter((range) => range !== null)
+  const own = cursors[main] ? left.indexOf(cursors[main]) : left.length - 1
+  let tr = start.tr
+  try {
+    for (const step of steps) tr.step(step)
+    view.updateState(start)
+    tr.setMeta(REPLAYED, true).setMeta("preventAutolink", true)
+  } catch {
+    // The changes do not fit together a second time. Keep them as they were
+    // made: right, but undone one cursor at a time.
+    tr = end.tr
+  }
+  view.dispatch(place(tr, left, own).scrollIntoView())
+  return result as T
+}
+
+/**
+ * The keys that are made for one cursor and are done once at each cursor or
+ * once for each paragraph with a cursor: Enter, Tab, and the keys for
+ * formatting. null for every other key.
+ */
+function forEach(event: KeyboardEvent): "cursor" | "block" | null {
+  const { code } = event
+  const key = event.key.toLowerCase()
+  const plain = !event.metaKey && !event.ctrlKey && !event.altKey
+  if (key === "enter") return plain ? "cursor" : null
+  if (key === "tab") return plain ? "block" : null
+  if (!(isMacOS() ? event.metaKey : event.ctrlKey)) return null
+  // Bold, italic, underline, code.
+  if (!event.shiftKey && !event.altKey) return ["b", "i", "u", "e"].includes(key) ? "cursor" : null
+  if (event.shiftKey && !event.altKey) {
+    // Strike, highlight.
+    if (key === "s" || key === "h") return "cursor"
+    // Quote, the three lists. The digits by their key: with Shift they give
+    // other characters, and not the same on every keyboard.
+    return key === "b" || /^Digit[789]$/.test(code) ? "block" : null
+  }
+  // Paragraph, the headings, code block.
+  return !event.shiftKey && (/^Digit[0-6]$/.test(code) || code === "KeyC") ? "block" : null
+}
+
 function caret() {
   const element = document.createElement("span")
   element.className = "lateral-extra-caret"
@@ -141,6 +275,7 @@ export const MultiCursor = Extension.create({
   priority: 1100,
 
   addProseMirrorPlugins() {
+    const editor = this.editor
     const type = (view: EditorView, text: string) => {
       const tr = typeText(view.state, text)
       if (tr) view.dispatch(tr.scrollIntoView())
@@ -226,6 +361,11 @@ export const MultiCursor = Extension.create({
 
             if (key === "Escape") {
               view.dispatch(state.tr.setMeta(multiKey, NONE))
+              return true
+            }
+            const each = forEach(event)
+            if (each) {
+              atEachCursor(editor, () => view.someProp("handleKeyDown", (handle) => handle(view, event)), each)
               return true
             }
             const unit = unitOf(event)

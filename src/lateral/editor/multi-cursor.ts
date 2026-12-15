@@ -43,6 +43,13 @@ export interface Multi {
 }
 
 export const multiKey = new PluginKey<Multi>("lateralMultiCursor")
+
+/**
+ * Marks a change that repeats changes which were made, and tidied up, one
+ * by one before (see atEachCursor in multi-cursor-plugin.ts). The parts of
+ * the editor that read what was typed leave it alone, as they do with undo.
+ */
+export const REPLAYED = "lateralReplayed"
 export const NONE: Multi = { extras: [], wholeWord: false }
 export const multiOf = (state: EditorState): Multi => multiKey.getState(state) ?? NONE
 

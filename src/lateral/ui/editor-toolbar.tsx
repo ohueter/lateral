@@ -13,6 +13,7 @@ import { MarkButton } from "@/components/tiptap-ui/mark-button"
 import { SearchAndReplace, SearchAndReplaceButton } from "@/components/tiptap-ui/search-and-replace"
 import { UndoRedoButton } from "@/components/tiptap-ui/undo-redo-button"
 import { useTiptapEditor } from "@/hooks/use-tiptap-editor"
+import { atEachCursor } from "@/lateral/editor/multi-cursor-plugin"
 import { ThemeToggle } from "@/lateral/ui/theme-toggle"
 
 function HighlightButton() {
@@ -30,7 +31,7 @@ function HighlightButton() {
       aria-pressed={active ?? false}
       aria-label="Highlight"
       tooltip="Highlight"
-      onClick={() => editor.chain().focus().toggleHighlight().run()}
+      onClick={() => atEachCursor(editor, () => editor.chain().focus().toggleHighlight().run())}
     >
       <HighlighterIcon className="tiptap-button-icon" />
     </Button>
