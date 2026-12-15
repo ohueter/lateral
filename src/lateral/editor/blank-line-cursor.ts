@@ -2,6 +2,7 @@ import { Extension } from "@tiptap/core"
 import { Fragment, Slice } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
+import { aimFor, goalX, indexInField, watchGoal } from "@/lateral/editor/goal-column"
 import {
   besideBlankLine,
   BlankLine,
@@ -50,10 +51,6 @@ export const BlankLineCursor = Extension.create({
   priority: 900,
 
   addProseMirrorPlugins() {
-    // How far from the left the cursor was when the up or down arrow first
-    // took it onto a line. It goes back there in the next block.
-    let goalX: number | null = null
-
     /** A code block's line of backticks next to the empty line, if that is what is there. */
     const fence = (view: EditorView, pos: number, dir: -1 | 1): HTMLInputElement | null => {
       const $pos = view.state.doc.resolve(pos)
@@ -67,22 +64,23 @@ export const BlankLineCursor = Extension.create({
     /** Moves the cursor off the line, into the block above or below. */
     const leave = (view: EditorView, pos: number, dir: -1 | 1, vertical: boolean) => {
       const { doc } = view.state
+      // Up and down go to the same place in the line next to the empty one:
+      // the place the cursor came from, or else where it is now, which is
+      // the line's start. Just inside the text, so that the text is found.
+      const start = gapAt(view, pos)
+      const x = goalX(view) ?? (start ? start.left + 1 : null)
       // A code block begins and ends with its line of backticks.
       const field = fence(view, pos, dir)
       if (field) {
         field.focus({ preventScroll: true })
-        const caret = dir < 0 && !vertical ? field.value.length : 0
+        const end = dir < 0 ? field.value.length : 0
+        const caret = vertical && x !== null ? indexInField(field, x) : end
         field.setSelectionRange(caret, caret)
         field.scrollIntoView({ block: "nearest", inline: "nearest" })
         return
       }
       let target = besideBlankLine(doc, pos, dir)
       if (!target) return
-      // The same place in the line next to the empty one. Without a place
-      // to go back to, that is where the cursor is now: the line's start.
-      // Just inside the text, so that it is the text that is found there.
-      const start = gapAt(view, pos)
-      const x = goalX ?? (start ? start.left + 1 : null)
       if (vertical && x !== null && target instanceof TextSelection) {
         const line = view.coordsAtPos(target.head)
         const found = view.posAtCoords({ left: x, top: (line.top + line.bottom) / 2 })
@@ -111,7 +109,6 @@ export const BlankLineCursor = Extension.create({
             if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return false
             const { doc } = view.state
             const select = (at: number) => {
-              goalX = null
               view.dispatch(view.state.tr.setSelection(new BlankLine(doc.resolve(at))))
               return true
             }
@@ -144,7 +141,6 @@ export const BlankLineCursor = Extension.create({
           handleKeyDown(view, event) {
             const { key } = event
             const vertical = key === "ArrowUp" || key === "ArrowDown"
-            if (!vertical) goalX = null
             if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) {
               return false
             }
@@ -183,7 +179,7 @@ export const BlankLineCursor = Extension.create({
             if (!view.endOfTextblock(edge)) return false
             const pos = blankLineBeside($head, dir, vertical)
             if (pos === null) return false
-            if (vertical) goalX ??= view.coordsAtPos($head.pos).left
+            if (vertical) aimFor(view, view.coordsAtPos($head.pos).left)
             view.dispatch(state.tr.setSelection(new BlankLine(state.doc.resolve(pos))).scrollIntoView())
             return true
           },
@@ -196,10 +192,6 @@ export const BlankLineCursor = Extension.create({
           },
 
           handleDOMEvents: {
-            mousedown: () => {
-              goalX = null
-              return false
-            },
             // A character put together from several keys needs a paragraph
             // to be put together in.
             beforeinput(view, event) {
@@ -261,6 +253,7 @@ export const BlankLineCursor = Extension.create({
           // The page can change without the document: a window or a column
           // gets another width, the editor gets or loses the focus.
           const later = () => requestAnimationFrame(place)
+          const unwatch = watchGoal(view)
           const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place)
           resize?.observe(view.dom)
           view.dom.addEventListener("focus", later)
@@ -274,6 +267,7 @@ export const BlankLineCursor = Extension.create({
             },
             destroy() {
               resize?.disconnect()
+              unwatch()
               view.dom.removeEventListener("focus", later)
               view.dom.removeEventListener("blur", later)
               window.removeEventListener("scroll", place, true)
