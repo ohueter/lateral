@@ -8,14 +8,20 @@ import type { EditorView } from "@tiptap/pm/view"
  * The browser does this by itself inside a block of text. It is needed
  * here for the places the browser does not know as lines: the empty line
  * between two blocks, and the two lines of backticks of a code block.
+ *
+ * A run of up and down arrows is in one of two modes. Normally the cursor
+ * moves through the text, and lands behind the marker of a heading or a
+ * list item. A run that starts in such a marker stays in the markers: the
+ * cursor went there on purpose, to edit the markdown, and lands in the
+ * marker of every line that has one.
  */
-const goals = new WeakMap<EditorView, number>()
+const goals = new WeakMap<EditorView, { x: number; markers: boolean }>()
 
 /**
- * The place for a cursor that wants to be at the very start of the line:
- * in front of a block's marker, if the line has one. Lines start at
- * different places on the page, as a list item's marker stands further
- * right than a heading's.
+ * The place for a cursor that wants to be at the start of the line: the
+ * start of its text, or in a run through the markers in front of its
+ * marker. Lines start at different places on the page, as a list item
+ * stands further right than a heading.
  */
 export const LINE_START = Number.NEGATIVE_INFINITY
 
@@ -26,15 +32,25 @@ const origin = (view: EditorView) => view.dom.getBoundingClientRect().left
 /** The place on the page the cursor is kept to, or null if it has none. */
 export function goalX(view: EditorView): number | null {
   const goal = goals.get(view)
-  return goal === undefined ? null : goal + origin(view)
+  return goal === undefined ? null : goal.x + origin(view)
 }
 
-/** The place the cursor is kept to. If it has none yet, that is now `x`. */
-export function aimFor(view: EditorView, x: number): number {
+/**
+ * The place the cursor is kept to. If it has none yet, that is now `x`.
+ * `markers` says that the cursor is in a block's marker, which puts the
+ * run into that mode.
+ */
+export function aimFor(view: EditorView, x: number, markers = false): number {
   const left = origin(view)
-  const goal = goals.get(view) ?? x - left
+  const goal = goals.get(view) ?? { x: x - left, markers }
+  if (markers) goal.markers = true
   goals.set(view, goal)
-  return goal + left
+  return goal.x + left
+}
+
+/** Whether this run of up and down arrows goes through the markers. */
+export function throughMarkers(view: EditorView): boolean {
+  return goals.get(view)?.markers ?? false
 }
 
 /**

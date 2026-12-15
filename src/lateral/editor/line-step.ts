@@ -2,7 +2,7 @@ import type { ResolvedPos } from "@tiptap/pm/model"
 import { TextSelection, type Selection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { BlankLine, blankLineBeside, lineBeside } from "@/lateral/editor/blank-line"
-import { indexInField, xInField } from "@/lateral/editor/goal-column"
+import { indexInField, throughMarkers, xInField } from "@/lateral/editor/goal-column"
 
 /**
  * Steps of the cursor from one line to the line above or below, for the
@@ -29,8 +29,9 @@ function markerField(block: HTMLElement, line: { top: number; bottom: number }):
  *
  * The cursor goes to the edge first. Only then is the block laid out as it
  * is with the cursor in it: a heading shows its `#` signs, which moves its
- * text to the right. If `x` is in that marker, the cursor goes into it, as
- * it would in the file.
+ * text to the right. If `x` is in that marker, the cursor stays behind it,
+ * at the start of the text. Only in a run through the markers (see
+ * goal-column.ts) does it go into the marker.
  *
  * With `anchor`, a selection that starts there is stretched to that place.
  * A selection ends in the text, never in a marker.
@@ -46,7 +47,7 @@ export function arrive(view: EditorView, edge: Selection, x: number | null, anch
   if (!$head.parent.isTextblock || !(block instanceof HTMLElement)) return
   const line = view.coordsAtPos($head.pos)
 
-  const field = anchor === null ? markerField(block, line) : null
+  const field = anchor === null && throughMarkers(view) ? markerField(block, line) : null
   if (field && field.value.length > 0) {
     // The last place to stand in a marker is in front of the space that
     // ends it. Beyond the middle of that space, the place is in the text.
