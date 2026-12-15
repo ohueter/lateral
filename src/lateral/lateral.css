@@ -1161,12 +1161,7 @@ body {
   color: inherit;
   background: none;
   border: none;
-  border-radius: 2px;
   outline: none;
-}
-
-.lateral-md-field > input:focus {
-  background: color-mix(in srgb, var(--lateral-accent) 12%, transparent);
 }
 
 /* Text that is no longer a marker. It becomes ordinary text when the field
