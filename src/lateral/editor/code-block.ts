@@ -3,6 +3,7 @@ import type { Node as PMNode } from "@tiptap/pm/model"
 import { Selection, TextSelection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { common, createLowlight } from "lowlight"
+import { BlankLine, isBlankLine } from "@/lateral/editor/blank-line"
 import { fenceFor, isClosingFence, readOpeningFence, unfence } from "@/lateral/editor/markers"
 
 const lowlight = createLowlight(common)
@@ -74,17 +75,27 @@ export const CodeBlock = CodeBlockLowlight.extend({
   },
 
   addKeyboardShortcuts() {
-    const into = (line: Line) => () => {
+    // The two lines of backticks are lines like those of the code: the
+    // arrow keys go into them from the code's first and last line, and
+    // from its first and last character.
+    const into = (line: Line, edge: "up" | "down" | "backward" | "forward") => () => {
       const { view } = this.editor
       if (!view.state.selection.empty) return false
       const field = fenceField(view, line)
-      // Only from the first line upwards and from the last line downwards.
-      if (!field || !view.endOfTextblock(line === "opening" ? "up" : "down")) return false
+      if (!field || !view.endOfTextblock(edge)) return false
       field.focus({ preventScroll: true })
-      field.setSelectionRange(field.value.length, field.value.length)
+      // Forwards the cursor arrives at the start of the line.
+      const caret = edge === "forward" ? 0 : field.value.length
+      field.setSelectionRange(caret, caret)
       return true
     }
-    return { ...this.parent?.(), ArrowUp: into("opening"), ArrowDown: into("closing") }
+    return {
+      ...this.parent?.(),
+      ArrowUp: into("opening", "up"),
+      ArrowDown: into("closing", "down"),
+      ArrowLeft: into("opening", "backward"),
+      ArrowRight: into("closing", "forward"),
+    }
   },
 
   addNodeView() {
@@ -240,29 +251,38 @@ export const CodeBlock = CodeBlockLowlight.extend({
           }
           if (event.metaKey || event.ctrlKey || event.altKey) return
 
-          // Towards the code, away from it, or neither.
-          const inward = line === "opening" ? "ArrowDown" : "ArrowUp"
-          const outward = line === "opening" ? "ArrowUp" : "ArrowDown"
+          // Towards the code, away from it, or neither. Left and right do
+          // so from the two ends of the line.
+          const atStart = caret === 0 && input.selectionEnd === 0
+          const atEnd = caret === input.value.length && input.selectionEnd === input.value.length
+          const leftOut = event.key === "ArrowLeft" && atStart
+          const rightOut = event.key === "ArrowRight" && atEnd
+          const inward =
+            event.key === (line === "opening" ? "ArrowDown" : "ArrowUp") ||
+            (line === "opening" ? rightOut : leftOut)
+          const outward =
+            event.key === (line === "opening" ? "ArrowUp" : "ArrowDown") ||
+            (line === "opening" ? leftOut : rightOut)
 
           if (event.key === "Escape") {
             // Give up what was typed.
             done()
             show(line, lines(current)[line])
             toCode(line === "closing")
-          } else if (event.key === inward || event.key === "Enter" || event.key === "Tab") {
+          } else if (inward || event.key === "Enter" || event.key === "Tab") {
             done()
             if (!settle(line, caret)) toCode(line === "closing")
-          } else if (event.key === outward) {
+          } else if (outward) {
             done()
             if (settle(line, caret)) return
             const pos = getPos()
             if (pos === undefined) return
             const edge = line === "opening" ? pos : pos + current.nodeSize
-            const found = Selection.findFrom(
-              editor.state.doc.resolve(edge),
-              line === "opening" ? -1 : 1,
-              true,
-            )
+            // The empty line beside the block, if there is one.
+            const $edge = editor.state.doc.resolve(edge)
+            const found = isBlankLine($edge)
+              ? new BlankLine($edge)
+              : Selection.findFrom($edge, line === "opening" ? -1 : 1, true)
             if (found) toDocument(() => found)
             // Nothing below the block: make a line to go to.
             else if (line === "closing") editor.chain().focus().exitCode().run()
