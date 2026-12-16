@@ -28,12 +28,17 @@
   --lateral-canvas-bg: var(--tt-gray-light-100);
   --lateral-muted: var(--tt-gray-light-500);
   --lateral-accent: var(--tt-brand-color-500);
+  /* The accent toned down: the same purple with far less colour, for text
+     that should stand out without shouting. The brand colours above are all
+     as strong as the accent, only lighter or darker. */
+  --lateral-accent-soft: oklch(0.5 0.11 285);
 }
 
 .dark {
   --lateral-canvas-bg: var(--tt-gray-dark-50);
   --lateral-muted: var(--tt-gray-dark-500);
   --lateral-accent: var(--tt-brand-color-400);
+  --lateral-accent-soft: oklch(0.76 0.09 287);
 }
 
 html,
@@ -1225,6 +1230,13 @@ body {
   font-variant-ligatures: none;
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+/* Inline code is written in the soft accent, so it stands out from the
+   text around it. Its box stays grey. */
+.tiptap.ProseMirror.lateral-editor,
+.dark .tiptap.ProseMirror.lateral-editor {
+  --tt-inline-code-text-color: var(--lateral-accent-soft);
 }
 
 /* The backticks of code are always there, and belong into the code's box.
