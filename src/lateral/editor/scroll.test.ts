@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { edgePull, speedUp, steadyScroll } from "@/lateral/editor/scroll"
+import { edgePull, isWhollyShown, speedUp, steadyScroll } from "@/lateral/editor/scroll"
 
 describe("edgePull", () => {
   // A canvas from 100 to 1100, pulling within 100px of an edge.
@@ -84,5 +84,31 @@ describe("steadyScroll", () => {
     time += 5000
     scroll(1000, 0)
     expect(scroller.scrollLeft).toBe(50)
+  })
+})
+
+describe("isWhollyShown", () => {
+  // A canvas from 100 to 1100 on screen, with a 2px border.
+  const canvas = {
+    getBoundingClientRect: () => ({ left: 98 }),
+    clientLeft: 2,
+    clientWidth: 1000,
+  } as unknown as HTMLElement
+  const column = (left: number, right: number) =>
+    ({ getBoundingClientRect: () => ({ left, right }) }) as unknown as Element
+
+  test("a column inside the canvas is whole", () => {
+    expect(isWhollyShown(canvas, column(100, 1100))).toBe(true)
+    expect(isWhollyShown(canvas, column(600, 900))).toBe(true)
+  })
+
+  test("a column the canvas cuts off at either side is not", () => {
+    expect(isWhollyShown(canvas, column(50, 450))).toBe(false)
+    expect(isWhollyShown(canvas, column(900, 1300))).toBe(false)
+    expect(isWhollyShown(canvas, column(1200, 1600))).toBe(false)
+  })
+
+  test("half a pixel of rounding does not count", () => {
+    expect(isWhollyShown(canvas, column(99.5, 1100.5))).toBe(true)
   })
 })

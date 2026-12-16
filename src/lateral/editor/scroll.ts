@@ -15,6 +15,18 @@ function offCentre(scroller: HTMLElement, column: Element): number {
   return rect.left + rect.width / 2 - middle
 }
 
+/**
+ * Whether the canvas shows this column from its left edge to its right edge.
+ * A pixel too little is not counted, so a column that only rounding cuts off
+ * is still whole.
+ */
+export function isWhollyShown(scroller: HTMLElement, column: Element): boolean {
+  const rect = column.getBoundingClientRect()
+  // The scrollbar at the canvas's side is not part of what it shows.
+  const left = scroller.getBoundingClientRect().left + scroller.clientLeft
+  return rect.left >= left - 1 && rect.right <= left + scroller.clientWidth + 1
+}
+
 /** Scrolls the canvas sideways until this column is in the middle. */
 export function centerColumn(
   scroller: HTMLElement,
