@@ -137,13 +137,13 @@ export function editEach(
   return place(tr, now, main)
 }
 
-/** The bracket that closes each bracket that opens. */
-const PAIRS: Record<string, string> = { "(": ")", "[": "]", "{": "}", "<": ">" }
+/** What closes each bracket or quote that opens. */
+const PAIRS: Record<string, string> = { "(": ")", "[": "]", "{": "}", "<": ">", '"': '"', "'": "'" }
 
 /**
- * Typed text. With several cursors it goes to each of them. A bracket typed
- * over a selection goes around it instead of replacing it, and the text
- * stays selected. Returns null where typing is as usual.
+ * Typed text. With several cursors it goes to each of them. A bracket or a
+ * straight quote typed over a selection goes around it instead of replacing
+ * it, and the text stays selected. Returns null where typing is as usual.
  */
 export function typeText(state: EditorState, text: string): Transaction | null {
   if (!(state.selection instanceof TextSelection)) return null
