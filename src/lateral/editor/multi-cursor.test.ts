@@ -129,6 +129,36 @@ describe("a bracket typed over a selection goes around it", () => {
     expect(shown()).toBe(`one "'‹two›'" three`)
   })
 
+  test("a backtick makes code, a star or underscore italic, two of them bold", () => {
+    editing("one two three")
+    selectText("two")
+    type("`")
+    expect(shown()).toBe("one `‹two›` three")
+    expect(file()).toBe("one `two` three")
+
+    editing("one two three")
+    selectText("two")
+    type("*")
+    expect(shown()).toBe("one *‹two›* three")
+    expect(file()).toBe("one *two* three")
+    type("*")
+    expect(shown()).toBe("one **‹two›** three")
+    expect(file()).toBe("one **two** three")
+
+    editing("one two three")
+    selectText("two")
+    type("_")
+    expect(file()).toBe("one *two* three")
+  })
+
+  test("two tildes strike the text through", () => {
+    editing("one two three")
+    selectText("two")
+    type("~~")
+    expect(shown()).toBe("one ~~‹two›~~ three")
+    expect(file()).toBe("one ~~two~~ three")
+  })
+
   test("without a selection a quote is just typed", () => {
     editing("it is")
     select(pos("is") - 1)
