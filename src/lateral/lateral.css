@@ -31,14 +31,14 @@
   /* The accent toned down: the same purple with far less colour, for text
      that should stand out without shouting. The brand colours above are all
      as strong as the accent, only lighter or darker. */
-  --lateral-accent-soft: oklch(0.5 0.11 285);
+  --lateral-accent-soft: oklch(0.36 0.12 285);
 }
 
 .dark {
   --lateral-canvas-bg: var(--tt-gray-dark-50);
   --lateral-muted: var(--tt-gray-dark-500);
   --lateral-accent: var(--tt-brand-color-400);
-  --lateral-accent-soft: oklch(0.76 0.09 287);
+  --lateral-accent-soft: oklch(0.82 0.09 287);
 }
 
 html,
@@ -1249,7 +1249,7 @@ body {
   font-family: "JetBrains Mono NL", monospace;
   font-size: 0.875em;
   line-height: 1.4;
-  color: color-mix(in srgb, var(--tt-inline-code-text-color) 55%, transparent);
+  color: color-mix(in srgb, var(--tt-inline-code-text-color) 70%, transparent);
   background-color: var(--tt-inline-code-bg-color);
   border: 1px solid var(--tt-inline-code-border-color);
 }
@@ -1388,7 +1388,7 @@ body {
   font-family: "JetBrains Mono NL", monospace;
   font-size: 0.875em;
   line-height: 1.4;
-  color: color-mix(in srgb, var(--tt-codeblock-text) 55%, transparent);
+  color: color-mix(in srgb, var(--tt-codeblock-text) 70%, transparent);
   user-select: none;
 }
 
@@ -1458,14 +1458,21 @@ pre.lateral-code-block.lateral-md-active > .lateral-code-copy,
 
 /* ---------- Colours for code ---------- */
 
+/* The code's own text a step darker than the template's, in light mode. */
+html:not(.dark) .tiptap.ProseMirror.lateral-editor {
+  --tt-codeblock-text: var(--tt-gray-light-a-900);
+}
+
+/* In light mode the colours of GitHub's high-contrast light theme: its
+   ordinary ones left keywords and names at about 5:1 on the grey. */
 .lateral-editor pre {
-  --code-comment: #6e7781;
-  --code-keyword: #cf222e;
-  --code-string: #0a3069;
-  --code-number: #0550ae;
-  --code-function: #8250df;
-  --code-type: #953800;
-  --code-tag: #116329;
+  --code-comment: #59636e;
+  --code-keyword: #a0111f;
+  --code-string: #032563;
+  --code-number: #023b95;
+  --code-function: #622cbc;
+  --code-type: #702c00;
+  --code-tag: #024c1a;
   --code-added: #dafbe1;
   --code-removed: #ffebe9;
 }
