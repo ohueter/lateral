@@ -120,6 +120,22 @@ describe("a bracket typed over a selection goes around it", () => {
     expect(shown()).toBe("one [({<‹two›>})] three")
   })
 
+  test("single and double quotes go around it too", () => {
+    editing("one two three")
+    selectText("two")
+    type('"')
+    expect(shown()).toBe('one "‹two›" three')
+    type("'")
+    expect(shown()).toBe(`one "'‹two›'" three`)
+  })
+
+  test("without a selection a quote is just typed", () => {
+    editing("it is")
+    select(pos("is") - 1)
+    type("'")
+    expect(shown()).toBe("it'| is")
+  })
+
   test("one undo takes one pair away", () => {
     editing("one two three")
     selectText("two")
