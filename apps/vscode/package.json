@@ -1,0 +1,122 @@
+{
+  "name": "lateral",
+  "displayName": "Lateral",
+  "description": "Edit markdown files in columns: each second-level heading gets its own column on a wide canvas.",
+  "version": "0.1.0",
+  "publisher": "ohueter",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ohueter/lateral"
+  },
+  "engines": {
+    "vscode": "^1.140.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "editor",
+    "columns",
+    "wysiwyg"
+  ],
+  "main": "./dist/host/extension.cjs",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "lateral.editor",
+        "displayName": "Lateral",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "lateral.open",
+        "title": "Open in Lateral",
+        "category": "Lateral",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "lateral.showSource",
+        "title": "Show Markdown Source",
+        "category": "Lateral",
+        "icon": "$(go-to-file)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "lateral.open",
+          "when": "resourceExtname =~ /^\\.(md|markdown)$/i && activeCustomEditorId != lateral.editor",
+          "group": "navigation"
+        },
+        {
+          "command": "lateral.showSource",
+          "when": "activeCustomEditorId == lateral.editor",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "lateral.open",
+          "when": "resourceExtname =~ /^\\.(md|markdown)$/i",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "lateral.open",
+          "when": "resourceExtname =~ /^\\.(md|markdown)$/i"
+        },
+        {
+          "command": "lateral.showSource",
+          "when": "activeCustomEditorId == lateral.editor"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "tsc -b && vite build && vite build -c vite.host.config.ts",
+    "build:dev": "vite build --mode development && vite build -c vite.host.config.ts --mode development",
+    "watch": "vite build --watch --mode development & vite build -c vite.host.config.ts --watch --mode development",
+    "package": "pnpm build && vsce package --no-dependencies -o lateral.vsix",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@lateral/editor": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tiptap/core": "^3.35.2",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/vscode": "~1.140.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vscode/vsce": "^4.1.1",
+    "jsdom": "^31.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

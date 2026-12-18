@@ -11,7 +11,8 @@
     /* Every import names its package, also inside the package itself. */
     "paths": {
       "@lateral/editor/*": ["./packages/editor/src/*"],
-      "@lateral/web/*": ["./apps/web/src/*"]
+      "@lateral/web/*": ["./apps/web/src/*"],
+      "@lateral/vscode/*": ["./apps/vscode/src/*"]
     },
 
     /* Bundler mode */

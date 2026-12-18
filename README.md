@@ -86,6 +86,11 @@ app can share the editor without depending on each other.
 | `apps/web/src/app.tsx` | Ties it together: which document is open, saving, loading, downloading. |
 | `apps/web/src/storage.ts`, `files.ts` | Keeping the document in the browser, reading dropped files, downloading. |
 | `apps/web/src/start-page.tsx` | The start page. |
+| `apps/vscode/` | The VS Code extension. Its package name is `lateral`, as VS Code wants it; imports use `@lateral/vscode/`. |
+| `apps/vscode/src/host/` | The extension: opens markdown files in a webview, applies its changes to the file, opens links. |
+| `apps/vscode/src/webview/` | The editor in the webview: gets the file's text, sends back the new text. |
+| `packages/editor/src/model/write-back.ts` | Writes a document back into its file, keeping the text of every column that did not change. |
+| `packages/editor/src/ui/editor-host.ts` | What an app can change about the editor: opening links, finding pictures, the theme button. |
 
 The editor does not know about files or storage. It receives content and
 reports changes. The app using it decides where a document comes from and
@@ -95,7 +100,8 @@ editor.
 ### Imports
 
 Every import names its package, also inside the package itself:
-`@lateral/editor/ui/lateral-editor`, `@lateral/web/storage`. Relative imports
+`@lateral/editor/ui/lateral-editor`, `@lateral/web/storage`,
+`@lateral/vscode/shared/links`. Relative imports
 are refused by the linter. The packages are used as source, nothing is built
 in between. Two places tell the tools where `@lateral/<package>/` is:
 
@@ -104,6 +110,29 @@ in between. Two places tell the tools where `@lateral/<package>/` is:
 
 A new package needs a line in both, and its own `package.json` and
 `tsconfig.json` like the existing ones.
+
+## VS Code extension
+
+| Command, in this folder | What it does |
+| --- | --- |
+| `pnpm --filter ./apps/vscode build` | Builds the extension into `apps/vscode/dist/` |
+| `pnpm --filter ./apps/vscode watch` | Builds again after every change, with source maps |
+| `pnpm --filter ./apps/vscode package` | Builds `apps/vscode/lateral.vsix`, the file to install |
+
+To try it, open this folder in VS Code and press F5. A second VS Code window
+opens with the extension; open a markdown file there and click the Lateral
+button in the editor's title bar. After a change, run "Developer: Reload
+Window" in that window. "Developer: Open Webview Developer Tools" shows the
+webview's console.
+
+To install it for good:
+
+```bash
+code --install-extension apps/vscode/lateral.vsix
+```
+
+`apps/vscode/README.md` is what users see; it explains what happens to the
+file.
 
 ## What the export keeps and changes
 

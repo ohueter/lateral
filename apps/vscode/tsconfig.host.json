@@ -1,0 +1,11 @@
+{
+  // The extension: runs in VS Code's extension host, without a page.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.host.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": ["vscode", "node"]
+  },
+  "include": ["src/host", "src/shared"],
+  "exclude": ["src/**/*.test.ts"]
+}
