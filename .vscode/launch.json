@@ -1,0 +1,15 @@
+{
+  // F5 starts a second VS Code window with the Lateral extension from
+  // apps/vscode. Open a markdown file there and pick "Open in Lateral".
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Lateral in VS Code",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/apps/vscode"],
+      "outFiles": ["${workspaceFolder}/apps/vscode/dist/host/**/*.cjs"],
+      "preLaunchTask": "Build the Lateral extension"
+    }
+  ]
+}

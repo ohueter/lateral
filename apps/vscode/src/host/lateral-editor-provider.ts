@@ -1,0 +1,137 @@
+import * as vscode from "vscode"
+import { linkTarget } from "@lateral/vscode/shared/links"
+import type { FromWebview, ToWebview } from "@lateral/vscode/shared/messages"
+import { textChange } from "@lateral/vscode/shared/text-change"
+
+export const VIEW_TYPE = "lateral.editor"
+
+/**
+ * Shows a markdown file in Lateral. VS Code keeps the file as a text
+ * document; the webview shows it, and hands every change back as new text.
+ * VS Code then does saving, the unsaved-changes dot, undo in the file, git
+ * and the plain text view as for any text file.
+ */
+export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
+  private readonly context: vscode.ExtensionContext
+
+  constructor(context: vscode.ExtensionContext) {
+    this.context = context
+  }
+
+  resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): void {
+    const { webview } = panel
+    const folder = vscode.Uri.joinPath(document.uri, "..")
+    const webviewFiles = vscode.Uri.joinPath(this.context.extensionUri, "dist", "webview")
+
+    webview.options = {
+      enableScripts: true,
+      // The editor's own files, and pictures next to the file or anywhere in the workspace.
+      localResourceRoots: [webviewFiles, folder, ...(vscode.workspace.workspaceFolders ?? []).map((f) => f.uri)],
+    }
+    webview.html = page(webview, webviewFiles)
+
+    const widthsKey = `lateral.widths:${document.uri.toString()}`
+
+    const load = () => {
+      const message: ToWebview = {
+        type: "load",
+        text: document.getText(),
+        fileName: document.uri.path.split("/").pop() ?? "",
+        widths: this.context.workspaceState.get<(number | null)[]>(widthsKey) ?? [],
+        folder: `${webview.asWebviewUri(folder).toString()}/`,
+      }
+      void webview.postMessage(message)
+    }
+
+    // Edits from the webview are applied one after the other, each to the
+    // text the one before left. `written` is the text of the edit being
+    // applied, so the change it causes is not sent back to the webview.
+    let queue: Promise<unknown> = Promise.resolve()
+    let written: string | null = null
+
+    const apply = (text: string) => {
+      queue = queue.then(async () => {
+        const change = textChange(document.getText(), text)
+        if (!change) return
+        written = text
+        const edit = new vscode.WorkspaceEdit()
+        edit.replace(
+          document.uri,
+          new vscode.Range(document.positionAt(change.start), document.positionAt(change.end)),
+          change.insert,
+        )
+        await vscode.workspace.applyEdit(edit)
+      })
+    }
+
+    const subscriptions = [
+      webview.onDidReceiveMessage((message: FromWebview) => {
+        switch (message.type) {
+          case "ready":
+            return load()
+          case "edit":
+            return apply(message.text)
+          case "widths":
+            return void this.context.workspaceState.update(widthsKey, message.widths)
+          case "openLink":
+            return void openLink(folder, message.href)
+        }
+      }),
+
+      // The file changed elsewhere: in a text editor next to this one, by
+      // undo, on disk, by git. The webview shows the new text.
+      vscode.workspace.onDidChangeTextDocument((event) => {
+        if (event.document.uri.toString() !== document.uri.toString()) return
+        if (event.contentChanges.length === 0) return
+        if (document.getText() === written) return
+        load()
+      }),
+    ]
+
+    panel.onDidDispose(() => {
+      for (const subscription of subscriptions) subscription.dispose()
+    })
+  }
+}
+
+/** Opens a link from the file: web addresses outside, markdown files in Lateral. */
+async function openLink(folder: vscode.Uri, href: string) {
+  const target = linkTarget(href)
+  if (target.kind === "web") {
+    await vscode.env.openExternal(vscode.Uri.parse(target.address, true))
+  } else if (target.kind === "file") {
+    const uri = vscode.Uri.joinPath(folder, target.path)
+    await vscode.commands.executeCommand("vscode.openWith", uri, target.markdown ? VIEW_TYPE : "default")
+  }
+}
+
+/** The webview's page: the editor's script and styles, and nothing from elsewhere. */
+function page(webview: vscode.Webview, files: vscode.Uri): string {
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
+  const script = webview.asWebviewUri(vscode.Uri.joinPath(files, "webview.js"))
+  const style = webview.asWebviewUri(vscode.Uri.joinPath(files, "webview.css"))
+  const source = webview.cspSource
+  const policy = [
+    "default-src 'none'",
+    // Pictures next to the file, and on the web (as on the website).
+    `img-src ${source} https: data: blob:`,
+    // The editor sets some styles itself, as attributes.
+    `style-src ${source} 'unsafe-inline'`,
+    `font-src ${source}`,
+    `script-src 'nonce-${nonce}'`,
+  ].join("; ")
+
+  return `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="${policy}" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="${style}" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" nonce="${nonce}" src="${script}"></script>
+  </body>
+</html>`
+}

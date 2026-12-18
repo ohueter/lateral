@@ -1,0 +1,19 @@
+@import '@lateral/editor/styles/_variables.css';
+@import '@lateral/editor/styles/_keyframe-animations.css';
+
+@import "tailwindcss";
+
+/* Tailwind looks for class names in the webview and in the editor package. */
+@source "../../../../packages/editor/src";
+
+/* The Simple Editor switches themes with a "dark" class on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@import '@lateral/editor/lateral.css';
+
+/* VS Code gives a webview's body some padding of its own. */
+html,
+body {
+  padding: 0;
+  margin: 0;
+}

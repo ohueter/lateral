@@ -8,6 +8,7 @@ import { fileURLToPath, URL } from "node:url"
 export const lateralAliases = [
   { find: /^@lateral\/editor\//, replacement: source("./packages/editor/src/") },
   { find: /^@lateral\/web\//, replacement: source("./apps/web/src/") },
+  { find: /^@lateral\/vscode\//, replacement: source("./apps/vscode/src/") },
 ]
 
 function source(path: string): string {
