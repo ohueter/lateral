@@ -18,5 +18,14 @@
     "bindings": [{ "name": "DOCUMENT", "class_name": "Document" }]
   },
   // Durable Object classes are announced once, in order, and never changed.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Document"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Document"] }],
+  // Workers Logs, in the dashboard under the Worker's Observability tab: one
+  // entry per request, plus whatever the code logs. Set here, so a deploy
+  // keeps what was switched on in the dashboard.
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  }
 }
