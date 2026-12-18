@@ -1,0 +1,60 @@
+{
+  "name": "@lateral/editor",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The Lateral editor: columns, Tiptap extensions, markdown in and out. Knows nothing about files or storage.",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-code": "3.35.2",
+    "@tiptap/extension-code-block": "3.35.2",
+    "@tiptap/extension-code-block-lowlight": "3.35.2",
+    "@tiptap/extension-find-and-replace": "^3.35.2",
+    "@tiptap/extension-heading": "3.35.2",
+    "@tiptap/extension-highlight": "^3.35.2",
+    "@tiptap/extension-horizontal-rule": "^3.35.2",
+    "@tiptap/extension-image": "^3.35.2",
+    "@tiptap/extension-link": "3.35.2",
+    "@tiptap/extension-list": "^3.35.2",
+    "@tiptap/extension-paragraph": "^3.35.2",
+    "@tiptap/extension-subscript": "^3.35.2",
+    "@tiptap/extension-superscript": "^3.35.2",
+    "@tiptap/extension-table": "^3.35.2",
+    "@tiptap/extensions": "^3.35.2",
+    "@tiptap/markdown": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/react": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "highlight.js": "^11.11.2",
+    "lodash.throttle": "^4.1.1",
+    "lowlight": "^3.3.0",
+    "react-hotkeys-hook": "^5.4.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@types/lodash.throttle": "^4.1.9",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.2.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

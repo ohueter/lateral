@@ -2,7 +2,7 @@
 
 ## Tiptap UI Components
 
-The files in `src/components/`, `src/hooks/`, `src/lib/` and `src/styles/` come
+The files in `packages/editor/src/components/`, `hooks/`, `lib/` and `styles/` come
 from [Tiptap UI Components](https://github.com/ueberdosis/tiptap-ui-components)
 (the open-source Simple Editor template). Some were changed for Lateral.
 They are used under the MIT License:

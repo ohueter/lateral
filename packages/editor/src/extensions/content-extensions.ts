@@ -1,0 +1,204 @@
+import type { Extensions, MarkdownLexerConfiguration, MarkdownToken } from "@tiptap/core"
+import { Code } from "@tiptap/extension-code"
+import { Heading } from "@tiptap/extension-heading"
+import { Highlight } from "@tiptap/extension-highlight"
+import { Link } from "@tiptap/extension-link"
+import { TaskItem, TaskList } from "@tiptap/extension-list"
+import { Paragraph } from "@tiptap/extension-paragraph"
+import { Subscript } from "@tiptap/extension-subscript"
+import { Superscript } from "@tiptap/extension-superscript"
+import { renderTableToMarkdown, Table, TableKit } from "@tiptap/extension-table"
+import { StarterKit } from "@tiptap/starter-kit"
+import { HorizontalRule } from "@lateral/editor/components/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension"
+import { CodeBlock } from "@lateral/editor/extensions/code-block"
+import { HtmlBlock } from "@lateral/editor/extensions/html-block"
+import { MarkdownImage } from "@lateral/editor/extensions/image"
+import { CharacterNames, RawInline } from "@lateral/editor/extensions/raw-inline"
+import { linkEnd } from "@lateral/editor/model/syntax"
+
+/**
+ * Makes sure a line of plain text is not read as markdown when the file is
+ * loaded again. Tiptap escapes characters inside a line, but not the ones
+ * that only mean something at the start of one: `# `, `- `, `1. `, `---`.
+ */
+export function escapeLineStart(line: string): string {
+  return (
+    line
+      .replace(/^(\s*)(#{1,6})(?=\s|$)/, "$1\\$2")
+      .replace(/^(\s*)([-+])(?=\s|$)/, "$1\\$2")
+      .replace(/^(\s*\d+)([.)])(?=\s|$)/, "$1\\$2")
+      // A line of only `-` or `=` turns the line above it into a heading.
+      .replace(/^(\s*)((?:-+|=+)\s*)$/, "$1\\$2")
+      // Three or more `-`, `_` or `*`, with or without spaces, draw a line.
+      .replace(/^(\s*)(([-_*])(?:\s*\3){2,}\s*)$/, "$1\\$2")
+  )
+}
+
+/**
+ * Whether markdown reads this text as a link without any brackets: a web
+ * address with `http://`, `https://` or `www.` in front, or a mail address.
+ */
+export function isWrittenAddress(text: string): boolean {
+  return /^(?:https?:\/\/|www\.)\S/i.test(text) || /^[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$/.test(text)
+}
+
+/**
+ * Formatting is read from the text as it is typed (see inline-source.ts),
+ * markers and all. Tiptap's own rules would take the markers away the
+ * moment the closing one is typed.
+ */
+const readAsSource = { addInputRules: () => [] }
+
+/**
+ * Reads `<sup>text</sup>` as one piece, the way Tiptap reads `<u>`. Without
+ * it the two tags are separate pieces of HTML, and typed text could not be
+ * read as superscript.
+ */
+function tagTokenizer(name: string, tag: string) {
+  const opening = new RegExp(`^<${tag}>`, "i")
+  return {
+    name,
+    level: "inline" as const,
+    start: (src: string) => src.toLowerCase().indexOf(`<${tag}>`),
+    tokenize(src: string, _tokens: MarkdownToken[], lexer: MarkdownLexerConfiguration) {
+      if (!opening.test(src)) return undefined
+      const from = tag.length + 2
+      // The end tag counts where it is not escaped and not inside code.
+      const delimiters = new RegExp(`\\\\[\\s\\S]|\`+|<\\/${tag}>`, "gi")
+      delimiters.lastIndex = from
+      for (let match = delimiters.exec(src); match; match = delimiters.exec(src)) {
+        if (match[0].startsWith("`")) {
+          const code = /^(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/.exec(src.slice(match.index))
+          if (code) delimiters.lastIndex = match.index + code[0].length
+        } else if (!match[0].startsWith("\\")) {
+          const text = src.slice(from, match.index)
+          if (!text) return undefined
+          return {
+            type: name,
+            raw: src.slice(0, delimiters.lastIndex),
+            text,
+            tokens: lexer.inlineTokens(text),
+          }
+        }
+      }
+      return undefined
+    },
+  }
+}
+
+/** The link an image sits in, if any. */
+type LinkAttrs = { href?: string; title?: string | null }
+
+/**
+ * The nodes and marks a Lateral document can contain.
+ *
+ * This list is shared by the editor and by the markdown converter, so both
+ * always agree on what a document may hold. Only things that can be written
+ * to a markdown file belong here.
+ */
+export function contentExtensions(): Extensions {
+  return [
+    StarterKit.extend({
+      addExtensions() {
+        const extensions: Extensions = this.parent?.() ?? []
+        return extensions.map((extension) =>
+          ["bold", "italic", "strike"].includes(extension.name)
+            ? (extension.extend(readAsSource) as typeof extension)
+            : extension,
+        )
+      },
+    }).configure({
+      // The editor supplies its own document node (a row of columns).
+      document: false,
+      horizontalRule: false,
+      // Lateral shows its own marker where dragged blocks will land.
+      dropcursor: false,
+      paragraph: false,
+      // The next four get small changes for markdown, see below.
+      code: false,
+      codeBlock: false,
+      heading: false,
+      link: false,
+    }),
+    // Markdown allows `**`bold code`**` and [`linked code`](…). Tiptap's
+    // inline code refuses all other formatting, which made such files
+    // impossible to load. The low priority makes inline code the innermost
+    // formatting when the file is written: ==`code`==, not `==code==`.
+    Code.extend({ excludes: "code", priority: 50, ...readAsSource }),
+    CodeBlock,
+    Heading.extend({
+      // `## Title #` would lose its last character: markdown reads a `#` at
+      // the end of a heading as decoration.
+      renderMarkdown(node, helpers, context) {
+        const text: string = this.parent?.(node, helpers, context) ?? ""
+        return text.replace(/(^|[ \t])(#+[ \t]*)$/, "$1\\$2")
+      },
+    }),
+    Link.extend({
+      // Tiptap puts the link on text only. A picture inside a link, like the
+      // badges at the top of many README files, would lose it.
+      parseMarkdown(token, helpers) {
+        const attrs: LinkAttrs = { href: token.href, title: token.title || null }
+        const content = helpers.parseInline(token.tokens || []).map((node) =>
+          node.type === "image"
+            ? { ...node, marks: [...(node.marks ?? []), { type: "link", attrs }] }
+            : node,
+        )
+        return helpers.applyMark("link", content, attrs)
+      },
+      // An address with a space or an unpaired bracket in it would not be
+      // read back as it was.
+      renderMarkdown(node, helpers) {
+        const href: string = node.attrs?.href ?? ""
+        const title: string | null = node.attrs?.title || null
+        return `[${helpers.renderChildren(node)}${linkEnd({ href, title })}`
+      },
+    // A click puts the cursor into the link, where its address shows as
+    // text and can be edited (see inline-source.ts).
+    }).configure({
+      openOnClick: false,
+      // Only what a markdown file would have as a link too. A pasted
+      // `example.com` stays text, and is not given an `http://` nobody wrote.
+      shouldAutoLink: isWrittenAddress,
+    }),
+    Paragraph.extend({
+      renderMarkdown(node, helpers, context) {
+        const text: string = this.parent?.(node, helpers, context) ?? ""
+        return text.split("\n").map(escapeLineStart).join("\n")
+      },
+    }),
+    HorizontalRule,
+    TaskList,
+    TaskItem.configure({ nested: true }),
+    MarkdownImage,
+    TableKit.configure({ table: false }),
+    // The standard table export adds an empty line above and below, on top of
+    // the ones every block gets. Leave those out.
+    Table.extend({
+      renderMarkdown: (node, helpers) => renderTableToMarkdown(node, helpers).trim(),
+    }),
+    Highlight.extend(readAsSource),
+    // Markdown has no syntax for these two, so they are written as HTML tags.
+    Subscript.extend({
+      markdownTokenizer: tagTokenizer("subscript", "sub"),
+      parseMarkdown(token, helpers) {
+        return helpers.applyMark("subscript", helpers.parseInline(token.tokens || []))
+      },
+      renderMarkdown(node, helpers) {
+        return `<sub>${helpers.renderChildren(node)}</sub>`
+      },
+    }),
+    Superscript.extend({
+      markdownTokenizer: tagTokenizer("superscript", "sup"),
+      parseMarkdown(token, helpers) {
+        return helpers.applyMark("superscript", helpers.parseInline(token.tokens || []))
+      },
+      renderMarkdown(node, helpers) {
+        return `<sup>${helpers.renderChildren(node)}</sup>`
+      },
+    }),
+    HtmlBlock,
+    RawInline,
+    CharacterNames,
+  ]
+}

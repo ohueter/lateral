@@ -1,0 +1,15 @@
+import { fileURLToPath, URL } from "node:url"
+
+/**
+ * Where Vite finds `@lateral/<package>/…` imports: in the package's source
+ * folder, so no package needs building first. Kept in step with the `paths`
+ * in tsconfig.base.json, which tell TypeScript the same.
+ */
+export const lateralAliases = [
+  { find: /^@lateral\/editor\//, replacement: source("./packages/editor/src/") },
+  { find: /^@lateral\/web\//, replacement: source("./apps/web/src/") },
+]
+
+function source(path: string): string {
+  return fileURLToPath(new URL(path, import.meta.url))
+}
