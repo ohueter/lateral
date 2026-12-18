@@ -20,6 +20,8 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
 
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): void {
     const { webview } = panel
+    // Lateral's icon on the tab, so it is told apart from the text editor.
+    panel.iconPath = vscode.Uri.joinPath(this.context.extensionUri, "media", "lateral.svg")
     const folder = vscode.Uri.joinPath(document.uri, "..")
     const webviewFiles = vscode.Uri.joinPath(this.context.extensionUri, "dist", "webview")
 
@@ -29,6 +31,12 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
       localResourceRoots: [webviewFiles, folder, ...(vscode.workspace.workspaceFolders ?? []).map((f) => f.uri)],
     }
     webview.html = page(webview, webviewFiles)
+    // The tab shows Lateral's icon, so it can be told apart from a text tab.
+    const media = vscode.Uri.joinPath(this.context.extensionUri, "media")
+    panel.iconPath = {
+      light: vscode.Uri.joinPath(media, "lateral-light.svg"),
+      dark: vscode.Uri.joinPath(media, "lateral-dark.svg"),
+    }
 
     const widthsKey = `lateral.widths:${document.uri.toString()}`
 

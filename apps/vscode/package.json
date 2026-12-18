@@ -26,6 +26,7 @@
   "main": "./dist/host/extension.cjs",
   "files": [
     "dist",
+    "media",
     "README.md",
     "LICENSE",
     "THIRD-PARTY-NOTICES.md"
@@ -51,7 +52,10 @@
         "command": "lateral.open",
         "title": "Open in Lateral",
         "category": "Lateral",
-        "icon": "$(split-horizontal)"
+        "icon": {
+          "light": "media/lateral-light.svg",
+          "dark": "media/lateral-dark.svg"
+        }
       },
       {
         "command": "lateral.showSource",
