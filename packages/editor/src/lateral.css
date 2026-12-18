@@ -277,6 +277,13 @@ body {
   height: auto;
   padding: 1rem 0;
   outline: none;
+  /* The space around the title and the columns takes no clicks (see
+     LateralEditor); only what is in them shows the text cursor. */
+  cursor: default;
+}
+
+.tiptap.ProseMirror.lateral-editor > * {
+  cursor: text;
 }
 
 .tiptap.ProseMirror.lateral-editor > .lateral-column {
