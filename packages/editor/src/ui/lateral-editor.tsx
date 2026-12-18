@@ -160,6 +160,13 @@ export function LateralEditor({
       // the editor from also inserting something for it.
       handleDrop: (_view, event) => event.dataTransfer?.types.includes("Files") ?? false,
       handleDOMEvents: {
+        // The space around the title and the columns, above them and between
+        // them, is no place for the cursor: a press there does nothing.
+        mousedown: (view, event) => {
+          if (event.target !== view.dom) return false
+          event.preventDefault()
+          return true
+        },
         // Cmd+click (Ctrl+click elsewhere) on a link opens it, where the app
         // knows how to open links.
         click: (_view, event) => {
