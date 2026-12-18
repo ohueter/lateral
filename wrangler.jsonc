@@ -1,9 +1,10 @@
 {
-  // Read by Cloudflare when it builds this repository. Lateral is a static
-  // site, so there is no Worker code: Cloudflare only serves the files in dist/.
+  // Read by Cloudflare when it builds this repository. `pnpm build` builds the
+  // website into apps/web/dist. Lateral is a static site, so there is no
+  // Worker code: Cloudflare only serves those files.
   "name": "lateral",
   "compatibility_date": "2026-12-13",
   "assets": {
-    "directory": "./dist"
+    "directory": "./apps/web/dist"
   }
 }

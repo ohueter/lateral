@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lateral</title>
+    <!--
+      The theme, before anything is drawn. Without this the page shows in
+      light colours until the app has loaded, a bright flash on a dark
+      screen. The rule is the one in packages/editor/src/ui/theme.ts: the user's
+      choice, else what the system asks for.
+    -->
+    <script>
+      (function () {
+        var theme = null
+        try {
+          theme = localStorage.getItem("lateral.theme")
+        } catch (error) {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+        }
+        if (theme === "dark") document.documentElement.classList.add("dark")
+      })()
+    </script>
+    <!-- The page's colour until the stylesheet is there (--tt-bg-color). -->
+    <style>
+      html {
+        background: #fff;
+      }
+      html.dark {
+        background: #0e0e11;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

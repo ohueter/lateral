@@ -14,7 +14,12 @@
         "allowConstantExport": true
       }
     ],
-    "unicorn/filename-case": ["error", { "case": "kebabCase" }],
+    "unicorn/filename-case": [
+      "error",
+      {
+        "case": "kebabCase"
+      }
+    ],
     "unicorn/no-new-array": "off",
     "no-restricted-imports": [
       "error",
@@ -22,16 +27,27 @@
         "patterns": [
           {
             "regex": "^\\.\\.?/",
-            "message": "Import from \"@/\", the src folder, instead of a relative path."
+            "message": "Import from \"@lateral/<package>/…\" instead of a relative path."
           }
         ]
       }
     ]
   },
   "ignorePatterns": [
-    "src/components/**",
-    "src/hooks/**",
-    "src/lib/**",
-    "dist/**"
+    "packages/editor/src/components/**",
+    "packages/editor/src/hooks/**",
+    "packages/editor/src/lib/**",
+    "**/dist/**"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "**/vite.config.ts",
+        "**/vitest.config.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
   ]
 }
