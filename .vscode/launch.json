@@ -8,7 +8,7 @@
       "type": "extensionHost",
       "request": "launch",
       "args": ["--extensionDevelopmentPath=${workspaceFolder}/apps/vscode"],
-      "outFiles": ["${workspaceFolder}/apps/vscode/dist/host/**/*.cjs"],
+      "outFiles": ["${workspaceFolder}/apps/vscode/build/host/**/*.cjs"],
       "preLaunchTask": "Build the Lateral extension"
     }
   ]

@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => ({
   resolve: { alias: lateralAliases },
   base: "./",
   build: {
-    outDir: "dist/webview",
+    outDir: "build/webview",
     emptyOutDir: true,
     // Source maps only while developing (`pnpm watch`), not in the package.
     sourcemap: mode === "development",

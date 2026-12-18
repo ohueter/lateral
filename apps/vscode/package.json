@@ -23,10 +23,10 @@
     "columns",
     "wysiwyg"
   ],
-  "main": "./dist/host/extension.cjs",
+  "main": "./build/host/extension.cjs",
   "files": [
-    "dist/host",
-    "dist/webview",
+    "build/host",
+    "build/webview",
     "media",
     "README.md",
     "LICENSE",
@@ -101,7 +101,7 @@
     "build": "tsc -b && vite build && vite build -c vite.host.config.ts",
     "build:dev": "vite build --mode development && vite build -c vite.host.config.ts --mode development",
     "watch": "vite build --watch --mode development & vite build -c vite.host.config.ts --watch --mode development",
-    "package": "pnpm build && vsce package --no-dependencies -o dist/lateral.vsix",
+    "package": "pnpm build && mkdir -p dist && vsce package --no-dependencies -o dist/lateral.vsix",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest"

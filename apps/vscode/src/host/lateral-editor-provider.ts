@@ -23,7 +23,7 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
     // Lateral's icon on the tab, so it is told apart from the text editor.
     panel.iconPath = vscode.Uri.joinPath(this.context.extensionUri, "media", "lateral.svg")
     const folder = vscode.Uri.joinPath(document.uri, "..")
-    const webviewFiles = vscode.Uri.joinPath(this.context.extensionUri, "dist", "webview")
+    const webviewFiles = vscode.Uri.joinPath(this.context.extensionUri, "build", "webview")
 
     webview.options = {
       enableScripts: true,
