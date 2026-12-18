@@ -117,7 +117,7 @@ A new package needs a line in both, and its own `package.json` and
 | --- | --- |
 | `pnpm --filter ./apps/vscode build` | Builds the extension into `apps/vscode/dist/` |
 | `pnpm --filter ./apps/vscode watch` | Builds again after every change, with source maps |
-| `pnpm --filter ./apps/vscode package` | Builds `apps/vscode/lateral.vsix`, the file to install |
+| `pnpm --filter ./apps/vscode package` | Builds `apps/vscode/dist/lateral.vsix`, the file to install |
 
 To try it, open this folder in VS Code and press F5. A second VS Code window
 opens with the extension; open a markdown file there and click the Lateral
@@ -128,7 +128,7 @@ webview's console.
 To install it for good:
 
 ```bash
-code --install-extension apps/vscode/lateral.vsix
+code --install-extension apps/vscode/dist/lateral.vsix
 ```
 
 `apps/vscode/README.md` is what users see; it explains what happens to the
