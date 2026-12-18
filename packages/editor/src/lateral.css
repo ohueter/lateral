@@ -1542,6 +1542,10 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
    Tiptap sets the colours on the elements. */
 .collaboration-carets__caret {
   position: relative;
+  /* Above the bar at the top of each column (2) and the resize handle (3),
+     so a name over a column title stays readable. Below the block grips and
+     the faded edges of the canvas. */
+  z-index: 4;
   margin-left: -1px;
   margin-right: -1px;
   border-left: 1px solid;
