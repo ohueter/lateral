@@ -34,9 +34,21 @@ export function currentChoice(): ThemeChoice {
   return storedTheme() ?? "system"
 }
 
+/** The theme an app has set for the editor, such as VS Code's. */
+let fixedTheme: Theme | null = null
+
 /** What is shown. */
 export function currentTheme(): Theme {
-  return storedTheme() ?? systemTheme()
+  return fixedTheme ?? storedTheme() ?? systemTheme()
+}
+
+/**
+ * Shows this theme, whatever the system or the user's choice says. For an
+ * app that has a theme of its own, like VS Code. null goes back to normal.
+ */
+export function setFixedTheme(theme: Theme | null) {
+  fixedTheme = theme
+  apply()
 }
 
 /**

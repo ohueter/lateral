@@ -3,6 +3,7 @@ import type { Editor } from "@tiptap/react"
 
 // --- Hooks ---
 import { useTiptapEditor } from "@lateral/editor/hooks/use-tiptap-editor"
+import { useEditorHost } from "@lateral/editor/ui/editor-host"
 
 // --- Icons ---
 import { LinkIcon } from "@lateral/editor/components/tiptap-icons/link-icon"
@@ -167,16 +168,23 @@ export function useLinkHandler(props: LinkHandlerProps) {
     setUrl("")
   }, [editor])
 
+  // Lateral: the app showing the editor may open links its own way.
+  const host = useEditorHost()
+
   const openLink = useCallback(
     (target: string = "_blank", features: string = "noopener,noreferrer") => {
       if (!url) return
+      if (host.openLink) {
+        host.openLink(url)
+        return
+      }
 
       const safeUrl = sanitizeUrl(url, window.location.href)
       if (safeUrl !== "#") {
         window.open(safeUrl, target, features)
       }
     },
-    [url]
+    [url, host]
   )
 
   return {
