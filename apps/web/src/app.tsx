@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 
 import exampleMarkdown from "@lateral/editor/example.md?raw"
-import { isEmptyContent, isValidContent } from "@lateral/editor/extensions/schema"
+import { isValidContent } from "@lateral/editor/extensions/schema"
 import { type LateralDocument, newDocument } from "@lateral/editor/model/document"
 import { parseMarkdown } from "@lateral/editor/model/markdown"
 import { DocumentPage } from "@lateral/web/document-page"
@@ -11,7 +11,6 @@ import { recentDocuments, rememberDocument } from "@lateral/web/recent"
 import { documentPath, navigate, routeOf, usePathname } from "@lateral/web/route"
 import { createDocument } from "@lateral/web/server"
 import { StartPage } from "@lateral/web/start-page"
-import { browserStore } from "@lateral/web/storage"
 
 export default function App() {
   const pathname = usePathname()
@@ -24,19 +23,10 @@ export default function App() {
     setFailure(text === null ? null : { on: window.location.pathname, text })
   }, [])
   const [busy, setBusy] = useState(false)
-  // Counts documents moved online, to show the start page's list again.
-  const [, setMoved] = useState(0)
   // A short list in the browser's storage: read whenever the page shows.
   const recent = route.page === "start" ? recentDocuments() : []
   const [isOver, setOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  // The document an earlier version kept in this browser goes online, once.
-  useEffect(() => {
-    void moveStoredDocumentOnline().then((done) => {
-      if (done) setMoved((count) => count + 1)
-    })
-  }, [])
 
   const changeIdentity = useCallback((next: Identity) => {
     saveIdentity(next)
@@ -171,29 +161,10 @@ export default function App() {
   )
 }
 
-let moving: Promise<boolean> | null = null
-
-/**
- * Before documents were online, this browser kept one document itself. It is
- * put online as a shared document and then removed here. Returns whether a
- * document was moved. Runs once per page load, however often it is called.
- */
-function moveStoredDocumentOnline(): Promise<boolean> {
-  moving ??= (async () => {
-    const stored = browserStore.load()
-    if (!stored || !isValidContent(stored.content)) return false
-    const empty =
-      stored.title.trim() === "" && stored.frontMatter.trim() === "" && isEmptyContent(stored.content)
-    if (empty) {
-      browserStore.clear()
-      return false
-    }
-    const created = await createDocument(stored)
-    // Not now (offline, or too many new documents): next time.
-    if ("problem" in created) return false
-    browserStore.clear()
-    rememberDocument(created.id, stored.title || stored.fileName || "")
-    return true
-  })()
-  return moving
+// The first version kept one document in the browser itself, under this key.
+// Documents are online now; that one is dropped.
+try {
+  localStorage.removeItem("lateral.document.v1")
+} catch {
+  // Storage switched off: there is nothing to drop either.
 }
