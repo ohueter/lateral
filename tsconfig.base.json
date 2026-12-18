@@ -10,7 +10,9 @@
 
     /* Every import names its package, also inside the package itself. */
     "paths": {
+      "@lateral/config/*": ["./packages/config/src/*"],
       "@lateral/editor/*": ["./packages/editor/src/*"],
+      "@lateral/collab/*": ["./apps/collab/src/*"],
       "@lateral/web/*": ["./apps/web/src/*"],
       "@lateral/vscode/*": ["./apps/vscode/src/*"]
     },

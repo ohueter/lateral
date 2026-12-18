@@ -1,120 +1,63 @@
-import type { JSONContent } from "@tiptap/core"
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import exampleMarkdown from "@lateral/editor/example.md?raw"
 import { isEmptyContent, isValidContent } from "@lateral/editor/extensions/schema"
 import { type LateralDocument, newDocument } from "@lateral/editor/model/document"
-import exampleMarkdown from "@lateral/editor/example.md?raw"
-import { downloadMarkdown, isMarkdownFile, readMarkdownFile } from "@lateral/web/files"
 import { parseMarkdown } from "@lateral/editor/model/markdown"
-import { browserStore } from "@lateral/web/storage"
-import { ConfirmDialog } from "@lateral/editor/ui/confirm-dialog"
-import { LateralEditor } from "@lateral/editor/ui/lateral-editor"
+import { DocumentPage } from "@lateral/web/document-page"
+import { isMarkdownFile, readMarkdownFile } from "@lateral/web/files"
+import { type Identity, loadIdentity, saveIdentity } from "@lateral/web/identity"
+import { recentDocuments, rememberDocument } from "@lateral/web/recent"
+import { documentPath, navigate, routeOf, usePathname } from "@lateral/web/route"
+import { createDocument } from "@lateral/web/server"
 import { StartPage } from "@lateral/web/start-page"
-
-const store = browserStore
-
-function loadStored(): LateralDocument | null {
-  const stored = store.load()
-  return stored && isValidContent(stored.content) ? stored : null
-}
-const SAVE_DELAY = 400 // ms
+import { browserStore } from "@lateral/web/storage"
 
 export default function App() {
-  // `doc` holds what the editor started with, plus the current title. The
-  // editor's latest content lives in `contentRef`, so typing does not make
-  // the whole page render again.
-  const [doc, setDoc] = useState<LateralDocument | null>(loadStored)
-  const [editorKey, setEditorKey] = useState(0)
-  const [error, setError] = useState<string | null>(null)
+  const pathname = usePathname()
+  const route = routeOf(pathname)
+  const [identity, setIdentity] = useState<Identity>(loadIdentity)
+  // An error belongs to the page it happened on.
+  const [failure, setFailure] = useState<{ on: string; text: string } | null>(null)
+  const error = failure?.on === pathname ? failure.text : null
+  const setError = useCallback((text: string | null) => {
+    setFailure(text === null ? null : { on: window.location.pathname, text })
+  }, [])
+  const [busy, setBusy] = useState(false)
+  // Counts documents moved online, to show the start page's list again.
+  const [, setMoved] = useState(0)
+  // A short list in the browser's storage: read whenever the page shows.
+  const recent = route.page === "start" ? recentDocuments() : []
   const [isOver, setOver] = useState(false)
-  // True while the browser refuses to store the document (storage full or off).
-  const [saveFailed, setSaveFailed] = useState(false)
-  // The document waiting for the user's "yes" before it replaces the open one.
-  const [waiting, setWaiting] = useState<LateralDocument | null>(null)
-
-  const contentRef = useRef<JSONContent | null>(doc?.content ?? null)
-  // The same document as `doc`, readable from event handlers without waiting
-  // for the next render. Every place that calls `setDoc` updates it too.
-  const docRef = useRef(doc)
-  const saveTimer = useRef<number | undefined>(undefined)
-  // True from an edit until it is saved. A tab without changes never writes,
-  // so it cannot overwrite what another tab has saved.
-  const unsaved = useRef(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const current = useCallback((): LateralDocument | null => {
-    const base = docRef.current
-    return base ? { ...base, content: contentRef.current ?? base.content } : null
-  }, [])
-
-  const saveNow = useCallback(() => {
-    window.clearTimeout(saveTimer.current)
-    if (!unsaved.current) return
-    const latest = current()
-    if (!latest) return
-    unsaved.current = false
-    setSaveFailed(!store.save(latest))
-  }, [current])
-
-  const saveSoon = useCallback(() => {
-    unsaved.current = true
-    window.clearTimeout(saveTimer.current)
-    saveTimer.current = window.setTimeout(saveNow, SAVE_DELAY)
-  }, [saveNow])
-
-  // The title is edited in the editor, which reports it here.
-  const changeTitle = useCallback(
-    (title: string) => {
-      if (!docRef.current) return
-      const next = { ...docRef.current, title }
-      docRef.current = next
-      setDoc(next)
-      saveSoon()
-    },
-    [saveSoon],
-  )
-
-  // Do not lose the last few keystrokes when the tab is closed or hidden.
+  // The document an earlier version kept in this browser goes online, once.
   useEffect(() => {
-    const onHide = () => {
-      if (document.visibilityState === "hidden") saveNow()
-    }
-    window.addEventListener("pagehide", saveNow)
-    document.addEventListener("visibilitychange", onHide)
-    return () => {
-      window.removeEventListener("pagehide", saveNow)
-      document.removeEventListener("visibilitychange", onHide)
-    }
-  }, [saveNow])
-
-  const open = useCallback((next: LateralDocument) => {
-    window.clearTimeout(saveTimer.current)
-    contentRef.current = next.content
-    docRef.current = next
-    setDoc(next)
-    setEditorKey((key) => key + 1)
-    setError(null)
-    unsaved.current = false
-    setSaveFailed(!store.save(next))
+    void moveStoredDocumentOnline().then((done) => {
+      if (done) setMoved((count) => count + 1)
+    })
   }, [])
 
-  /**
-   * Opens a document, asking first if that would replace an open one. An
-   * open document with nothing in it is replaced without asking: there is
-   * nothing to lose.
-   */
-  const openOrAsk = useCallback(
-    (next: LateralDocument) => {
-      const latest = current()
-      const nothingToLose =
-        latest === null ||
-        (latest.title.trim() === "" &&
-          latest.frontMatter.trim() === "" &&
-          isEmptyContent(latest.content))
-      if (nothingToLose) open(next)
-      else setWaiting(next)
+  const changeIdentity = useCallback((next: Identity) => {
+    saveIdentity(next)
+    setIdentity(next)
+  }, [])
+
+  /** Puts a document online and goes to it. */
+  const create = useCallback(
+    async (doc: LateralDocument) => {
+    setBusy(true)
+    setError(null)
+    const created = await createDocument(doc)
+    setBusy(false)
+    if ("problem" in created) {
+      setError(created.problem)
+      return
+    }
+    rememberDocument(created.id, doc.title)
+    navigate(documentPath(created.id))
     },
-    [open, current],
+    [setError],
   )
 
   const openFile = useCallback(
@@ -126,25 +69,38 @@ export default function App() {
       try {
         const next = await readMarkdownFile(file)
         if (!isValidContent(next.content)) throw new Error("The file's content is not valid.")
-        openOrAsk(next)
+        await create(next)
       } catch (cause) {
         console.error(cause)
         setError(`"${file.name}" could not be read.`)
       }
     },
-    [openOrAsk],
+    [create, setError],
   )
 
-  const startNew = useCallback(() => openOrAsk(newDocument()), [openOrAsk])
+  const startNew = useCallback(() => void create(newDocument()), [create])
 
-  if (!doc) {
+  if (route.page === "start") {
     return (
       <StartPage
+        recent={recent}
         onFile={openFile}
         onNew={startNew}
-        onExample={() => open(parseMarkdown(exampleMarkdown, "lateral-tour.md"))}
+        onExample={() => void create(parseMarkdown(exampleMarkdown, "lateral-tour.md"))}
+        busy={busy}
         error={error}
       />
+    )
+  }
+
+  if (route.page === "missing") {
+    return (
+      <main className="flex h-dvh flex-col items-center justify-center gap-4 p-8">
+        <h1 className="text-2xl font-semibold">Nothing here</h1>
+        <a href="/" className="lateral-button">
+          Go to the start page
+        </a>
+      </main>
     )
   }
 
@@ -168,37 +124,23 @@ export default function App() {
         if (file) void openFile(file)
       }}
     >
-      <LateralEditor
-        key={editorKey}
-        initialContent={doc.content}
-        initialTitle={doc.title}
-        onTitleChange={changeTitle}
-        onChange={(content) => {
-          contentRef.current = content
-          saveSoon()
-        }}
-        headerStart={<span className="lateral-logo">Lateral</span>}
-        headerEnd={
+      <DocumentPage
+        key={route.id}
+        id={route.id}
+        identity={identity}
+        onIdentity={changeIdentity}
+        actions={
           <>
-            <button type="button" className="lateral-button" onClick={startNew}>
+            <button type="button" className="lateral-button" onClick={startNew} disabled={busy}>
               New
             </button>
             <button
               type="button"
               className="lateral-button"
+              disabled={busy}
               onClick={() => fileInputRef.current?.click()}
             >
               Open…
-            </button>
-            <button
-              type="button"
-              className="lateral-button is-primary"
-              onClick={() => {
-                const latest = current()
-                if (latest) downloadMarkdown(latest)
-              }}
-            >
-              Download
             </button>
             <input
               ref={fileInputRef}
@@ -214,13 +156,6 @@ export default function App() {
           </>
         }
       >
-        {saveFailed && (
-          <p role="alert" className="lateral-error">
-            This browser could not store the document, so a reload would lose your changes. Use
-            Download to keep them.
-          </p>
-        )}
-
         {error && (
           <p role="alert" className="lateral-error">
             {error}
@@ -229,25 +164,36 @@ export default function App() {
             </button>
           </p>
         )}
-      </LateralEditor>
+      </DocumentPage>
 
-      {isOver && <div className="lateral-file-overlay">Drop to open this file</div>}
-
-      <ConfirmDialog
-        open={waiting !== null}
-        title="Replace the open document?"
-        message={
-          waiting?.fileName
-            ? `"${waiting.fileName}" will take its place. Changes you have not downloaded will be lost.`
-            : "A new, empty document will take its place. Changes you have not downloaded will be lost."
-        }
-        confirmLabel="Replace"
-        onCancel={() => setWaiting(null)}
-        onConfirm={() => {
-          if (waiting) open(waiting)
-          setWaiting(null)
-        }}
-      />
+      {isOver && <div className="lateral-file-overlay">Drop to open this file as a new document</div>}
     </div>
   )
+}
+
+let moving: Promise<boolean> | null = null
+
+/**
+ * Before documents were online, this browser kept one document itself. It is
+ * put online as a shared document and then removed here. Returns whether a
+ * document was moved. Runs once per page load, however often it is called.
+ */
+function moveStoredDocumentOnline(): Promise<boolean> {
+  moving ??= (async () => {
+    const stored = browserStore.load()
+    if (!stored || !isValidContent(stored.content)) return false
+    const empty =
+      stored.title.trim() === "" && stored.frontMatter.trim() === "" && isEmptyContent(stored.content)
+    if (empty) {
+      browserStore.clear()
+      return false
+    }
+    const created = await createDocument(stored)
+    // Not now (offline, or too many new documents): next time.
+    if ("problem" in created) return false
+    browserStore.clear()
+    rememberDocument(created.id, stored.title || stored.fileName || "")
+    return true
+  })()
+  return moving
 }

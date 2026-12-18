@@ -3,6 +3,7 @@ import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/st
 import { canJoin, findWrapping, ReplaceStep } from "@tiptap/pm/transform"
 import { isClosingFence, readHeadingMarker, readListMarker, readOpeningFence } from "@lateral/editor/extensions/markers"
 import { REPLAYED } from "@lateral/editor/extensions/multi-cursor"
+import { isUndoOrRemote } from "@lateral/editor/extensions/shared"
 
 /**
  * Markdown that was broken and is put right again.
@@ -49,7 +50,7 @@ export function typedAt(transactions: readonly Transaction[]): number | null {
     // Undo and redo put back what was there; that is not editing. Nor is a
     // change that only repeats ones which were looked at before.
     if (
-      tr.getMeta("history$") ||
+      isUndoOrRemote(tr) ||
       tr.getMeta(REPLAYED) ||
       tr.getMeta("paste") ||
       tr.getMeta("uiEvent") === "drop"

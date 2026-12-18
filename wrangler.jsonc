@@ -1,10 +1,22 @@
 {
-  // Read by Cloudflare when it builds this repository. `pnpm build` builds the
-  // website into apps/web/dist. Lateral is a static site, so there is no
-  // Worker code: Cloudflare only serves those files.
+  // Read by Cloudflare when it builds this repository, and by the development
+  // server (apps/web/vite.config.ts). One Worker serves everything: Cloudflare
+  // sends requests for the website's files straight to them, and only
+  // /api/… and /collab/… to the Worker's code in apps/collab.
+  //
+  // The rate limit for new documents is added in apps/web/vite.config.ts, with
+  // its numbers from packages/config, where all of Lateral's settings are.
   "name": "lateral",
   "compatibility_date": "2026-12-13",
+  "main": "./apps/collab/src/worker.ts",
   "assets": {
-    "directory": "./apps/web/dist"
-  }
+    // Any other address (like /d/<id>) gets the website's page.
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/collab/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "DOCUMENT", "class_name": "Document" }]
+  },
+  // Durable Object classes are announced once, in order, and never changed.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Document"] }]
 }

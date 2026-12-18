@@ -96,7 +96,7 @@ type LinkAttrs = { href?: string; title?: string | null }
  * always agree on what a document may hold. Only things that can be written
  * to a markdown file belong here.
  */
-export function contentExtensions(): Extensions {
+export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = {}): Extensions {
   return [
     StarterKit.extend({
       addExtensions() {
@@ -110,6 +110,8 @@ export function contentExtensions(): Extensions {
     }).configure({
       // The editor supplies its own document node (a row of columns).
       document: false,
+      // When editing together, undo works on the shared document instead.
+      ...(undoRedo ? {} : { undoRedo: false }),
       horizontalRule: false,
       // Lateral shows its own marker where dragged blocks will land.
       dropcursor: false,

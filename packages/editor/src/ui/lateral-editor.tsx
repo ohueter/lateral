@@ -1,8 +1,14 @@
 import { isMacOS, type JSONContent } from "@tiptap/core"
+import { Collaboration } from "@tiptap/extension-collaboration"
+import { CollaborationCaret } from "@tiptap/extension-collaboration-caret"
 import { FindAndReplace } from "@tiptap/extension-find-and-replace"
 import { Placeholder, Selection } from "@tiptap/extensions"
 import { EditorContent, EditorContext, useEditor } from "@tiptap/react"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
+import type { Awareness } from "y-protocols/awareness"
+import type * as Y from "yjs"
+
+import { SHARED } from "@lateral/config/collab"
 
 import "@lateral/editor/components/tiptap-node/blockquote-node/blockquote-node.css"
 import "@lateral/editor/components/tiptap-node/code-block-node/code-block-node.css"
@@ -25,17 +31,35 @@ import { InlineSource } from "@lateral/editor/extensions/inline-source-plugin"
 import { BlankLineCursor } from "@lateral/editor/extensions/blank-line-cursor"
 import { MarkdownMarks } from "@lateral/editor/extensions/markdown-marks"
 import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
+import { otherCursors } from "@lateral/editor/extensions/shared"
 import { fromEditorContent, isTitle, Title, toEditorContent } from "@lateral/editor/extensions/title"
 import { type EditorHost, EditorHostContext } from "@lateral/editor/ui/editor-host"
 import { EditorToolbar, ToolbarExtras } from "@lateral/editor/ui/editor-toolbar"
 import { ColumnList } from "@lateral/editor/ui/column-list"
 import { Minimap } from "@lateral/editor/ui/minimap"
 
+/** A document edited together with others. */
+export interface Collaborative {
+  /** The shared document, already filled from the server. */
+  document: Y.Doc
+  /** Who is there and where their cursors are. */
+  awareness: Awareness
+  /** How this person appears to the others. */
+  user: { name: string; color: string }
+}
+
 interface LateralEditorProps {
-  /** The columns to start with. Later changes to this prop are ignored. */
-  initialContent: JSONContent
-  /** The title to start with. Later changes to this prop are ignored. */
-  initialTitle: string
+  /**
+   * The columns to start with. Later changes to this prop are ignored, and
+   * so is this one when editing together: the content is the shared one.
+   */
+  initialContent?: JSONContent
+  /** The title to start with. Like initialContent. */
+  initialTitle?: string
+  /** Edit a shared document together with others. Read once. */
+  collaboration?: Collaborative
+  /** False shows the document without letting it be changed. */
+  editable?: boolean
   /** Called with the columns after every change. */
   onChange: (content: JSONContent) => void
   /** Called with the title when it has changed. */
@@ -61,7 +85,9 @@ interface LateralEditorProps {
  */
 export function LateralEditor({
   initialContent,
-  initialTitle,
+  initialTitle = "",
+  collaboration: collaborationProp,
+  editable = true,
   onChange,
   onTitleChange,
   headerStart,
@@ -71,6 +97,7 @@ export function LateralEditor({
 }: LateralEditorProps) {
   // Read once, like the content: the editor's extensions are made only once.
   const [host] = useState<EditorHost>(() => hostProp ?? {})
+  const [collaboration] = useState(collaborationProp)
   // The title as it was last reported, to report it only when it changes.
   const reportedTitle = useRef(initialTitle)
 
@@ -79,7 +106,9 @@ export function LateralEditor({
       ColumnsDocument,
       Title,
       Column,
-      NormalizeColumns,
+      NormalizeColumns.configure({
+        othersAt: collaboration ? (state) => otherCursors(state, collaboration.awareness) : null,
+      }),
       BlockDrag,
       FollowCursor,
       MarkdownMarks,
@@ -88,7 +117,22 @@ export function LateralEditor({
       CopyMarkdown,
       MultiCursor,
       MoveLines,
-      ...contentExtensions(),
+      ...contentExtensions({ undoRedo: !collaboration }),
+      ...(collaboration
+        ? [
+            Collaboration.configure({ document: collaboration.document, field: SHARED.content }),
+            CollaborationCaret.configure({
+              provider: { awareness: collaboration.awareness },
+              user: collaboration.user,
+              // The person's colour, faint enough to read the text through.
+              selectionRender: (user) => ({
+                nodeName: "span",
+                class: "collaboration-carets__selection",
+                style: `background-color: ${user.color}40`,
+              }),
+            }),
+          ]
+        : []),
       ImageSources.configure({ resolve: host.imageSource ?? null }),
       Selection,
       FindAndReplace.configure({ searchDebounceMs: 500, injectCSS: false }),
@@ -102,7 +146,8 @@ export function LateralEditor({
           isTitle(node) ? "Untitled" : isColumnHeading(node) ? "Column title" : "",
       }),
     ],
-    content: toEditorContent(initialContent, initialTitle),
+    // When editing together, the content comes from the shared document.
+    content: collaboration || !initialContent ? undefined : toEditorContent(initialContent, initialTitle),
     editorProps: {
       // A file dropped on the page opens as a new document (see App). Keep
       // the editor from also inserting something for it.
@@ -140,6 +185,10 @@ export function LateralEditor({
   })
 
   const context = useMemo(() => ({ editor }), [editor])
+
+  useEffect(() => {
+    if (editor && editor.isEditable !== editable) editor.setEditable(editable)
+  }, [editor, editable])
   // The canvas element, once it exists. The minimap and the list of columns
   // watch and scroll it.
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)

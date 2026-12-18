@@ -13,12 +13,20 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@lateral/config": "workspace:*",
     "@lateral/editor": "workspace:*",
     "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-collaboration": "3.35.2",
+    "@tiptap/extension-collaboration-caret": "3.35.2",
+    "@tiptap/y-tiptap": "^3.3.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "y-partyserver": "^2.2.0",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
