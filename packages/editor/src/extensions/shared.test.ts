@@ -7,6 +7,8 @@ import * as Y from "yjs"
 import { SHARED } from "@lateral/config/collab"
 import { Column, ColumnsDocument } from "@lateral/editor/extensions/column"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
+import { InlineSource } from "@lateral/editor/extensions/inline-source-plugin"
+import { MarkdownMarks } from "@lateral/editor/extensions/markdown-marks"
 import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
 import { Title } from "@lateral/editor/extensions/title"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
@@ -28,6 +30,8 @@ function twoPeople(md: string) {
   docs[1].on("update", (update: Uint8Array, origin: unknown) => {
     if (origin !== "wire") Y.applyUpdate(docs[0], update, "wire")
   })
+  // Who has the document open.
+  const here = new Set(docs.map((doc) => doc.clientID))
   const [a, b] = docs.map((document) => {
     const editor = new Editor({
       extensions: [
@@ -35,6 +39,10 @@ function twoPeople(md: string) {
         Title,
         Column,
         NormalizeColumns,
+        MarkdownMarks,
+        InlineSource.configure({
+          owners: { self: document.clientID, present: (owner) => here.has(owner) },
+        }),
         ...contentExtensions({ undoRedo: false }),
         Collaboration.configure({ document, field: SHARED.content }),
       ],
@@ -42,8 +50,11 @@ function twoPeople(md: string) {
     editors.push(editor)
     return editor
   })
-  return { a, b, docs }
+  return { a, b, docs, here }
 }
+
+/** Lets the markers of the document as it was opened be put right. */
+const settled = () => new Promise((resolve) => setTimeout(resolve))
 
 /** The file as it would be downloaded from this shared document. */
 const file = (shared: Y.Doc) => serializeMarkdown(fromSharedDocument(shared)).trim()
@@ -56,6 +67,32 @@ function cursorAtEndOf(editor: Editor, text: string) {
   })
   if (at === -1) throw new Error(`No block "${text}"`)
   editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, at)))
+}
+
+/** Puts the cursor into a piece of text, after its first `after` characters. */
+function cursorIn(editor: Editor, text: string, after: number) {
+  let at = -1
+  editor.state.doc.descendants((node, pos) => {
+    if (at === -1 && node.isText && node.text === text) at = pos + after
+  })
+  if (at === -1) throw new Error(`No text "${text}"`)
+  editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, at)))
+}
+
+/** The text of the block with the cursor, with the cursor as `|`. */
+function aroundCursor(editor: Editor): string {
+  const { $head } = editor.state.selection
+  const text = $head.parent.textContent
+  return `${text.slice(0, $head.parentOffset)}|${text.slice($head.parentOffset)}`
+}
+
+/** The text of the paragraph that holds this word, in each editor. */
+function paragraphWith(editor: Editor, word: string): string {
+  let found = ""
+  editor.state.doc.descendants((node) => {
+    if (!found && node.type.name === "paragraph" && node.textContent.includes(word)) found = node.textContent
+  })
+  return found
 }
 
 describe("editing together", () => {
@@ -94,5 +131,48 @@ describe("editing together", () => {
     expect(a.state.doc.textContent).not.toContain("from A")
     expect(a.state.doc.textContent).toContain("Second from B")
     expect(b.getJSON()).toEqual(a.getJSON())
+  })
+
+  describe("the stars of bold text with a cursor in it", () => {
+    const md = "# Plan\n\nThe **bold** word\n\n## One\n\nFirst"
+
+    test("stay while the other person's cursor is elsewhere", async () => {
+      const { a, b, docs } = twoPeople(md)
+      await settled()
+      cursorIn(a, "bold", 2)
+      expect(aroundCursor(a)).toBe("The **bo|ld** word")
+      expect(paragraphWith(b, "bold")).toBe("The **bold** word")
+
+      // B types somewhere else: A's stars and cursor stay as they are.
+      cursorAtEndOf(b, "First")
+      b.commands.insertContent(" line")
+      expect(aroundCursor(a)).toBe("The **bo|ld** word")
+      expect(paragraphWith(b, "bold")).toBe("The **bold** word")
+      // The stars are not part of the file.
+      expect(file(docs[1])).toBe("# Plan\n\nThe **bold** word\n\n## One\n\nFirst line")
+    })
+
+    test("each has their own while both are in the same word", async () => {
+      const { a, b } = twoPeople(md)
+      await settled()
+      cursorIn(a, "bold", 2)
+      cursorIn(b, "bold", 1)
+      expect(aroundCursor(a)).toBe("The **bo|ld** word")
+      expect(aroundCursor(b)).toBe("The **b|old** word")
+      expect(b.getJSON()).toEqual(a.getJSON())
+    })
+
+    test("go when the cursor leaves, or when the person who has it does", async () => {
+      const { a, b, docs, here } = twoPeople(md)
+      await settled()
+      cursorIn(a, "bold", 2)
+      cursorAtEndOf(a, "First")
+      expect(paragraphWith(b, "bold")).toBe("The bold word")
+
+      cursorIn(a, "bold", 2)
+      here.delete(docs[0].clientID)
+      cursorAtEndOf(b, "First")
+      expect(paragraphWith(b, "bold")).toBe("The bold word")
+    })
   })
 })

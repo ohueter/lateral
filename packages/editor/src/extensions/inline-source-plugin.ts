@@ -29,6 +29,64 @@ interface Line {
   offsets: number[]
   /** Each cell's marks that are not handled here. */
   others: (readonly Mark[])[]
+  /** For each marker cell, the editor that put it in (see MarkerOwners). */
+  owners: (number | null)[]
+}
+
+/**
+ * Who put markers in, when several editors share one document. Markers are
+ * text in the document, so everyone gets everyone's. Each editor puts in
+ * and takes out only its own, and those of editors that are gone; the
+ * markers of the others stay where they are. Otherwise each editor would
+ * take away the markers around the others' cursors.
+ */
+export interface MarkerOwners {
+  /** This editor, as its markers record it. Null when editing alone. */
+  self: number | null
+  /** Whether the editor that put a marker in is still there. */
+  present: (owner: number) => boolean
+}
+
+/** Editing alone: every marker is one's own. */
+export const ALONE: MarkerOwners = { self: null, present: () => false }
+
+/** The cells of the line that hold markers of other editors still there. */
+function othersMarkers(line: Line, who: MarkerOwners): Set<number> {
+  const found = new Set<number>()
+  line.owners.forEach((owner, i) => {
+    if (owner !== null && owner !== who.self && who.present(owner)) found.add(i)
+  })
+  return found
+}
+
+/**
+ * The cells a line should have, with the markers of others put back where
+ * they were, whatever `next` did with them. `cursor`, an index into `next`,
+ * is moved along.
+ */
+function keepOthers(
+  line: Line,
+  others: ReadonlySet<number>,
+  next: readonly Cell[],
+  cursor: number | null = null,
+): { cells: Cell[]; cursor: number | null } {
+  if (others.size === 0) return { cells: [...next], cursor }
+  const waiting = [...others].sort((a, b) => a - b)
+  const cells: Cell[] = []
+  const putBack = (before: number) => {
+    while (waiting.length && waiting[0] < before) cells.push(line.cells[waiting.shift() as number])
+  }
+  for (const cell of next) {
+    if (others.has(cell.origin)) continue
+    if (cell.origin !== -1) putBack(cell.origin)
+    cells.push(cell)
+  }
+  putBack(Infinity)
+  if (cursor === null) return { cells, cursor }
+  const at = next[cursor]
+  if (!at) return { cells, cursor: cells.length }
+  const target = others.has(at.origin) ? line.cells[at.origin] : at
+  return { cells, cursor: cells.indexOf(target) }
 }
 
 /** Whether markdown is read in this block at all: not in code, not in the title. */
@@ -39,6 +97,7 @@ function lineOf(block: PMNode, start: number): Line {
   const cells: Cell[] = []
   const offsets: number[] = []
   const others: (readonly Mark[])[] = []
+  const owners: (number | null)[] = []
   block.forEach((child, offset) => {
     const marker = child.marks.find((mark) => mark.type.name === SYNTAX_MARK)
     const kinds = child.marks.map((mark) => mark.type.name).filter(isKind)
@@ -47,10 +106,12 @@ function lineOf(block: PMNode, start: number): Line {
     const link: Link | null = linked
       ? { href: linked.attrs.href ?? "", title: linked.attrs.title || null }
       : null
+    const owner: number | null = marker ? (marker.attrs.owner ?? null) : null
     const add = (ch: string, at: number, markerOf: Marker | null) => {
       cells.push({ ch, kinds, link, marker: markerOf, origin: cells.length })
       offsets.push(at)
       others.push(other)
+      owners.push(markerOf ? owner : null)
     }
     if (child.isText) {
       const info: Marker | null = marker
@@ -63,7 +124,7 @@ function lineOf(block: PMNode, start: number): Line {
     }
   })
   offsets.push(block.content.size)
-  return { start, cells, offsets, others }
+  return { start, cells, offsets, others, owners }
 }
 
 /**
@@ -101,7 +162,13 @@ const sameMarker = (a: Marker | null, b: Marker | null) =>
  * touched, so the changes of the person who types can always be told apart
  * from these and be undone on their own.
  */
-function apply(tr: Transaction, line: Line, next: readonly Cell[], syntax: MarkType): boolean {
+function apply(
+  tr: Transaction,
+  line: Line,
+  next: readonly Cell[],
+  syntax: MarkType,
+  who: MarkerOwners,
+): boolean {
   const { start, cells, offsets, others } = line
   const schema = tr.doc.type.schema
   let changed = false
@@ -118,7 +185,7 @@ function apply(tr: Transaction, line: Line, next: readonly Cell[], syntax: MarkT
     const after = others[next[right].origin]
     return before.filter((mark) => after.some((other) => other.eq(mark)))
   }
-  const markOf = (marker: Marker) => syntax.create({ kind: marker.kind, end: marker.end })
+  const markOf = (marker: Marker) => syntax.create({ kind: marker.kind, end: marker.end, owner: who.self })
 
   // Markers in and out, from the end so the places further up stay right.
   interface Edit {
@@ -302,7 +369,7 @@ function withChanges(line: Line, since: Since): Cell[] {
  * This belongs to what the person did and is undone with it: taking back
  * the last star of `**bold**` takes back the bold.
  */
-export function readTyped(state: EditorState, since: Since): Transaction | null {
+export function readTyped(state: EditorState, since: Since, who: MarkerOwners = ALONE): Transaction | null {
   const syntax = state.schema.marks[SYNTAX_MARK]
   const here = syntax ? cursorBlock(state, syntax) : null
   if (!here) return null
@@ -332,7 +399,8 @@ export function readTyped(state: EditorState, since: Since): Transaction | null 
   // until the text says so.
   const cells = withChanges(line, since).map((cell) => (cell.fresh ? { ...cell, marker: null } : cell))
   const tr = state.tr
-  if (!apply(tr, line, reread(cells, explained), syntax)) return null
+  const next = keepOthers(line, othersMarkers(line, who), reread(cells, explained)).cells
+  if (!apply(tr, line, next, syntax, who)) return null
   if (state.storedMarks) tr.setStoredMarks(state.storedMarks)
   return tr.setMeta(inlineSourceKey, "read")
 }
@@ -345,7 +413,11 @@ export function readTyped(state: EditorState, since: Since): Transaction | null 
  * Putting markers in and taking them out is not something the person did,
  * so undo leaves it alone.
  */
-export function settleMarkers(state: EditorState, since: Since | null): Transaction | null {
+export function settleMarkers(
+  state: EditorState,
+  since: Since | null,
+  who: MarkerOwners = ALONE,
+): Transaction | null {
   const syntax = state.schema.marks[SYNTAX_MARK]
   if (!syntax) return null
   const tr = state.tr
@@ -368,16 +440,20 @@ export function settleMarkers(state: EditorState, since: Since | null): Transact
   let head: { pos: number; steps: number } | null = null
   for (const found of blocks) {
     const line = lineOf(found.block, found.start)
+    const others = othersMarkers(line, who)
     if (found !== here) {
       // The cursor is elsewhere: the markers go, but for those of code.
-      if (apply(tr, line, settle(line.cells, null).cells, syntax)) changed = true
-      else settledBlocks.add(found.block)
+      const next = keepOthers(line, others, settle(line.cells, null).cells).cells
+      if (apply(tr, line, next, syntax, who)) changed = true
+      // Others' markers are looked at again, to take them out once they are gone.
+      else if (others.size === 0) settledBlocks.add(found.block)
       continue
     }
     const cells = since ? withChanges(line, since) : line.cells
     const cursorCell = line.offsets.findIndex((offset) => offset >= $head.parentOffset)
-    const settled = settle(cells, cursorCell, lean)
-    if (apply(tr, line, settled.cells, syntax)) changed = true
+    const mine = settle(cells, cursorCell, lean)
+    const settled = keepOthers(line, others, mine.cells, mine.cursor)
+    if (apply(tr, line, settled.cells, syntax, who)) changed = true
     if (settled.cursor !== null) {
       head = { pos: placeOf(line, settled.cells, settled.cursor), steps: tr.steps.length }
     }
@@ -415,7 +491,7 @@ const isTextChange = (tr: Transaction) =>
  * The mark of the markdown characters that are text in the document, and
  * the plugin that keeps them right.
  */
-export const InlineSource = TiptapMark.create({
+export const InlineSource = TiptapMark.create<{ owners: MarkerOwners }>({
   name: SYNTAX_MARK,
   // Typing next to a marker does not make more marker.
   inclusive: false,
@@ -426,6 +502,8 @@ export const InlineSource = TiptapMark.create({
     return {
       kind: { default: "bold", rendered: false },
       end: { default: "open", rendered: false },
+      // The editor that put the marker in, when editing together (see MarkerOwners).
+      owner: { default: null, rendered: false },
     }
   },
 
@@ -435,7 +513,12 @@ export const InlineSource = TiptapMark.create({
     return ["span", { class: `lateral-md-source${tick}` }, 0]
   },
 
+  addOptions() {
+    return { owners: ALONE }
+  },
+
   addProseMirrorPlugins() {
+    const who = this.options.owners
     let view: EditorView | null = null
     // Changes that were left alone because a character was being composed.
     let waiting: Since | null = null
@@ -467,14 +550,14 @@ export const InlineSource = TiptapMark.create({
           }
           waiting = null
           if (since.text) {
-            const read = readTyped(state, since)
+            const read = readTyped(state, since, who)
             // The markers follow in a change of their own, which undo skips.
             if (read) {
               waiting = { ...since, text: false }
               return read
             }
           }
-          return settleMarkers(state, since)
+          return settleMarkers(state, since, who)
         },
 
         props: {
