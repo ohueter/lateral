@@ -16,6 +16,7 @@ import {
 } from "@lateral/editor/extensions/inline-source"
 import { REPLAYED } from "@lateral/editor/extensions/multi-cursor"
 import { SYNTAX_MARK } from "@lateral/editor/model/syntax"
+import { isUndoOrRemote } from "@lateral/editor/extensions/shared"
 
 const isKind = (name: string): name is Kind => (KINDS as readonly string[]).includes(name)
 
@@ -460,7 +461,7 @@ export const InlineSource = TiptapMark.create({
           // part of the undo, and the next redo would take the markers away.
           // The markers are set right in a change of their own (see `view`).
           // The same goes for a change that repeats ones read before.
-          if (transactions.some((tr) => tr.getMeta("history$") || tr.getMeta(REPLAYED))) {
+          if (transactions.some((tr) => isUndoOrRemote(tr) || tr.getMeta(REPLAYED))) {
             waiting = { ...since, text: false }
             return null
           }

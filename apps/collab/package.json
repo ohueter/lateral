@@ -1,0 +1,25 @@
+{
+  "name": "@lateral/collab",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The server for editing together: a Cloudflare Worker with one Durable Object per document.",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "nanoid": "^6.0.2",
+    "partyserver": "^0.5.10",
+    "y-partyserver": "^2.2.0",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1",
+    "@lateral/config": "workspace:*",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

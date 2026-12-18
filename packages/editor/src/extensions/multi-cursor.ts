@@ -6,6 +6,7 @@ import {
   TextSelection,
   type Transaction,
 } from "@tiptap/pm/state"
+import { isUndoOrRemote } from "@lateral/editor/extensions/shared"
 
 /**
  * Several cursors at once.
@@ -332,7 +333,7 @@ export function after(tr: Transaction, value: Multi): Multi {
   if (!value.extras.length && !value.wholeWord) return value
   // Something this file knows nothing about: a click, a key that only one
   // cursor understands, a button of the toolbar. One cursor is left.
-  const direct = !tr.getMeta("appendedTransaction") && !tr.getMeta("history$")
+  const direct = !tr.getMeta("appendedTransaction") && !isUndoOrRemote(tr)
   if (direct && (tr.docChanged || tr.selectionSet)) return NONE
   if (!tr.docChanged) return value
   const inText = (pos: number) => tr.doc.resolve(pos).parent.inlineContent

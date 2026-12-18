@@ -1,10 +1,9 @@
 import type { LateralDocument } from "@lateral/editor/model/document"
 
 /**
- * Where the current document is kept between visits.
- *
- * Version 1 keeps it in the browser. A later version can add a store that
- * talks to a server without the rest of the app noticing.
+ * Where the first version of the website kept its one document: in the
+ * browser. Documents are online now; this is only read to move such a
+ * document online (see App).
  */
 export interface DocumentStore {
   load(): LateralDocument | null

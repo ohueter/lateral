@@ -65,12 +65,13 @@ function emptyIntroduction(doc: PMNode): { node: PMNode; pos: number } | null {
  * Takes the introduction away if it is empty and the cursor is not in it.
  * Returns whether it did.
  */
-export function dropEmptyIntroduction(tr: Transaction): boolean {
+export function dropEmptyIntroduction(tr: Transaction, othersAt: readonly number[] = []): boolean {
   const intro = emptyIntroduction(tr.doc)
   if (!intro) return false
   const end = intro.pos + intro.node.nodeSize
   const { from, to } = tr.selection
   if (to > intro.pos && from < end) return false
+  if (othersAt.some((pos) => pos > intro.pos && pos < end)) return false
   tr.delete(intro.pos, end)
   return true
 }

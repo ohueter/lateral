@@ -204,6 +204,15 @@ describe("the introduction", () => {
     expect(cursor(left)).toBe("heading:A@0")
   })
 
+  test("stays while someone else's cursor is in it", () => {
+    const state = editing("# T\n\n## A", undefined, 1)
+    const inIntro = after(state, enterIntroduction(state))
+    const introAt = inIntro.selection.from
+    const elsewhere = inIntro.tr.setSelection(TextSelection.create(inIntro.doc, 1))
+    expect(dropEmptyIntroduction(elsewhere, [introAt])).toBe(false)
+    expect(dropEmptyIntroduction(elsewhere, [1])).toBe(true)
+  })
+
   test("stays while it has text, and when it is the only column", () => {
     const withText = editing("intro\n\n## A", "A")
     expect(dropEmptyIntroduction(withText.tr)).toBe(false)

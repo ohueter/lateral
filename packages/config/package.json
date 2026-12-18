@@ -1,0 +1,20 @@
+{
+  "name": "@lateral/config",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Lateral's settings, in one place: shared by the website, the editor and the server.",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "nanoid": "^6.0.2",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2",
+    "vite": "^8.4.0"
+  }
+}

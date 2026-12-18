@@ -6,3 +6,7 @@ packages:
 allowBuilds:
   # Downloads a signing tool, only needed to publish signed extensions.
   '@vscode/vsce-sign': false
+  # Cloudflare's local runtime and the bundler wrangler uses: both set up
+  # their program for this computer when installed.
+  workerd: true
+  esbuild: true

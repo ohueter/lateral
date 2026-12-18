@@ -5,8 +5,10 @@ its second-level headings, and each section gets its own column on a wide
 canvas. Columns and the blocks inside them can be rearranged by dragging, and
 each column can be made wider or narrower.
 
-This is version 1: it runs in a desktop browser, loads a markdown file, and
-gives it back as a download. Nothing leaves the browser.
+It runs in a desktop browser. Documents are kept online, and everyone with a
+document's link can edit it at the same time, seeing each other's cursors.
+There are no accounts yet. A markdown file can be loaded, and every document
+can be downloaded as one.
 
 ## Run it
 
@@ -15,15 +17,19 @@ pnpm install
 pnpm dev
 ```
 
-Then open http://localhost:5173. The development server always uses this
+Then open http://localhost:5173. The development server runs the website and,
+in Cloudflare's own runtime (workerd), the server code for documents online,
+the same code that runs on Cloudflare. Documents made there are kept in
+`apps/web/.wrangler/state/`; delete that folder to start empty. The
+development server always uses this
 port. If it is taken, a server is already running, and `pnpm dev` stops
 with an error instead of starting a second one on another port.
 
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Starts the development server |
-| `pnpm build` | Checks types and builds the static site into `apps/web/dist/` |
-| `pnpm preview` | Serves the built site locally, on port 4173 |
+| `pnpm build` | Checks types and builds the site and the Worker into `apps/web/dist/` |
+| `pnpm preview` | Serves the build locally, on port 4173 |
 | `pnpm test` | Runs the tests |
 | `pnpm lint` | Runs the linter |
 | `pnpm check` | Types, linter and tests in one go, for every package |
@@ -31,19 +37,25 @@ with an error instead of starting a second one on another port.
 All commands are run in this folder, the root of the workspace. `pnpm dev`,
 `pnpm build` and `pnpm preview` work on the website, `apps/web`.
 
-The build is a plain static site. Any static host can serve the
-`apps/web/dist/` folder; no server code or settings are needed.
-
 ### Online
 
 Cloudflare Workers is connected to the GitHub repository. Every push to `main`
-builds the site with `pnpm build` and puts it online. `wrangler.jsonc` tells
-Cloudflare which folder to serve (`apps/web/dist`); its `name` must match the Worker's name in
-the Cloudflare dashboard.
-The deploy command set there is `npx wrangler@4 deploy`.
+builds the site with `pnpm build` and puts it online. The deploy command set
+in the Cloudflare dashboard is `npx wrangler@4 deploy`; `wrangler.jsonc`'s
+`name` must match the Worker's name there.
 
-The browser keeps the open document per address. After a move to another
-address it is still at the old one, so download it first.
+One Worker serves everything. Cloudflare answers requests for the website's
+files itself and sends only `/api/…` and `/collab/…` to the Worker
+(`apps/collab`). Each document is a Durable Object: a small server with its
+own storage, which passes every change on to everyone else connected and
+stores it. It sleeps while nobody types, and removes itself when nobody has
+opened it for 90 days. Creating documents is limited per IP address.
+
+`wrangler.jsonc` describes the Worker for both the development server and
+Cloudflare. The development server reads it through Cloudflare's Vite plugin
+(version 1; version 2 needs Cloudflare's new `cf` tool to deploy). `pnpm build`
+leaves a note in `.wrangler/deploy/` that makes `wrangler deploy` use what was
+built.
 
 ## How it is built
 
@@ -65,12 +77,14 @@ A column boundary and a `## ` line in the file are the same thing:
 
 The whole file is one Tiptap document whose top-level nodes are the columns.
 A small plugin restores the rule after every change, so typing `## `, deleting
-a heading, pasting, dragging and undo all end up with the right columns.
+a heading, pasting, dragging and undo all end up with the right columns. When
+editing together, each editor repairs only its own changes; changes from
+others arrive repaired already.
 
 ### Where things are
 
 The code is a pnpm workspace. Each part is a package of its own, so the
-website and later a VS Code extension, a collaboration server or a desktop
+website, the VS Code extension, the collaboration server and later a desktop
 app can share the editor without depending on each other.
 
 | Path | Contents |
@@ -82,10 +96,16 @@ app can share the editor without depending on each other.
 | `packages/editor/src/lateral.css` | Lateral's styles: canvas, columns, handles. |
 | `packages/editor/src/example.md` | The example document offered on the start page. |
 | `packages/editor/src/components/`, `hooks/`, `lib/`, `styles/` | Tiptap's Simple Editor template (MIT), see `THIRD-PARTY-NOTICES.md`. More of its parts can be added with `pnpm dlx @tiptap/cli@latest add <name>`; they arrive as `.scss` files and need the same one-time conversion to CSS. Parts that use Radix or Floating UI also need converting to Base UI; don't let the tool overwrite `dropdown-menu`, `popover`, `tooltip` or `toolbar`. |
+| `packages/config/` | `@lateral/config`: Lateral's settings in one place, such as the length of document ids, the size limit, the limit on new documents and how long unused documents are kept. Read by the website, the editor and the server. |
 | `apps/web/` | `@lateral/web`: the website. |
-| `apps/web/src/app.tsx` | Ties it together: which document is open, saving, loading, downloading. |
-| `apps/web/src/storage.ts`, `files.ts` | Keeping the document in the browser, reading dropped files, downloading. |
-| `apps/web/src/start-page.tsx` | The start page. |
+| `apps/web/src/app.tsx` | Ties it together: which page is open, making new documents from files or from nothing. |
+| `apps/web/src/document-page.tsx` | A document online: the connection, the people there, sharing, downloading. |
+| `apps/web/src/start-page.tsx`, `recent.ts` | The start page, with the documents opened in this browser. |
+| `apps/web/src/files.ts` | Reading dropped files, downloading. |
+| `apps/web/src/storage.ts` | Where the first version kept its one document; it is moved online once. |
+| `apps/collab/` | `@lateral/collab`: the server. `worker.ts` routes requests, `document.ts` is the Durable Object of one document (with `y-partyserver`), `create-document.ts` makes new ones. |
+| `packages/editor/src/model/shared-document.ts` | A document as shared state (Yjs) and back. |
+| `packages/editor/src/extensions/shared.ts` | Telling one's own changes from those of others, and where the others' cursors are. |
 | `apps/vscode/` | The VS Code extension. Its package name is `lateral`, as VS Code wants it; imports use `@lateral/vscode/`. |
 | `apps/vscode/src/host/` | The extension: opens markdown files in a webview, applies its changes to the file, opens links. |
 | `apps/vscode/src/webview/` | The editor in the webview: gets the file's text, sends back the new text. |

@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",
+    // The Worker runs on Cloudflare, not in a browser.
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types"],
+    "jsx": "preserve"
+  },
+  "include": ["src"]
+}

@@ -28,3 +28,6 @@ build
 
 # VS Code extension packages
 *.vsix
+
+# Cloudflare: local state of the development server, and build pointers
+.wrangler

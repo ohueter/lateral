@@ -1,7 +1,8 @@
 import { Extension } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
-import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state"
+import { type EditorState, Plugin, PluginKey, type Transaction } from "@tiptap/pm/state"
 import { isColumnHeading } from "@lateral/editor/extensions/column"
+import { isFromSharedDocument, isUndoOrRemote } from "@lateral/editor/extensions/shared"
 import { dropEmptyIntroduction, firstColumnIndex, isTitle, promoteTitle, TITLE } from "@lateral/editor/extensions/title"
 
 /**
@@ -63,15 +64,33 @@ export const normalizeColumnsKey = new PluginKey("lateralNormalizeColumns")
  * Keeps the columns in step with the headings after every change, whatever
  * caused it: typing `## `, deleting a heading, pasting, dragging or undo.
  */
-export const NormalizeColumns = Extension.create({
+export interface NormalizeColumnsOptions {
+  /**
+   * Where other people's cursors are, when editing together. An empty
+   * introduction with someone else's cursor in it stays.
+   */
+  othersAt: ((state: EditorState) => number[]) | null
+}
+
+export const NormalizeColumns = Extension.create<NormalizeColumnsOptions>({
   name: "lateralNormalizeColumns",
 
+  addOptions() {
+    return { othersAt: null }
+  },
+
   addProseMirrorPlugins() {
+    const { othersAt } = this.options
     return [
       new Plugin({
         key: normalizeColumnsKey,
         appendTransaction(transactions, _oldState, newState) {
-          if (!transactions.some((transaction) => transaction.docChanged)) return null
+          // Changes from the shared document were repaired where they were
+          // made. Undo there is left alone too: a repair would be a change of
+          // its own, which empties the list of things to redo. A rule an undo
+          // broke is repaired with the next change made here.
+          const own = transactions.some((tr) => tr.docChanged && !isFromSharedDocument(tr))
+          if (!own) return null
           const tr = normalizeDocument(newState.tr)
           return tr.docChanged ? tr : null
         },
@@ -82,13 +101,14 @@ export const NormalizeColumns = Extension.create({
       // if it were not, undo could not bring back text that was deleted from
       // it before it went. So undo and redo are left alone here. An empty
       // introduction they bring back stays until the cursor moves again.
+      // When editing together, it also stays while someone else is in it.
       new Plugin({
         key: new PluginKey("lateralVanishingIntroduction"),
         appendTransaction(transactions, _oldState, newState) {
           if (!transactions.some((tr) => tr.docChanged || tr.selectionSet)) return null
-          if (transactions.some((tr) => tr.getMeta("history$"))) return null
+          if (transactions.some(isUndoOrRemote)) return null
           const tr = newState.tr
-          return dropEmptyIntroduction(tr) ? tr : null
+          return dropEmptyIntroduction(tr, othersAt?.(newState) ?? []) ? tr : null
         },
       }),
     ]

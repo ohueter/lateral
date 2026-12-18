@@ -1,0 +1,169 @@
+import { type ReactNode, useEffect, useRef, useState } from "react"
+import { CLOSE_CODES, KEEP_UNUSED_DAYS, MAX_DOCUMENT_BYTES } from "@lateral/config/collab"
+import { fromSharedDocument } from "@lateral/editor/model/shared-document"
+import { LateralEditor } from "@lateral/editor/ui/lateral-editor"
+import { downloadMarkdown } from "@lateral/web/files"
+import type { Identity } from "@lateral/web/identity"
+import { People } from "@lateral/web/people"
+import { forgetDocument, rememberDocument } from "@lateral/web/recent"
+import { navigate } from "@lateral/web/route"
+import { Session } from "@lateral/web/session"
+import { ShareButton } from "@lateral/web/share-button"
+
+type Connection = "connecting" | "connected" | "disconnected"
+/** Why the server ended the connection for good. */
+type Problem = "unknown" | "full" | null
+
+interface DocumentPageProps {
+  id: string
+  identity: Identity
+  onIdentity: (identity: Identity) => void
+  /** The buttons that make new documents, from App. */
+  actions: ReactNode
+  /** Shown below the header, such as an error from App. */
+  children?: ReactNode
+}
+
+/** A document online, edited together with whoever else has it open. */
+export function DocumentPage({ id, identity, onIdentity, actions, children }: DocumentPageProps) {
+  const [session, setSession] = useState<Session | null>(null)
+  const [connection, setConnection] = useState<Connection>("connecting")
+  // True once the document has come from the server. Stays true when the
+  // connection is lost later: editing goes on, and catches up when it is back.
+  const [ready, setReady] = useState(false)
+  const [problem, setProblem] = useState<Problem>(null)
+  // The name and colour at the time of connecting. Changes follow below.
+  const identityRef = useRef(identity)
+  useEffect(() => {
+    identityRef.current = identity
+  })
+
+  useEffect(() => {
+    const current = new Session(id, identityRef.current)
+    setSession(current)
+    setReady(false)
+    setProblem(null)
+    setConnection("connecting")
+    const { provider } = current
+    provider.on("status", ({ status }: { status: Connection }) => setConnection(status))
+    provider.on("synced", (synced: boolean) => {
+      if (!synced) return
+      setReady(true)
+      rememberDocument(id, fromSharedDocument(current.doc).title)
+    })
+    provider.on("connection-close", (event: CloseEvent) => {
+      if (event.code === CLOSE_CODES.unknownDocument) {
+        provider.disconnect()
+        forgetDocument(id)
+        setProblem("unknown")
+      } else if (event.code === CLOSE_CODES.documentFull) {
+        provider.disconnect()
+        setProblem("full")
+      }
+    })
+    return () => current.destroy()
+  }, [id])
+
+  useEffect(() => {
+    session?.show(identity)
+  }, [session, identity])
+
+  useEffect(() => () => void (document.title = "Lateral"), [])
+
+  if (problem === "unknown") {
+    return (
+      <Notice>
+        <h1 className="text-2xl font-semibold">This document does not exist</h1>
+        <p className="max-w-md text-center opacity-70">
+          The address may be wrong, or nobody opened the document for {KEEP_UNUSED_DAYS} days and it
+          was removed.
+        </p>
+        <StartLink />
+      </Notice>
+    )
+  }
+
+  if (!session || !ready) {
+    return (
+      <Notice>
+        <p className="opacity-70">
+          {connection === "disconnected"
+            ? "The server cannot be reached. Trying again…"
+            : "Opening the document…"}
+        </p>
+      </Notice>
+    )
+  }
+
+  return (
+    <LateralEditor
+      key={id}
+      collaboration={{ document: session.doc, awareness: session.provider.awareness, user: identity }}
+      editable={problem !== "full"}
+      onChange={() => {}}
+      onTitleChange={(title) => {
+        document.title = title ? `${title} – Lateral` : "Lateral"
+        rememberDocument(id, title, { opened: false })
+      }}
+      headerStart={<StartLink className="lateral-logo">Lateral</StartLink>}
+      headerEnd={
+        <>
+          <ConnectionDot connection={problem === "full" ? "disconnected" : connection} />
+          <People awareness={session.provider.awareness} identity={identity} onIdentity={onIdentity} />
+          {actions}
+          <ShareButton />
+          <button
+            type="button"
+            className="lateral-button is-primary"
+            onClick={() => downloadMarkdown(fromSharedDocument(session.doc))}
+          >
+            Download
+          </button>
+        </>
+      }
+    >
+      {problem === "full" && (
+        <p role="alert" className="lateral-error">
+          This document has reached its size limit of {Math.round(MAX_DOCUMENT_BYTES / 1_000_000)} MB, and
+          your last change was not saved. Download it to keep what you see.
+        </p>
+      )}
+      {problem !== "full" && connection === "disconnected" && (
+        <p role="status" className="lateral-error">
+          Offline. Your changes stay in this tab and are sent when the connection is back.
+        </p>
+      )}
+      {children}
+    </LateralEditor>
+  )
+}
+
+/** Whether the document is connected: a small dot with a tooltip. */
+function ConnectionDot({ connection }: { connection: Connection }) {
+  const label = {
+    connected: "Connected: changes are saved and shared",
+    connecting: "Connecting…",
+    disconnected: "Offline: changes are not shared yet",
+  }[connection]
+  return <span className={`lateral-connection is-${connection}`} title={label} role="img" aria-label={label} />
+}
+
+function Notice({ children }: { children: ReactNode }) {
+  return <main className="flex h-dvh flex-col items-center justify-center gap-4 p-8">{children}</main>
+}
+
+function StartLink({ className = "lateral-button", children = "Go to the start page" }: { className?: string; children?: ReactNode }) {
+  return (
+    <a
+      href="/"
+      className={className}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return
+        event.preventDefault()
+        navigate("/")
+      }}
+    >
+      {children}
+    </a>
+  )
+}

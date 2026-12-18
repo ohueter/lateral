@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "oxlint": "^1.94.0",
-    "typescript": "~7.0.2"
+    "typescript": "~7.0.2",
+    "wrangler": "~4.175.0"
   }
 }
