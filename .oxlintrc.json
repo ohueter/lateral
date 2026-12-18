@@ -37,7 +37,8 @@
     "packages/editor/src/components/**",
     "packages/editor/src/hooks/**",
     "packages/editor/src/lib/**",
-    "**/dist/**"
+    "**/dist/**",
+    "**/build/**"
   ],
   "overrides": [
     {

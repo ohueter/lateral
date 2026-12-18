@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => ({
   ssr: { noExternal: true },
   build: {
     ssr: "src/host/extension.ts",
-    outDir: "dist/host",
+    outDir: "build/host",
     emptyOutDir: true,
     // Source maps only while developing (`pnpm watch`), not in the package.
     sourcemap: mode === "development",

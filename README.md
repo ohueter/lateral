@@ -115,9 +115,13 @@ A new package needs a line in both, and its own `package.json` and
 
 | Command, in this folder | What it does |
 | --- | --- |
-| `pnpm --filter ./apps/vscode build` | Builds the extension into `apps/vscode/dist/` |
+| `pnpm --filter ./apps/vscode build` | Builds the extension into `apps/vscode/build/` |
 | `pnpm --filter ./apps/vscode watch` | Builds again after every change, with source maps |
 | `pnpm --filter ./apps/vscode package` | Builds `apps/vscode/dist/lateral.vsix`, the file to install |
+
+`apps/vscode/build/` holds the extension's built files, which F5 runs and
+which go into the package. `apps/vscode/dist/` holds only the package,
+`lateral.vsix`, the file that is handed out.
 
 To try it, open this folder in VS Code and press F5. A second VS Code window
 opens with the extension; open a markdown file there and click the Lateral
