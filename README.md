@@ -102,7 +102,6 @@ app can share the editor without depending on each other.
 | `apps/web/src/document-page.tsx` | A document online: the connection, the people there, sharing, downloading. |
 | `apps/web/src/start-page.tsx`, `recent.ts` | The start page, with the documents opened in this browser. |
 | `apps/web/src/files.ts` | Reading dropped files, downloading. |
-| `apps/web/src/storage.ts` | Where the first version kept its one document; it is moved online once. |
 | `apps/collab/` | `@lateral/collab`: the server. `worker.ts` routes requests, `document.ts` is the Durable Object of one document (with `y-partyserver`), `create-document.ts` makes new ones. |
 | `packages/editor/src/model/shared-document.ts` | A document as shared state (Yjs) and back. |
 | `packages/editor/src/extensions/shared.ts` | Telling one's own changes from those of others, and where the others' cursors are. |
