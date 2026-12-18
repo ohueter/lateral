@@ -14,6 +14,7 @@ import { SearchAndReplace, SearchAndReplaceButton } from "@lateral/editor/compon
 import { UndoRedoButton } from "@lateral/editor/components/tiptap-ui/undo-redo-button"
 import { useTiptapEditor } from "@lateral/editor/hooks/use-tiptap-editor"
 import { atEachCursor } from "@lateral/editor/extensions/multi-cursor-plugin"
+import { useEditorHost } from "@lateral/editor/ui/editor-host"
 import { ThemeToggle } from "@lateral/editor/ui/theme-toggle"
 
 function HighlightButton() {
@@ -91,6 +92,7 @@ export function EditorToolbar() {
 export function ToolbarExtras() {
   const [isSearchOpen, setSearchOpen] = useState(false)
   const searchButtonRef = useRef<HTMLButtonElement>(null)
+  const { themeButton = true } = useEditorHost()
 
   const closeSearch = () => {
     setSearchOpen(false)
@@ -105,7 +107,7 @@ export function ToolbarExtras() {
         data-active-state={isSearchOpen ? "on" : "off"}
         onClick={() => (isSearchOpen ? closeSearch() : setSearchOpen(true))}
       />
-      <ThemeToggle />
+      {themeButton && <ThemeToggle />}
 
       <SearchAndReplace
         className="lateral-search-and-replace"
