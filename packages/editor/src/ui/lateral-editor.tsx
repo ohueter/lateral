@@ -27,7 +27,7 @@ import { CopyMarkdown } from "@lateral/editor/extensions/clipboard"
 import { MoveLines } from "@lateral/editor/extensions/move-lines"
 import { MultiCursor } from "@lateral/editor/extensions/multi-cursor-plugin"
 import { FollowCursor } from "@lateral/editor/extensions/follow-cursor"
-import { InlineSource } from "@lateral/editor/extensions/inline-source-plugin"
+import { ALONE, InlineSource } from "@lateral/editor/extensions/inline-source-plugin"
 import { BlankLineCursor } from "@lateral/editor/extensions/blank-line-cursor"
 import { MarkdownMarks } from "@lateral/editor/extensions/markdown-marks"
 import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
@@ -112,7 +112,14 @@ export function LateralEditor({
       BlockDrag,
       FollowCursor,
       MarkdownMarks,
-      InlineSource,
+      InlineSource.configure({
+        owners: collaboration
+          ? {
+              self: collaboration.awareness.clientID,
+              present: (owner) => collaboration.awareness.getStates().has(owner),
+            }
+          : ALONE,
+      }),
       BlankLineCursor,
       CopyMarkdown,
       MultiCursor,
