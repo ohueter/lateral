@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/react"
 import { useEffect, useRef } from "react"
 import { centerColumn, nearestColumn } from "@lateral/editor/extensions/scroll"
-import { mapScale, type Scale, scrollFor } from "@lateral/editor/ui/map-math"
+import { mapScale, type Scale, scrollFor, stepsAlong } from "@lateral/editor/ui/map-math"
 import { subscribeToTheme } from "@lateral/editor/ui/theme"
 
 const MAX = { width: 240, height: 160 }
@@ -43,9 +43,9 @@ interface MinimapProps {
  * Narrow (`collapsed`), it shows only the column in the middle of the
  * window, squeezed sideways until it fits into the narrow strip; up and down
  * it stays as it is. The frame goes round that column and shows how far down
- * the view is. When another column comes to the middle, the map shows that
- * one. It looks the same however wide the window is. There a press does not
- * jump: dragging up or down moves the view by as much as the
+ * the view is. While the canvas scrolls to another column, that one slides
+ * in as the other slides out. It looks the same however wide the window is.
+ * There a press does not jump: dragging up or down moves the view by as much as the
  * pointer moves, as if pulling the frame, and a tap asks for the full map.
  * Sideways it does not move: the slice shows one column, and the columns
  * are swiped through on the canvas itself.
@@ -76,9 +76,9 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
 
     let scale: Scale = { x: 0, y: 0 }
     let request = 0
-    // Narrow: the column shown, and where it is on the canvas (its left
-    // edge and width, in the canvas's measurements).
-    let shown: { column: Element; left: number; width: number } | null = null
+    // Narrow: every column gets a slot as wide as the slice, side by side,
+    // and where the middle of each column is on the canvas. Null when wide.
+    let slots: { width: number; middles: number[] } | null = null
 
     const columns = () => editor.view.dom.querySelectorAll(":scope > .lateral-column")
 
@@ -87,20 +87,20 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
 
     const placeFrame = () => {
       const viewport = viewportSize()
-      // Narrow, another column may have come to the middle: draw that one.
-      if (collapsedRef.current && shown && nearestColumn(scroller, columns()) !== shown.column) {
-        drawSoon()
+      const top = scroller.scrollTop * scale.y
+      if (collapsedRef.current && slots) {
+        // The slots slide along as the canvas scrolls sideways, so a column
+        // slides in while the one before slides out; the frame stands still
+        // round the slot in the middle, reaching out into the padding.
+        const along = stepsAlong(slots.middles, scroller.scrollLeft + viewport.width / 2)
+        strip.style.transform = `translateX(${-along * slots.width}px)`
+        frame.style.transform = `translate(${NARROW_MARGIN - NARROW_FRAME_GROW}px, ${top}px)`
+        frame.style.width = `${slots.width - 2 * NARROW_MARGIN + 2 * NARROW_FRAME_GROW}px`
+      } else {
+        strip.style.transform = ""
+        frame.style.transform = `translate(${scroller.scrollLeft * scale.x}px, ${top}px)`
+        frame.style.width = `${viewport.width * scale.x}px`
       }
-      const narrow = collapsedRef.current ? shown : null
-      // Narrow, the column shown stands in the middle of the slice, and the
-      // frame goes round it, reaching out into the padding.
-      const offset = narrow ? (narrow.left + narrow.width / 2) * scale.x - slice.clientWidth / 2 : 0
-      strip.style.transform = `translateX(${-offset}px)`
-      const grow = narrow ? NARROW_FRAME_GROW : 0
-      const left = (narrow ? narrow.left : scroller.scrollLeft) * scale.x - offset - grow
-      const width = (narrow ? narrow.width : viewport.width) * scale.x
-      frame.style.transform = `translate(${left}px, ${scroller.scrollTop * scale.y}px)`
-      frame.style.width = `${width + 2 * grow}px`
       frame.style.height = `${viewport.height * scale.y}px`
     }
 
@@ -127,18 +127,15 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       const bounds = scroller.getBoundingClientRect()
       const originX = bounds.left - scroller.scrollLeft
       const originY = bounds.top - scroller.scrollTop
+      const all = Array.from(columns())
+      const rects = all.map((column) => column.getBoundingClientRect())
 
-      shown = null
-      if (collapsedRef.current) {
-        const column = nearestColumn(scroller, columns())
-        const rect = column?.getBoundingClientRect()
-        const room = narrowWidth() - 2 * NARROW_MARGIN
-        if (column && rect && rect.width > 0 && room > 0) {
-          shown = { column, left: rect.left - originX, width: rect.width }
-          scale = { ...scale, x: room / rect.width }
-        }
-      }
-      const width = Math.max(1, Math.round(content.width * scale.x))
+      const slot = narrowWidth()
+      slots =
+        collapsedRef.current && slot > 2 * NARROW_MARGIN && all.length > 0
+          ? { width: slot, middles: rects.map((rect) => rect.left - originX + rect.width / 2) }
+          : null
+      const width = Math.max(1, Math.round(slots ? all.length * slots.width : content.width * scale.x))
       const height = Math.max(1, Math.round(content.height * scale.y))
       const sharp = window.devicePixelRatio || 1
       picture.width = width * sharp
@@ -150,26 +147,28 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       if (!context || scale.x === 0) return
       const colors = getComputedStyle(root)
       const color = (name: string) => colors.getPropertyValue(name).trim()
-      // From here on, drawing uses the canvas's own measurements.
-      context.setTransform(sharp * scale.x, 0, 0, sharp * scale.y, 0, 0)
 
-      // One pixel of the map, in the canvas's measurements. The two differ
-      // when the map is stretched upwards.
-      const pixel = { x: 1 / scale.x, y: 1 / scale.y }
-
-      for (const column of columns()) {
-        // Narrow, only the column in the middle.
-        if (shown && column !== shown.column) continue
-        const rect = column.getBoundingClientRect()
+      all.forEach((column, index) => {
+        const rect = rects[index]
         const x = rect.left - originX
         const y = rect.top - originY
+        // Narrow, each column is squeezed into its own slot.
+        const scaleX = slots ? (slots.width - 2 * NARROW_MARGIN) / rect.width : scale.x
+        if (!Number.isFinite(scaleX) || scaleX <= 0) return
+        const shift = slots ? index * slots.width + NARROW_MARGIN - x * scaleX : 0
+        // From here on, drawing uses the canvas's own measurements.
+        context.setTransform(sharp * scaleX, 0, 0, sharp * scale.y, sharp * shift, 0)
+        // One pixel of the map, in the canvas's measurements. The two differ
+        // when the map is stretched upwards.
+        const pixel = { x: 1 / scaleX, y: 1 / scale.y }
+
         context.fillStyle = color("--map-column")
         context.beginPath()
         context.roundRect(x, y, rect.width, rect.height, { x: 3 * pixel.x, y: 3 * pixel.y })
         context.fill()
 
         const body = column.querySelector(":scope > .lateral-column-body")
-        if (!body) continue
+        if (!body) return
         const inset = 3 * pixel.x
         const inner = rect.width - 2 * inset
         for (const block of body.children) {
@@ -185,7 +184,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
             Math.max(isHeading ? 2 * pixel.y : pixel.y, blockRect.height - 2 * pixel.y),
           )
         }
-      }
+      })
       placeFrame()
     }
 

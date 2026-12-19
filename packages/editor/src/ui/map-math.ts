@@ -38,3 +38,20 @@ export function scrollFor(point: Point, scale: Scale, viewport: Size, content: S
     top: within(point.y / scale.y - viewport.height / 2, content.height - viewport.height),
   }
 }
+
+/**
+ * Where x lies along a row of points, counted in steps from the first: 0 at
+ * the first point, 1 at the second, 1.5 halfway between the second and the
+ * third. Before the first point it is 0, after the last the last's number.
+ * The narrow minimap slides its columns by this (the points are the middles
+ * of the columns, x the middle of the window).
+ */
+export function stepsAlong(points: readonly number[], x: number): number {
+  if (points.length === 0 || x <= points[0]) return 0
+  for (let i = 1; i < points.length; i++) {
+    if (x > points[i]) continue
+    const span = points[i] - points[i - 1]
+    return i - 1 + (span > 0 ? (x - points[i - 1]) / span : 1)
+  }
+  return points.length - 1
+}

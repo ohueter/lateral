@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { mapScale, scrollFor } from "@lateral/editor/ui/map-math"
+import { mapScale, scrollFor, stepsAlong } from "@lateral/editor/ui/map-math"
 
 describe("mapScale", () => {
   const max = { width: 240, height: 160 }
@@ -60,5 +60,26 @@ describe("scrollFor", () => {
       left: 0,
       top: 0,
     })
+  })
+})
+
+describe("stepsAlong", () => {
+  const middles = [100, 500, 1100]
+
+  test("is a whole number at a point", () => {
+    expect(stepsAlong(middles, 100)).toBe(0)
+    expect(stepsAlong(middles, 500)).toBe(1)
+    expect(stepsAlong(middles, 1100)).toBe(2)
+  })
+
+  test("goes evenly between two points, however far apart", () => {
+    expect(stepsAlong(middles, 300)).toBe(0.5)
+    expect(stepsAlong(middles, 950)).toBe(1.75)
+  })
+
+  test("stops at the first and the last point", () => {
+    expect(stepsAlong(middles, -50)).toBe(0)
+    expect(stepsAlong(middles, 2000)).toBe(2)
+    expect(stepsAlong([], 300)).toBe(0)
   })
 })
