@@ -229,6 +229,7 @@ body {
 
 .lateral-button:focus-visible,
 .lateral-add-column:focus-visible,
+.lateral-corner-toggle:focus-visible,
 .lateral-dropzone:focus-visible {
   outline: 2px solid var(--lateral-accent);
   outline-offset: 2px;
@@ -1014,6 +1015,35 @@ body {
   /* Both are this wide, always: the minimap's picture at its widest
      (240px, see minimap.tsx), its padding and its border. */
   --lateral-corner-width: 254px;
+}
+
+/* On small screens only: the button above both that opens them or makes
+   them narrow (corner-toggle.tsx). As wide as the narrow strip, at its
+   right edge, and looking like it. */
+.lateral-corner-toggle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 32px;
+  padding: 0;
+  color: var(--lateral-muted);
+  background: var(--tt-bg-color);
+  border: 1px solid var(--tt-border-color);
+  border-radius: var(--tt-radius-md);
+  box-shadow: var(--tt-shadow-elevated-md);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Only where there is a pointer: on a touch screen the colour would stay
+   after a tap. */
+@media (hover: hover) {
+  .lateral-corner-toggle:hover {
+    color: var(--lateral-accent);
+  }
 }
 
 .lateral-minimap,

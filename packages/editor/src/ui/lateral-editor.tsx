@@ -39,6 +39,7 @@ import { type EditorHost, EditorHostContext } from "@lateral/editor/ui/editor-ho
 import { EditorToolbar, ToolbarExtras } from "@lateral/editor/ui/editor-toolbar"
 import { ColumnList } from "@lateral/editor/ui/column-list"
 import { Minimap } from "@lateral/editor/ui/minimap"
+import { CornerToggle } from "@lateral/editor/ui/corner-toggle"
 
 /** A document edited together with others. */
 export interface Collaborative {
@@ -211,8 +212,9 @@ export function LateralEditor({
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
 
   // On a small screen the list of columns and the minimap stand as a narrow
-  // strip until one of them is tapped; a press in the canvas makes them
-  // narrow again. Elsewhere they are always open.
+  // strip until one of them, or the button above them, is tapped; a press in
+  // the canvas or the button makes them narrow again. Elsewhere they are
+  // always open.
   const small = useMediaQuery(SMALL_SCREEN)
   const [cornerOpen, setCornerOpen] = useState(false)
   const cornerNarrow = small && !cornerOpen
@@ -260,6 +262,7 @@ export function LateralEditor({
             </div>
           </div>
           <div className={cornerNarrow ? "lateral-corner is-collapsed" : "lateral-corner"}>
+            {small && <CornerToggle narrow={cornerNarrow} onToggle={() => setCornerOpen(cornerNarrow)} />}
             <ColumnList
               editor={editor}
               scroller={canvas}
