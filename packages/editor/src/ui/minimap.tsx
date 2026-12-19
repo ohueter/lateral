@@ -11,6 +11,12 @@ const MIN_HEIGHT = 120
 const PULL_START = 4
 /** Room left and right of the frame in the narrow map, so all of it shows. */
 const NARROW_MARGIN = 1
+/**
+ * How far the frame reaches out on each side in the narrow map, beyond the
+ * part of the canvas it stands for: into the strip's padding, so that it
+ * stands clear of the column inside it.
+ */
+const NARROW_FRAME_GROW = 3
 
 interface MinimapProps {
   editor: Editor | null
@@ -75,18 +81,23 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
 
     const placeFrame = () => {
       const viewport = viewportSize()
-      frame.style.transform = `translate(${scroller.scrollLeft * scale.x}px, ${scroller.scrollTop * scale.y}px)`
-      frame.style.width = `${viewport.width * scale.x}px`
-      frame.style.height = `${viewport.height * scale.y}px`
+      const narrow = collapsedRef.current
       // Narrow, the picture slides so that the frame stays in the middle of
       // the slice, even at the first or last column: beyond the picture's
       // ends the slice is simply empty.
       let offset = 0
-      if (collapsedRef.current) {
+      if (narrow) {
         const middle = (scroller.scrollLeft + viewport.width / 2) * scale.x
         offset = middle - slice.clientWidth / 2
       }
       strip.style.transform = `translateX(${-offset}px)`
+      // The frame is not cut off with the picture: narrow, it reaches out
+      // into the padding.
+      const grow = narrow ? NARROW_FRAME_GROW : 0
+      const left = scroller.scrollLeft * scale.x - offset - grow
+      frame.style.transform = `translate(${left}px, ${scroller.scrollTop * scale.y}px)`
+      frame.style.width = `${viewport.width * scale.x + 2 * grow}px`
+      frame.style.height = `${viewport.height * scale.y}px`
     }
 
     // How wide the narrow strip's slice is. From the stylesheet's numbers,
@@ -280,10 +291,12 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       title={collapsed ? "Click to open, drag to move around" : "Click or drag to move around"}
     >
       <div ref={windowRef} className="lateral-minimap-inner">
-        <div ref={stripRef} className="lateral-minimap-strip">
-          <canvas ref={pictureRef} />
-          <div ref={frameRef} className="lateral-minimap-frame" />
+        <div className="lateral-minimap-clip">
+          <div ref={stripRef} className="lateral-minimap-strip">
+            <canvas ref={pictureRef} />
+          </div>
         </div>
+        <div ref={frameRef} className="lateral-minimap-frame" />
       </div>
     </div>
   )

@@ -753,6 +753,13 @@ body {
   pointer-events: none;
 }
 
+/* Narrow, the frame is 4px inside the strip's outer edge (border and the
+   part of the padding it leaves, see minimap.tsx): its corners follow the
+   strip's, at that distance. */
+.lateral-corner.is-collapsed .lateral-minimap-frame {
+  border-radius: calc(var(--tt-radius-md) - 4px);
+}
+
 .lateral-block-drop-indicator {
   height: 3px;
 }
@@ -1078,6 +1085,9 @@ body {
   display: flex;
   justify-content: center;
   width: var(--lateral-corner-width);
+  /* While it opens or closes, the picture is wider than the box for a
+     moment: it stays inside. (The narrow frame ends inside the padding.) */
+  overflow: hidden;
   cursor: pointer;
   touch-action: none;
 }
@@ -1087,12 +1097,17 @@ body {
   --map-text: var(--tt-gray-dark-a-200);
 }
 
+/* The picture and the frame over it. Only the picture is cut off here:
+   the narrow map's frame reaches beyond it. */
 .lateral-minimap-inner {
   position: relative;
+}
+
+.lateral-minimap-clip {
   overflow: hidden;
 }
 
-/* The picture and its frame, which slide together in the narrow map. */
+/* The picture, which slides sideways in the narrow map. */
 .lateral-minimap-strip {
   position: relative;
   width: max-content;
