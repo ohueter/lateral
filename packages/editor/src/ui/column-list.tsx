@@ -66,6 +66,11 @@ interface ColumnListProps {
   editor: Editor | null
   /** The canvas: the element that scrolls. */
   scroller: HTMLElement | null
+  /**
+   * Shown as a narrow strip: only the hash signs, which still lead to their
+   * columns, and nothing can be dragged.
+   */
+  collapsed?: boolean
 }
 
 /**
@@ -78,7 +83,7 @@ interface ColumnListProps {
  * column there. While it is dragged, a copy of it follows the pointer and a
  * line shows where it would land. The title does not move.
  */
-export function ColumnList({ editor, scroller }: ColumnListProps) {
+export function ColumnList({ editor, scroller, collapsed = false }: ColumnListProps) {
   const [title, setTitle] = useState("")
   const [headings, setHeadings] = useState<ColumnHeading[]>([])
   // The column in the middle of the window.
@@ -336,6 +341,8 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
     if (event.button !== 0) return
     clearHold()
     wasDragged.current = false
+    // In the narrow strip the headings cannot be told apart: no dragging.
+    if (collapsed) return
     const touch = event.pointerType !== "mouse"
     const { pointerId: pointer, clientX: x, clientY: y } = event
     const entry = event.currentTarget
@@ -420,6 +427,9 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
               <button
                 type="button"
                 aria-current={marked && column === current ? "location" : undefined}
+                // In the narrow strip only the hash signs show: the name
+                // comes up when the mouse rests on them.
+                title={collapsed ? text || "Untitled" : undefined}
                 // Keep the cursor where it is in the text.
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => {
@@ -438,7 +448,7 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
                 <span className="lateral-outline-hashes" aria-hidden="true">
                   {hashes}
                 </span>
-                {text || <em>Untitled</em>}
+                <span className="lateral-outline-text">{text || <em>Untitled</em>}</span>
               </button>
             </li>
           )

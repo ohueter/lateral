@@ -1018,6 +1018,57 @@ body {
   box-shadow: var(--tt-shadow-elevated-md);
   pointer-events: auto;
   user-select: none;
+  transition: width 200ms ease-out;
+}
+
+/* Until the minimap is tapped, both are a narrow strip at the window's
+   edge, about one column of the map wide: the list shows only the hash
+   signs, the map the part around the frame. A press in the canvas makes
+   them narrow again (lateral-editor.tsx). */
+.lateral-corner.is-collapsed {
+  --lateral-corner-width: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lateral-minimap,
+  .lateral-outline {
+    transition: none;
+  }
+}
+
+.lateral-corner.is-collapsed .lateral-minimap,
+.lateral-corner.is-collapsed .lateral-outline {
+  padding: 2px;
+}
+
+.lateral-corner.is-collapsed .lateral-minimap {
+  justify-content: flex-start;
+}
+
+.lateral-corner.is-collapsed .lateral-minimap-inner {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lateral-corner.is-collapsed .lateral-outline button {
+  padding-right: 0;
+  padding-left: 0;
+  text-align: center;
+  text-overflow: clip;
+}
+
+.lateral-corner.is-collapsed .lateral-outline-hashes {
+  margin-right: 0;
+}
+
+/* The names stay there for screen readers. */
+.lateral-corner.is-collapsed .lateral-outline-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .lateral-minimap {
@@ -1044,6 +1095,12 @@ body {
 .lateral-minimap-inner {
   position: relative;
   overflow: hidden;
+}
+
+/* The picture and its frame, which slide together in the narrow map. */
+.lateral-minimap-strip {
+  position: relative;
+  width: max-content;
 }
 
 .lateral-minimap canvas {

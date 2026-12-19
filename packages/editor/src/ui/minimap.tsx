@@ -7,11 +7,20 @@ import { subscribeToTheme } from "@lateral/editor/ui/theme"
 const MAX = { width: 240, height: 160 }
 /** With many columns the map would get very flat. It is never flatter than this. */
 const MIN_HEIGHT = 120
+/** How far the pointer moves on the narrow map before a press is a drag, not a tap. */
+const PULL_START = 4
 
 interface MinimapProps {
   editor: Editor | null
   /** The canvas: the element that scrolls. */
   scroller: HTMLElement | null
+  /**
+   * Shown as a narrow strip: only about one column of the picture, the one
+   * on screen. Dragging pulls the view along; a tap calls onOpen.
+   */
+  collapsed?: boolean
+  /** Asks for the full map (and list of columns). */
+  onOpen?: () => void
 }
 
 /**
@@ -22,17 +31,35 @@ interface MinimapProps {
  *
  * The picture is drawn on a canvas element from the positions the browser
  * has already worked out, so it needs no second copy of the document.
+ *
+ * Narrow (`collapsed`), it shows a slice of the picture about one column
+ * wide, which slides along so that the frame stays in its middle. There a
+ * press does not jump: dragging moves the view by as much as the pointer
+ * moves, as if pulling the frame, and a tap asks for the full map.
  */
-export function Minimap({ editor, scroller }: MinimapProps) {
+export function Minimap({ editor, scroller, collapsed = false, onOpen }: MinimapProps) {
   const rootRef = useRef<HTMLDivElement>(null)
+  const windowRef = useRef<HTMLDivElement>(null)
+  const stripRef = useRef<HTMLDivElement>(null)
   const pictureRef = useRef<HTMLCanvasElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
+  // For the handlers, which are set up once.
+  const collapsedRef = useRef(collapsed)
+  const onOpenRef = useRef(onOpen)
+  const placeRef = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    collapsedRef.current = collapsed
+    onOpenRef.current = onOpen
+  })
+  useEffect(() => placeRef.current?.(), [collapsed])
 
   useEffect(() => {
     const root = rootRef.current
+    const slice = windowRef.current
+    const strip = stripRef.current
     const picture = pictureRef.current
     const frame = frameRef.current
-    if (!editor || !scroller || !root || !picture || !frame) return
+    if (!editor || !scroller || !root || !slice || !strip || !picture || !frame) return
 
     let scale: Scale = { x: 0, y: 0 }
     let request = 0
@@ -45,7 +72,18 @@ export function Minimap({ editor, scroller }: MinimapProps) {
       frame.style.transform = `translate(${scroller.scrollLeft * scale.x}px, ${scroller.scrollTop * scale.y}px)`
       frame.style.width = `${viewport.width * scale.x}px`
       frame.style.height = `${viewport.height * scale.y}px`
+      // Narrow, the picture slides so that the frame stays in the middle of
+      // the slice, but never further than its ends.
+      let offset = 0
+      const shown = slice.clientWidth
+      const whole = picture.clientWidth
+      if (collapsedRef.current && whole > shown) {
+        const middle = (scroller.scrollLeft + viewport.width / 2) * scale.x
+        offset = Math.min(Math.max(0, middle - shown / 2), whole - shown)
+      }
+      strip.style.transform = `translateX(${-offset}px)`
     }
+    placeRef.current = placeFrame
 
     const draw = () => {
       const content = contentSize()
@@ -115,20 +153,54 @@ export function Minimap({ editor, scroller }: MinimapProps) {
       scroller.scrollTo({ ...scrollFor(point, scale, viewportSize(), contentSize()), behavior: "instant" })
     }
 
+    // A press on the narrow map: where it started, and whether it has moved
+    // far enough to be a drag. Null on the full map, where a press jumps.
+    let pull: { x: number; y: number; left: number; top: number; moved: boolean } | null = null
+
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0) return
       event.preventDefault()
       root.setPointerCapture(event.pointerId)
+      if (collapsedRef.current) {
+        pull = {
+          x: event.clientX,
+          y: event.clientY,
+          left: scroller.scrollLeft,
+          top: scroller.scrollTop,
+          moved: false,
+        }
+        return
+      }
+      pull = null
       // Snapping to columns would pull against the pointer.
       scroller.classList.add("is-panning")
       jump(event)
     }
     const onMove = (event: PointerEvent) => {
-      if (root.hasPointerCapture(event.pointerId)) jump(event)
+      if (!root.hasPointerCapture(event.pointerId)) return
+      if (!pull) {
+        jump(event)
+        return
+      }
+      const dx = event.clientX - pull.x
+      const dy = event.clientY - pull.y
+      if (!pull.moved) {
+        if (Math.hypot(dx, dy) < PULL_START) return
+        pull.moved = true
+        scroller.classList.add("is-panning")
+      }
+      if (scale.x <= 0 || scale.y <= 0) return
+      scroller.scrollTo({ left: pull.left + dx / scale.x, top: pull.top + dy / scale.y, behavior: "instant" })
     }
     const onEnd = (event: PointerEvent) => {
       if (!root.hasPointerCapture(event.pointerId)) return
       root.releasePointerCapture(event.pointerId)
+      const tapped = pull !== null && !pull.moved
+      pull = null
+      if (tapped) {
+        if (event.type === "pointerup") onOpenRef.current?.()
+        return
+      }
       scroller.classList.remove("is-panning")
       // Settle on the column that is closest to the middle.
       const closest = nearestColumn(
@@ -141,6 +213,9 @@ export function Minimap({ editor, scroller }: MinimapProps) {
     const sizes = new ResizeObserver(drawSoon)
     sizes.observe(scroller)
     sizes.observe(editor.view.dom)
+    // The slice gets wider or narrower when the map opens or closes.
+    const slices = new ResizeObserver(placeFrame)
+    slices.observe(slice)
     editor.on("update", drawSoon)
     scroller.addEventListener("scroll", placeFrame, { passive: true })
     root.addEventListener("pointerdown", onDown)
@@ -153,6 +228,8 @@ export function Minimap({ editor, scroller }: MinimapProps) {
     return () => {
       cancelAnimationFrame(request)
       sizes.disconnect()
+      slices.disconnect()
+      placeRef.current = null
       editor.off("update", drawSoon)
       scroller.removeEventListener("scroll", placeFrame)
       root.removeEventListener("pointerdown", onDown)
@@ -169,12 +246,18 @@ export function Minimap({ editor, scroller }: MinimapProps) {
       ref={rootRef}
       className="lateral-minimap"
       role="img"
-      aria-label="Map of the document. Click to jump to a place."
-      title="Click or drag to move around"
+      aria-label={
+        collapsed
+          ? "Map of the document. Click to open it, drag to move around."
+          : "Map of the document. Click to jump to a place."
+      }
+      title={collapsed ? "Click to open, drag to move around" : "Click or drag to move around"}
     >
-      <div className="lateral-minimap-inner">
-        <canvas ref={pictureRef} />
-        <div ref={frameRef} className="lateral-minimap-frame" />
+      <div ref={windowRef} className="lateral-minimap-inner">
+        <div ref={stripRef} className="lateral-minimap-strip">
+          <canvas ref={pictureRef} />
+          <div ref={frameRef} className="lateral-minimap-frame" />
+        </div>
       </div>
     </div>
   )

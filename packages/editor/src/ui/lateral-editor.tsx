@@ -208,6 +208,16 @@ export function LateralEditor({
   // watch and scroll it.
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
 
+  // The list of columns and the minimap stand as a narrow strip until the
+  // minimap is tapped; a press in the canvas makes them narrow again.
+  const [cornerOpen, setCornerOpen] = useState(false)
+  useEffect(() => {
+    if (!canvas) return
+    const close = () => setCornerOpen(false)
+    canvas.addEventListener("pointerdown", close)
+    return () => canvas.removeEventListener("pointerdown", close)
+  }, [canvas])
+
   // The room beside the first and the last column follows their widths.
   useEffect(() => {
     if (!editor || !canvas) return
@@ -244,9 +254,14 @@ export function LateralEditor({
               </button>
             </div>
           </div>
-          <div className="lateral-corner">
-            <ColumnList editor={editor} scroller={canvas} />
-            <Minimap editor={editor} scroller={canvas} />
+          <div className={cornerOpen ? "lateral-corner" : "lateral-corner is-collapsed"}>
+            <ColumnList editor={editor} scroller={canvas} collapsed={!cornerOpen} />
+            <Minimap
+              editor={editor}
+              scroller={canvas}
+              collapsed={!cornerOpen}
+              onOpen={() => setCornerOpen(true)}
+            />
           </div>
         </div>
       </EditorContext.Provider>
