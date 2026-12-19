@@ -9,6 +9,8 @@ const MAX = { width: 240, height: 160 }
 const MIN_HEIGHT = 120
 /** How far the pointer moves on the narrow map before a press is a drag, not a tap. */
 const PULL_START = 4
+/** Room left and right of the frame in the narrow map, so all of it shows. */
+const NARROW_MARGIN = 1
 
 interface MinimapProps {
   editor: Editor | null
@@ -32,8 +34,10 @@ interface MinimapProps {
  * The picture is drawn on a canvas element from the positions the browser
  * has already worked out, so it needs no second copy of the document.
  *
- * Narrow (`collapsed`), it shows a slice of the picture about one column
- * wide, which slides along so that the frame stays in its middle. There a
+ * Narrow (`collapsed`), the picture is squeezed sideways until the frame,
+ * and with it the column on screen, fits into the narrow strip whole; up and
+ * down it stays as it is. It slides along so that the frame stays in the
+ * middle. There a
  * press does not jump: dragging up or down moves the view by as much as the
  * pointer moves, as if pulling the frame, and a tap asks for the full map.
  * Sideways it does not move: the slice shows one column, and the columns
@@ -48,12 +52,12 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
   // For the handlers, which are set up once.
   const collapsedRef = useRef(collapsed)
   const onOpenRef = useRef(onOpen)
-  const placeRef = useRef<(() => void) | null>(null)
+  const drawRef = useRef<(() => void) | null>(null)
   useEffect(() => {
     collapsedRef.current = collapsed
     onOpenRef.current = onOpen
   })
-  useEffect(() => placeRef.current?.(), [collapsed])
+  useEffect(() => drawRef.current?.(), [collapsed])
 
   useEffect(() => {
     const root = rootRef.current
@@ -75,21 +79,40 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       frame.style.width = `${viewport.width * scale.x}px`
       frame.style.height = `${viewport.height * scale.y}px`
       // Narrow, the picture slides so that the frame stays in the middle of
-      // the slice, but never further than its ends.
+      // the slice, even at the first or last column: beyond the picture's
+      // ends the slice is simply empty.
       let offset = 0
-      const shown = slice.clientWidth
-      const whole = picture.clientWidth
-      if (collapsedRef.current && whole > shown) {
+      if (collapsedRef.current) {
         const middle = (scroller.scrollLeft + viewport.width / 2) * scale.x
-        offset = Math.min(Math.max(0, middle - shown / 2), whole - shown)
+        offset = middle - slice.clientWidth / 2
       }
       strip.style.transform = `translateX(${-offset}px)`
     }
-    placeRef.current = placeFrame
+
+    // How wide the narrow strip's slice is. From the stylesheet's numbers,
+    // not from the slice itself, which is still changing while it opens or
+    // closes. The custom property does not animate; padding and border do
+    // not change.
+    const narrowWidth = () => {
+      const style = getComputedStyle(root)
+      const px = (name: string) => parseFloat(style.getPropertyValue(name)) || 0
+      return (
+        px("--lateral-corner-width") -
+        px("padding-left") -
+        px("padding-right") -
+        px("border-left-width") -
+        px("border-right-width")
+      )
+    }
 
     const draw = () => {
       const content = contentSize()
       scale = mapScale(content, MAX, MIN_HEIGHT)
+      if (collapsedRef.current) {
+        const room = narrowWidth() - 2 * NARROW_MARGIN
+        const viewport = viewportSize().width
+        if (room > 0 && viewport > 0) scale = { ...scale, x: room / viewport }
+      }
       const width = Math.max(1, Math.round(content.width * scale.x))
       const height = Math.max(1, Math.round(content.height * scale.y))
       const sharp = window.devicePixelRatio || 1
@@ -142,6 +165,8 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       }
       placeFrame()
     }
+
+    drawRef.current = draw
 
     const drawSoon = () => {
       cancelAnimationFrame(request)
@@ -230,7 +255,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       cancelAnimationFrame(request)
       sizes.disconnect()
       slices.disconnect()
-      placeRef.current = null
+      drawRef.current = null
       editor.off("update", drawSoon)
       scroller.removeEventListener("scroll", placeFrame)
       root.removeEventListener("pointerdown", onDown)
