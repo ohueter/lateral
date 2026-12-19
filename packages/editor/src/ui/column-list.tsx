@@ -34,10 +34,11 @@ const LIST_EDGE = 24
 /** How fast, in px per second where that zone begins; twice that at the edge. */
 const LIST_SPEED = 240
 /**
- * Where the dragged heading's text is shown: a little to the right of the
- * pointer and below it, so it does not lie on the entry that is aimed at.
+ * How far above the pointer the dragged heading's copy is shown (its bottom
+ * edge), so that neither a finger nor the line where it would land covers
+ * it. A finger covers more than a mouse pointer.
  */
-const GHOST_OFFSET = { x: 14, y: 10 }
+const GHOST_LIFT = { mouse: 16, touch: 36 }
 
 /** A heading of the list on its way to a new place. */
 interface Drag {
@@ -46,8 +47,15 @@ interface Drag {
   /** Where the pointer is. */
   x: number
   y: number
-  /** How wide the heading is in the list: its copy is cut off at that. */
+  /** How wide the heading's text may be in the list: its copy is cut off at that. */
   width: number
+  /**
+   * From the heading's text to the pointer, sideways, when it was picked
+   * up: the copy keeps that, so it stands straight above its place in the list.
+   */
+  grab: number
+  /** How far above the pointer the copy is: see GHOST_LIFT. */
+  lift: number
   /** The place it would land: in front of this heading, or null for nowhere new. */
   place: number | null
   /** Where the line for that place is drawn, from the top of the list. */
@@ -304,11 +312,16 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
       showDrag(null)
     }
 
+    const box = entry.getBoundingClientRect()
+    const padding = parseFloat(getComputedStyle(entry).paddingLeft)
+    const textStart = box.left + padding
     showDrag({
       from: index,
       x,
       y,
-      width: entry.getBoundingClientRect().width,
+      width: box.width - 2 * padding,
+      grab: x - textStart,
+      lift: press.current.touch ? GHOST_LIFT.touch : GHOST_LIFT.mouse,
       ...placeAt(index, y),
     })
   }
@@ -440,8 +453,8 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
           <div
             className="lateral-outline-ghost"
             style={{
-              left: drag.x + GHOST_OFFSET.x,
-              top: drag.y + GHOST_OFFSET.y,
+              left: drag.x - drag.grab,
+              top: drag.y - drag.lift,
               maxWidth: drag.width,
             }}
             aria-hidden="true"

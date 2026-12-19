@@ -1201,10 +1201,11 @@ body {
   color: var(--outline-text);
   text-overflow: ellipsis;
   white-space: nowrap;
-  /* Only the text, with nothing behind it and a little see-through: the
-     list and the line that shows where the heading would land stay in
-     sight. column-list.tsx puts it beside the pointer. */
-  opacity: 0.8;
+  /* Only the text, with nothing behind it, so the list stays in sight.
+     column-list.tsx puts it straight above the pointer, its bottom edge a
+     little higher than the pointer: the transform lifts it by its own
+     height. */
+  transform: translateY(-100%);
   pointer-events: none;
   user-select: none;
 }
