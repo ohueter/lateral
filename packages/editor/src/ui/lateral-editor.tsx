@@ -34,6 +34,7 @@ import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
 import { otherCursors } from "@lateral/editor/extensions/shared"
 import { fromEditorContent, isTitle, Title, toEditorContent } from "@lateral/editor/extensions/title"
 import { useMediaQuery } from "@lateral/editor/hooks/use-media-query"
+import { SMALL_SCREEN } from "@lateral/editor/ui/breakpoints"
 import { type EditorHost, EditorHostContext } from "@lateral/editor/ui/editor-host"
 import { EditorToolbar, ToolbarExtras } from "@lateral/editor/ui/editor-toolbar"
 import { ColumnList } from "@lateral/editor/ui/column-list"
@@ -48,12 +49,6 @@ export interface Collaborative {
   /** How this person appears to the others. */
   user: { name: string; color: string }
 }
-
-/**
- * A phone's screen, upright (as narrow as the header's two rows, see
- * lateral.css) or on its side (too low for the open list and map).
- */
-const SMALL_SCREEN = "(max-width: 859px), (max-height: 599px)"
 
 interface LateralEditorProps {
   /**

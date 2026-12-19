@@ -4,6 +4,14 @@
  * dark theme follow the template.
  */
 
+/* The window widths at which the layout changes, named for the media
+   queries below (and for Tailwind's phone: and compact: variants). The same
+   numbers are in ui/breakpoints.ts, for the editor's code. */
+@theme {
+  --breakpoint-phone: 860px;
+  --breakpoint-compact: 1120px;
+}
+
 :root {
   /* The standard width of a column (the same number as in model/columns.ts)
      and the widest one is shown: no column is wider than the window. */
@@ -122,7 +130,7 @@ body {
   display: none;
 }
 
-@media (max-width: 1119px) {
+@media (width < theme(--breakpoint-compact)) {
   .lateral-header-actions {
     display: none;
   }
@@ -132,7 +140,7 @@ body {
   }
 }
 
-@media (max-width: 859px) {
+@media (width < theme(--breakpoint-phone)) {
   :root {
     --lateral-header-total: calc(var(--lateral-header-height) + var(--tt-toolbar-height));
   }

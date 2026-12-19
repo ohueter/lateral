@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 
 /**
  * Whether the window matches a CSS media query, such as
- * "(max-width: 859px)". Read at once on the first render, so nothing shows
+ * "(width < 860px)". Read at once on the first render, so nothing shows
  * in the wrong state first, and again whenever it changes.
  */
 export function useMediaQuery(query: string): boolean {
