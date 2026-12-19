@@ -22,6 +22,13 @@ import {
 
 /** How far the pointer moves before a press on a heading becomes a drag. */
 const DRAG_START = 4
+/**
+ * With a finger, a heading is held still this long (ms) before it can be
+ * dragged: a quick swipe scrolls instead, as anywhere else on a phone.
+ */
+const TOUCH_HOLD = 300
+/** How far a finger may wander while holding before the hold counts as a swipe. */
+const TOUCH_SLOP = 8
 /** How close to the list's top or bottom a drag starts to scroll a long list. */
 const LIST_EDGE = 24
 /** How fast, in px per second where that zone begins; twice that at the edge. */
@@ -78,12 +85,36 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
   // The heading that is being dragged, for drawing and for the handlers.
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
-  // A press on a heading that may become a drag.
-  const press = useRef<{ pointer: number; x: number; y: number; index: number } | null>(null)
+  // A press on a heading that may become a drag. A finger's press first
+  // waits for the hold (see TOUCH_HOLD): `hold` is its timer until then.
+  const press = useRef<{
+    pointer: number
+    x: number
+    y: number
+    index: number
+    touch: boolean
+    hold: number | null
+  } | null>(null)
   // A drag has just ended: the click that follows it is not a click.
   const wasDragged = useRef(false)
   const stopDrag = useRef<(() => void) | null>(null)
   useEffect(() => () => stopDrag.current?.(), [])
+
+  // A finger that moves makes the browser scroll, and then it ends the
+  // pointer's events, the drag with them. Once a heading is being dragged
+  // by a finger, its moves are kept from scrolling. (Only a listener that
+  // is not passive may do that, so not one of React's.)
+  const navRef = useRef<HTMLElement>(null)
+  const hasHeadings = headings.length > 0
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav) return
+    const onTouchMove = (event: TouchEvent) => {
+      if (dragRef.current) event.preventDefault()
+    }
+    nav.addEventListener("touchmove", onTouchMove, { passive: false })
+    return () => nav.removeEventListener("touchmove", onTouchMove)
+  }, [hasHeadings, scroller, editor])
 
   useEffect(() => {
     if (!editor) return
@@ -233,11 +264,11 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
     })
   }
 
-  const beginDrag = (event: React.PointerEvent<HTMLButtonElement>, index: number) => {
+  const beginDrag = (entry: HTMLElement, pointer: number, x: number, y: number, index: number) => {
     const list = listRef.current
     if (!list || !press.current) return
-    const entry = event.currentTarget
-    entry.setPointerCapture(event.pointerId)
+    // A finger's pointer is held by the element it pressed anyway.
+    if (!entry.hasPointerCapture(pointer)) entry.setPointerCapture(pointer)
     wasDragged.current = true
 
     // A long list scrolls when the heading is held near its top or bottom.
@@ -263,26 +294,45 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
 
     stopDrag.current = () => {
       stopDrag.current = null
+      clearHold()
       press.current = null
       cancelAnimationFrame(frame)
       window.removeEventListener("keydown", onKey, true)
-      if (entry.hasPointerCapture(event.pointerId)) entry.releasePointerCapture(event.pointerId)
+      if (entry.hasPointerCapture(pointer)) entry.releasePointerCapture(pointer)
       showDrag(null)
     }
 
     showDrag({
       from: index,
-      x: event.clientX,
-      y: event.clientY,
+      x,
+      y,
       width: entry.getBoundingClientRect().width,
-      ...placeAt(index, event.clientY),
+      ...placeAt(index, y),
     })
+  }
+
+  const clearHold = () => {
+    const hold = press.current?.hold
+    if (hold) clearTimeout(hold)
+    if (press.current) press.current.hold = null
   }
 
   const onPointerDown = (event: React.PointerEvent<HTMLButtonElement>, index: number) => {
     if (event.button !== 0) return
+    clearHold()
     wasDragged.current = false
-    press.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, index }
+    const touch = event.pointerType !== "mouse"
+    const { pointerId: pointer, clientX: x, clientY: y } = event
+    const entry = event.currentTarget
+    press.current = { pointer, x, y, index, touch, hold: null }
+    // A finger held still long enough picks the heading up where it is.
+    if (touch) {
+      press.current.hold = window.setTimeout(() => {
+        if (press.current?.pointer !== pointer) return
+        press.current.hold = null
+        beginDrag(entry, pointer, x, y, index)
+      }, TOUCH_HOLD)
+    }
   }
 
   const onPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -290,8 +340,15 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
     if (!start || start.pointer !== event.pointerId) return
     const now = dragRef.current
     if (!now) {
-      const far = Math.hypot(event.clientX - start.x, event.clientY - start.y) >= DRAG_START
-      if (far) beginDrag(event, start.index)
+      const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y)
+      if (!start.touch) {
+        if (moved < DRAG_START) return
+        beginDrag(event.currentTarget, event.pointerId, event.clientX, event.clientY, start.index)
+      } else if (moved > TOUCH_SLOP) {
+        // Moved before the hold was over: a swipe, which scrolls.
+        clearHold()
+        press.current = null
+      }
       return
     }
     showDrag({ ...now, x: event.clientX, y: event.clientY, ...placeAt(now.from, event.clientY) })
@@ -300,6 +357,7 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
   const onPointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (press.current?.pointer !== event.pointerId) return
     const dropped = dragRef.current
+    clearHold()
     press.current = null
     if (!dropped) return
     stopDrag.current?.()
@@ -307,6 +365,7 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
   }
 
   const onPointerCancel = () => {
+    clearHold()
     press.current = null
     stopDrag.current?.()
   }
@@ -327,6 +386,7 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
 
   return (
     <nav
+      ref={navRef}
       className={drag ? "lateral-outline is-dragging" : "lateral-outline"}
       aria-label="Columns of the document"
     >

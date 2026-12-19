@@ -1111,6 +1111,9 @@ body {
 }
 
 .lateral-outline button {
+  /* A finger held on a heading picks it up (column-list.tsx), instead of
+     showing the phone's menu for it. */
+  -webkit-touch-callout: none;
   display: block;
   width: 100%;
   padding: 0.3rem 0.5rem;
