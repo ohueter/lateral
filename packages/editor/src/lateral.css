@@ -1008,19 +1008,13 @@ body {
 .lateral-minimap,
 .lateral-outline {
   padding: 6px;
-  background: color-mix(in srgb, var(--tt-bg-color) 90%, transparent);
+  /* Opaque, both alike: nothing of the canvas shows through. */
+  background: var(--tt-bg-color);
   border: 1px solid var(--tt-border-color);
   border-radius: var(--tt-radius-md);
   box-shadow: var(--tt-shadow-elevated-md);
-  backdrop-filter: blur(6px);
-  opacity: 0.8;
   pointer-events: auto;
   user-select: none;
-  transition: opacity var(--lateral-fade);
-}
-
-.lateral-minimap:hover {
-  opacity: 1;
 }
 
 .lateral-minimap {
@@ -1077,11 +1071,6 @@ body {
 }
 
 .lateral-outline {
-  /* Text over text: unlike the map, the list lets next to nothing of the
-     column behind it through. Its headings are quiet instead. */
-  background: color-mix(in srgb, var(--tt-bg-color) 94%, transparent);
-  backdrop-filter: blur(12px);
-  opacity: 1;
   /* As wide as the minimap at its widest: 240px, its padding and border. */
   width: 254px;
   flex: 0 1 auto;
