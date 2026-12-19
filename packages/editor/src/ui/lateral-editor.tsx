@@ -208,8 +208,8 @@ export function LateralEditor({
   // watch and scroll it.
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
 
-  // The list of columns and the minimap stand as a narrow strip until the
-  // minimap is tapped; a press in the canvas makes them narrow again.
+  // The list of columns and the minimap stand as a narrow strip until one
+  // of them is tapped; a press in the canvas makes them narrow again.
   const [cornerOpen, setCornerOpen] = useState(false)
   useEffect(() => {
     if (!canvas) return
@@ -255,7 +255,12 @@ export function LateralEditor({
             </div>
           </div>
           <div className={cornerOpen ? "lateral-corner" : "lateral-corner is-collapsed"}>
-            <ColumnList editor={editor} scroller={canvas} collapsed={!cornerOpen} />
+            <ColumnList
+              editor={editor}
+              scroller={canvas}
+              collapsed={!cornerOpen}
+              onOpen={() => setCornerOpen(true)}
+            />
             <Minimap
               editor={editor}
               scroller={canvas}

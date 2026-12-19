@@ -1021,10 +1021,10 @@ body {
   transition: width 200ms ease-out;
 }
 
-/* Until the minimap is tapped, both are a narrow strip at the window's
-   edge, about one column of the map wide: the list shows only the hash
-   signs, the map the part around the frame. A press in the canvas makes
-   them narrow again (lateral-editor.tsx). */
+/* Until one of them is tapped, both are a narrow strip at the window's
+   edge: the list shows only the hash signs, the map the part around the
+   frame, cut off inside the usual padding, so the map lies behind a white
+   edge. A press in the canvas makes them narrow again (lateral-editor.tsx). */
 .lateral-corner.is-collapsed {
   --lateral-corner-width: 44px;
 }
@@ -1034,11 +1034,6 @@ body {
   .lateral-outline {
     transition: none;
   }
-}
-
-.lateral-corner.is-collapsed .lateral-minimap,
-.lateral-corner.is-collapsed .lateral-outline {
-  padding: 2px;
 }
 
 .lateral-corner.is-collapsed .lateral-minimap {

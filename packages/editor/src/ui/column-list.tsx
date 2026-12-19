@@ -67,10 +67,12 @@ interface ColumnListProps {
   /** The canvas: the element that scrolls. */
   scroller: HTMLElement | null
   /**
-   * Shown as a narrow strip: only the hash signs, which still lead to their
-   * columns, and nothing can be dragged.
+   * Shown as a narrow strip: only the hash signs. A tap on one calls onOpen
+   * instead of going to its column, and nothing can be dragged.
    */
   collapsed?: boolean
+  /** Asks for the full list (and map). */
+  onOpen?: () => void
 }
 
 /**
@@ -83,7 +85,7 @@ interface ColumnListProps {
  * column there. While it is dragged, a copy of it follows the pointer and a
  * line shows where it would land. The title does not move.
  */
-export function ColumnList({ editor, scroller, collapsed = false }: ColumnListProps) {
+export function ColumnList({ editor, scroller, collapsed = false, onOpen }: ColumnListProps) {
   const [title, setTitle] = useState("")
   const [headings, setHeadings] = useState<ColumnHeading[]>([])
   // The column in the middle of the window.
@@ -434,6 +436,7 @@ export function ColumnList({ editor, scroller, collapsed = false }: ColumnListPr
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => {
                   if (wasDragged.current) wasDragged.current = false
+                  else if (collapsed) onOpen?.()
                   else go(column)
                 }}
                 {...(heading !== null && {

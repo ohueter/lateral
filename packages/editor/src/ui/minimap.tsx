@@ -16,7 +16,7 @@ interface MinimapProps {
   scroller: HTMLElement | null
   /**
    * Shown as a narrow strip: only about one column of the picture, the one
-   * on screen. Dragging pulls the view along; a tap calls onOpen.
+   * on screen. Dragging up or down pulls the view along; a tap calls onOpen.
    */
   collapsed?: boolean
   /** Asks for the full map (and list of columns). */
@@ -34,8 +34,10 @@ interface MinimapProps {
  *
  * Narrow (`collapsed`), it shows a slice of the picture about one column
  * wide, which slides along so that the frame stays in its middle. There a
- * press does not jump: dragging moves the view by as much as the pointer
- * moves, as if pulling the frame, and a tap asks for the full map.
+ * press does not jump: dragging up or down moves the view by as much as the
+ * pointer moves, as if pulling the frame, and a tap asks for the full map.
+ * Sideways it does not move: the slice shows one column, and the columns
+ * are swiped through on the canvas itself.
  */
 export function Minimap({ editor, scroller, collapsed = false, onOpen }: MinimapProps) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -155,7 +157,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
 
     // A press on the narrow map: where it started, and whether it has moved
     // far enough to be a drag. Null on the full map, where a press jumps.
-    let pull: { x: number; y: number; left: number; top: number; moved: boolean } | null = null
+    let pull: { x: number; y: number; top: number; moved: boolean } | null = null
 
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0) return
@@ -165,7 +167,6 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
         pull = {
           x: event.clientX,
           y: event.clientY,
-          left: scroller.scrollLeft,
           top: scroller.scrollTop,
           moved: false,
         }
@@ -190,7 +191,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
         scroller.classList.add("is-panning")
       }
       if (scale.x <= 0 || scale.y <= 0) return
-      scroller.scrollTo({ left: pull.left + dx / scale.x, top: pull.top + dy / scale.y, behavior: "instant" })
+      scroller.scrollTo({ top: pull.top + dy / scale.y, behavior: "instant" })
     }
     const onEnd = (event: PointerEvent) => {
       if (!root.hasPointerCapture(event.pointerId)) return
