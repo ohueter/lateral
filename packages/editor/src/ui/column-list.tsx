@@ -243,7 +243,9 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
   }
 
   // Moves the column of one heading in front of the column of another.
-  const moveHeading = (from: number, place: number) => {
+  // `byTouch`: dropped by a finger. Then the editor is not focused, which
+  // would bring up the phone's keyboard; the toolbar has an undo button.
+  const moveHeading = (from: number, place: number, byTouch: boolean) => {
     const view = editor.view
     const fromColumn = headings[from].column
     const toColumn = columnForPlace(headings, place)
@@ -253,7 +255,7 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
     if (!moveColumn(tr, fromColumn, toColumn)) return
     view.dispatch(tr)
     // For undoing it with the keyboard.
-    view.focus()
+    if (!byTouch) view.focus()
     // The view stays on the column it showed, wherever that stands now.
     // (In the next frame: the editor may want to follow the cursor first.)
     if (!nearest) return
@@ -357,11 +359,12 @@ export function ColumnList({ editor, scroller }: ColumnListProps) {
   const onPointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (press.current?.pointer !== event.pointerId) return
     const dropped = dragRef.current
+    const byTouch = press.current.touch
     clearHold()
     press.current = null
     if (!dropped) return
     stopDrag.current?.()
-    if (dropped.place !== null) moveHeading(dropped.from, dropped.place)
+    if (dropped.place !== null) moveHeading(dropped.from, dropped.place, byTouch)
   }
 
   const onPointerCancel = () => {
