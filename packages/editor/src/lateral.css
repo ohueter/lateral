@@ -1024,8 +1024,8 @@ body {
   --lateral-corner-width: 254px;
 }
 
-/* On small screens only: the button above both that opens them or makes
-   them narrow (corner-toggle.tsx). As wide as the narrow strip, at its
+/* Where both start open (not on small screens): the button above them
+   that makes them narrow or opens them again (corner-toggle.tsx). As wide as the narrow strip, at its
    right edge, and looking like it. */
 .lateral-corner-toggle {
   flex: none;

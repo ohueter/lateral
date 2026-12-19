@@ -5,9 +5,10 @@ interface CornerToggleProps {
 }
 
 /**
- * The small button above the list of columns and the minimap, on small
- * screens: it opens them to their full width or makes them a narrow strip
- * again. Its chevron points the way they will go.
+ * The small button above the list of columns and the minimap, where they
+ * start open (not on small screens, where they start narrow): it makes them
+ * a narrow strip or opens them to their full width again. Its chevron
+ * points the way they will go.
  */
 export function CornerToggle({ narrow, onToggle }: CornerToggleProps) {
   const label = narrow ? "Open the list of columns and the minimap" : "Make the list of columns and the minimap narrow"

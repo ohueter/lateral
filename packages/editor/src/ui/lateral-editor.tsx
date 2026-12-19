@@ -213,12 +213,14 @@ export function LateralEditor({
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
 
   // On a small screen the list of columns and the minimap stand as a narrow
-  // strip until one of them, or the button above them, is tapped; a press in
-  // the canvas or the button makes them narrow again. Elsewhere they are
-  // always open.
+  // strip until one of them is tapped; a press in the canvas makes them
+  // narrow again. Elsewhere they start open, and a button above them makes
+  // them narrow and opens them again (a tap on the strip opens them too).
   const small = useMediaQuery(SMALL_SCREEN)
   const [cornerOpen, setCornerOpen] = useState(false)
-  const cornerNarrow = small && !cornerOpen
+  const [cornerFolded, setCornerFolded] = useState(false)
+  const cornerNarrow = small ? !cornerOpen : cornerFolded
+  const openCorner = () => (small ? setCornerOpen(true) : setCornerFolded(false))
   useEffect(() => {
     if (!canvas) return
     const close = () => setCornerOpen(false)
@@ -268,18 +270,18 @@ export function LateralEditor({
             </div>
           </div>
           <div className={cornerNarrow ? "lateral-corner is-collapsed" : "lateral-corner"}>
-            {small && <CornerToggle narrow={cornerNarrow} onToggle={() => setCornerOpen(cornerNarrow)} />}
+            {!small && <CornerToggle narrow={cornerNarrow} onToggle={() => setCornerFolded(!cornerFolded)} />}
             <ColumnList
               editor={editor}
               scroller={canvas}
               collapsed={cornerNarrow}
-              onOpen={() => setCornerOpen(true)}
+              onOpen={openCorner}
             />
             <Minimap
               editor={editor}
               scroller={canvas}
               collapsed={cornerNarrow}
-              onOpen={() => setCornerOpen(true)}
+              onOpen={openCorner}
             />
           </div>
         </div>
