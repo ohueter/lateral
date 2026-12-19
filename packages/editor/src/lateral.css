@@ -753,13 +753,6 @@ body {
   pointer-events: none;
 }
 
-/* Narrow, the frame is 4px inside the strip's outer edge (border and the
-   part of the padding it leaves, see minimap.tsx): its corners follow the
-   strip's, at that distance. */
-.lateral-corner.is-collapsed .lateral-minimap-frame {
-  border-radius: calc(var(--tt-radius-md) - 4px);
-}
-
 .lateral-block-drop-indicator {
   height: 3px;
 }
@@ -1125,7 +1118,11 @@ body {
   box-sizing: border-box;
   background: color-mix(in srgb, var(--lateral-accent) 10%, transparent);
   border: 1.5px solid var(--lateral-accent);
-  border-radius: 2px;
+  /* The box's radius less 4px: in the narrow map the frame is that far
+     inside the box's outer edge (border and the part of the padding it
+     leaves, see minimap.tsx), so the two corners follow each other. The
+     open map uses the same. */
+  border-radius: calc(var(--tt-radius-md) - 4px);
   pointer-events: none;
 }
 
