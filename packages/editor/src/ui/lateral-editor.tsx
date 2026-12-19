@@ -33,6 +33,7 @@ import { MarkdownMarks } from "@lateral/editor/extensions/markdown-marks"
 import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
 import { otherCursors } from "@lateral/editor/extensions/shared"
 import { fromEditorContent, isTitle, Title, toEditorContent } from "@lateral/editor/extensions/title"
+import { useMediaQuery } from "@lateral/editor/hooks/use-media-query"
 import { type EditorHost, EditorHostContext } from "@lateral/editor/ui/editor-host"
 import { EditorToolbar, ToolbarExtras } from "@lateral/editor/ui/editor-toolbar"
 import { ColumnList } from "@lateral/editor/ui/column-list"
@@ -47,6 +48,12 @@ export interface Collaborative {
   /** How this person appears to the others. */
   user: { name: string; color: string }
 }
+
+/**
+ * A phone's screen, upright (as narrow as the header's two rows, see
+ * lateral.css) or on its side (too low for the open list and map).
+ */
+const SMALL_SCREEN = "(max-width: 859px), (max-height: 599px)"
 
 interface LateralEditorProps {
   /**
@@ -208,9 +215,12 @@ export function LateralEditor({
   // watch and scroll it.
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
 
-  // The list of columns and the minimap stand as a narrow strip until one
-  // of them is tapped; a press in the canvas makes them narrow again.
+  // On a small screen the list of columns and the minimap stand as a narrow
+  // strip until one of them is tapped; a press in the canvas makes them
+  // narrow again. Elsewhere they are always open.
+  const small = useMediaQuery(SMALL_SCREEN)
   const [cornerOpen, setCornerOpen] = useState(false)
+  const cornerNarrow = small && !cornerOpen
   useEffect(() => {
     if (!canvas) return
     const close = () => setCornerOpen(false)
@@ -254,17 +264,17 @@ export function LateralEditor({
               </button>
             </div>
           </div>
-          <div className={cornerOpen ? "lateral-corner" : "lateral-corner is-collapsed"}>
+          <div className={cornerNarrow ? "lateral-corner is-collapsed" : "lateral-corner"}>
             <ColumnList
               editor={editor}
               scroller={canvas}
-              collapsed={!cornerOpen}
+              collapsed={cornerNarrow}
               onOpen={() => setCornerOpen(true)}
             />
             <Minimap
               editor={editor}
               scroller={canvas}
-              collapsed={!cornerOpen}
+              collapsed={cornerNarrow}
               onOpen={() => setCornerOpen(true)}
             />
           </div>
