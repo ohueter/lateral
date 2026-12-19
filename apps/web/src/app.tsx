@@ -119,32 +119,9 @@ export default function App() {
         id={route.id}
         identity={identity}
         onIdentity={changeIdentity}
-        actions={
-          <>
-            <button type="button" className="lateral-button" onClick={startNew} disabled={busy}>
-              New
-            </button>
-            <button
-              type="button"
-              className="lateral-button"
-              disabled={busy}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              Open…
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain"
-              className="hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0]
-                event.target.value = ""
-                if (file) void openFile(file)
-              }}
-            />
-          </>
-        }
+        onNew={startNew}
+        onOpen={() => fileInputRef.current?.click()}
+        busy={busy}
       >
         {error && (
           <p role="alert" className="lateral-error">
@@ -155,6 +132,18 @@ export default function App() {
           </p>
         )}
       </DocumentPage>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ""
+          if (file) void openFile(file)
+        }}
+      />
 
       {isOver && <div className="lateral-file-overlay">Drop to open this file as a new document</div>}
     </div>

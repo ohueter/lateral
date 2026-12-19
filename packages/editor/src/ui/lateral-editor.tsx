@@ -77,8 +77,9 @@ interface LateralEditorProps {
 
 /**
  * The editor: one Tiptap document that holds the title and, after it, the
- * columns. Above it is one header row with the toolbar in its middle. The
- * title is shown above the first column.
+ * columns. Above it is one header row with the toolbar in its middle; in a
+ * narrow window, such as a phone's, the toolbar is a second row below it.
+ * The title is shown above the first column.
  *
  * It knows nothing about files or storage. It gets content, reports changes,
  * and leaves the rest to whoever uses it.

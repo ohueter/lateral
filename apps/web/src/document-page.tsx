@@ -5,6 +5,7 @@ import { LateralEditor } from "@lateral/editor/ui/lateral-editor"
 import { downloadMarkdown } from "@lateral/web/files"
 import type { Identity } from "@lateral/web/identity"
 import { People } from "@lateral/web/people"
+import { HeaderMenu } from "@lateral/web/header-menu"
 import { forgetDocument, rememberDocument } from "@lateral/web/recent"
 import { navigate } from "@lateral/web/route"
 import { Session } from "@lateral/web/session"
@@ -18,14 +19,18 @@ interface DocumentPageProps {
   id: string
   identity: Identity
   onIdentity: (identity: Identity) => void
-  /** The buttons that make new documents, from App. */
-  actions: ReactNode
+  /** Makes a new, empty document (App does). */
+  onNew: () => void
+  /** Asks for a markdown file to open as a new document (App does). */
+  onOpen: () => void
+  /** A new document is being made: New and Open wait. */
+  busy: boolean
   /** Shown below the header, such as an error from App. */
   children?: ReactNode
 }
 
 /** A document online, edited together with whoever else has it open. */
-export function DocumentPage({ id, identity, onIdentity, actions, children }: DocumentPageProps) {
+export function DocumentPage({ id, identity, onIdentity, onNew, onOpen, busy, children }: DocumentPageProps) {
   const [session, setSession] = useState<Session | null>(null)
   const [connection, setConnection] = useState<Connection>("connecting")
   // True once the document has come from the server. Stays true when the
@@ -95,6 +100,8 @@ export function DocumentPage({ id, identity, onIdentity, actions, children }: Do
     )
   }
 
+  const download = () => downloadMarkdown(fromSharedDocument(session.doc))
+
   return (
     <LateralEditor
       key={id}
@@ -110,15 +117,23 @@ export function DocumentPage({ id, identity, onIdentity, actions, children }: Do
         <>
           <ConnectionDot connection={problem === "full" ? "disconnected" : connection} />
           <People awareness={session.provider.awareness} identity={identity} onIdentity={onIdentity} />
-          {actions}
-          <ShareButton />
-          <button
-            type="button"
-            className="lateral-button is-primary"
-            onClick={() => downloadMarkdown(fromSharedDocument(session.doc))}
-          >
-            Download
-          </button>
+          {/* All four in a row where there is room, else behind one menu
+              button. Which one shows is up to the stylesheet. */}
+          <div className="lateral-header-actions">
+            <button type="button" className="lateral-button" onClick={onNew} disabled={busy}>
+              New
+            </button>
+            <button type="button" className="lateral-button" onClick={onOpen} disabled={busy}>
+              Open…
+            </button>
+            <ShareButton />
+            <button type="button" className="lateral-button is-primary" onClick={download}>
+              Download
+            </button>
+          </div>
+          <div className="lateral-header-menu">
+            <HeaderMenu onNew={onNew} onOpen={onOpen} onDownload={download} busy={busy} />
+          </div>
         </>
       }
     >
