@@ -1003,6 +1003,9 @@ body {
   max-height: calc(100% - 3rem);
   /* The room between the two belongs to the canvas. */
   pointer-events: none;
+  /* Both are this wide, always: the minimap's picture at its widest
+     (240px, see minimap.tsx), its padding and its border. */
+  --lateral-corner-width: 254px;
 }
 
 .lateral-minimap,
@@ -1024,6 +1027,11 @@ body {
   --map-heading: var(--lateral-accent);
 
   flex: none;
+  /* As wide as the list above it. The picture keeps the canvas's shape,
+     which can leave it narrower: then it stands in the middle. */
+  display: flex;
+  justify-content: center;
+  width: var(--lateral-corner-width);
   cursor: pointer;
   touch-action: none;
 }
@@ -1071,8 +1079,7 @@ body {
 }
 
 .lateral-outline {
-  /* As wide as the minimap at its widest: 240px, its padding and border. */
-  width: 254px;
+  width: var(--lateral-corner-width);
   flex: 0 1 auto;
   display: flex;
   flex-direction: column;
