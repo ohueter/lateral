@@ -1,3 +1,5 @@
+import { nearestColumn } from "@lateral/editor/extensions/scroll"
+
 /** How far a finger moves before its direction counts. */
 const SLOP = 10
 /** No scrolling for this long after the finger left: the swipe is over. */
@@ -32,7 +34,7 @@ export function holdColumnWhileSwiping(canvas: HTMLElement): () => void {
   }
 
   const hold = () => {
-    const column = middleColumn(canvas)
+    const column = nearestColumn(canvas, canvas.querySelectorAll<HTMLElement>(".lateral-column"))
     if (column === held) return
     release()
     if (!column) return
@@ -97,21 +99,4 @@ export function holdColumnWhileSwiping(canvas: HTMLElement): () => void {
     canvas.removeEventListener("scroll", onScroll)
     canvas.removeEventListener("scrollend", onScrollEnd)
   }
-}
-
-/** The column whose middle is nearest the middle of the canvas. */
-function middleColumn(canvas: HTMLElement): HTMLElement | null {
-  const box = canvas.getBoundingClientRect()
-  const middle = box.left + box.width / 2
-  let best: HTMLElement | null = null
-  let bestDistance = Infinity
-  for (const column of canvas.querySelectorAll<HTMLElement>(".lateral-column")) {
-    const rect = column.getBoundingClientRect()
-    const distance = Math.abs(rect.left + rect.width / 2 - middle)
-    if (distance < bestDistance) {
-      best = column
-      bestDistance = distance
-    }
-  }
-  return best
 }

@@ -9,22 +9,22 @@ const MAX = { width: 240, height: 160 }
 const MIN_HEIGHT = 120
 /** How far the pointer moves on the narrow map before a press is a drag, not a tap. */
 const PULL_START = 4
-/** Room left and right of the frame in the narrow map, so all of it shows. */
-const NARROW_MARGIN = 1
+/** Room left and right of the column in the narrow map, inside the frame. */
+const NARROW_MARGIN = 2
 /**
- * How far the frame reaches out on each side in the narrow map, beyond the
- * part of the canvas it stands for: into the strip's padding, so that it
- * stands clear of the column inside it.
+ * How far the frame reaches out on each side of the column in the narrow
+ * map: past NARROW_MARGIN into the strip's padding, so that it stands clear
+ * of the column inside it.
  */
-const NARROW_FRAME_GROW = 3
+const NARROW_FRAME_GROW = 4
 
 interface MinimapProps {
   editor: Editor | null
   /** The canvas: the element that scrolls. */
   scroller: HTMLElement | null
   /**
-   * Shown as a narrow strip: only about one column of the picture, the one
-   * on screen. Dragging up or down pulls the view along; a tap calls onOpen.
+   * Shown as a narrow strip: only the column in the middle of the window.
+   * Dragging up or down pulls the view along; a tap calls onOpen.
    */
   collapsed?: boolean
   /** Asks for the full map (and list of columns). */
@@ -40,11 +40,12 @@ interface MinimapProps {
  * The picture is drawn on a canvas element from the positions the browser
  * has already worked out, so it needs no second copy of the document.
  *
- * Narrow (`collapsed`), the picture is squeezed sideways until the frame,
- * and with it the column on screen, fits into the narrow strip whole; up and
- * down it stays as it is. It slides along so that the frame stays in the
- * middle. There a
- * press does not jump: dragging up or down moves the view by as much as the
+ * Narrow (`collapsed`), it shows only the column in the middle of the
+ * window, squeezed sideways until it fits into the narrow strip; up and down
+ * it stays as it is. The frame goes round that column and shows how far down
+ * the view is. When another column comes to the middle, the map shows that
+ * one. It looks the same however wide the window is. There a press does not
+ * jump: dragging up or down moves the view by as much as the
  * pointer moves, as if pulling the frame, and a tap asks for the full map.
  * Sideways it does not move: the slice shows one column, and the columns
  * are swiped through on the canvas itself.
@@ -75,28 +76,31 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
 
     let scale: Scale = { x: 0, y: 0 }
     let request = 0
+    // Narrow: the column shown, and where it is on the canvas (its left
+    // edge and width, in the canvas's measurements).
+    let shown: { column: Element; left: number; width: number } | null = null
+
+    const columns = () => editor.view.dom.querySelectorAll(":scope > .lateral-column")
 
     const contentSize = () => ({ width: scroller.scrollWidth, height: scroller.scrollHeight })
     const viewportSize = () => ({ width: scroller.clientWidth, height: scroller.clientHeight })
 
     const placeFrame = () => {
       const viewport = viewportSize()
-      const narrow = collapsedRef.current
-      // Narrow, the picture slides so that the frame stays in the middle of
-      // the slice, even at the first or last column: beyond the picture's
-      // ends the slice is simply empty.
-      let offset = 0
-      if (narrow) {
-        const middle = (scroller.scrollLeft + viewport.width / 2) * scale.x
-        offset = middle - slice.clientWidth / 2
+      // Narrow, another column may have come to the middle: draw that one.
+      if (collapsedRef.current && shown && nearestColumn(scroller, columns()) !== shown.column) {
+        drawSoon()
       }
+      const narrow = collapsedRef.current ? shown : null
+      // Narrow, the column shown stands in the middle of the slice, and the
+      // frame goes round it, reaching out into the padding.
+      const offset = narrow ? (narrow.left + narrow.width / 2) * scale.x - slice.clientWidth / 2 : 0
       strip.style.transform = `translateX(${-offset}px)`
-      // The frame is not cut off with the picture: narrow, it reaches out
-      // into the padding.
       const grow = narrow ? NARROW_FRAME_GROW : 0
-      const left = scroller.scrollLeft * scale.x - offset - grow
+      const left = (narrow ? narrow.left : scroller.scrollLeft) * scale.x - offset - grow
+      const width = (narrow ? narrow.width : viewport.width) * scale.x
       frame.style.transform = `translate(${left}px, ${scroller.scrollTop * scale.y}px)`
-      frame.style.width = `${viewport.width * scale.x + 2 * grow}px`
+      frame.style.width = `${width + 2 * grow}px`
       frame.style.height = `${viewport.height * scale.y}px`
     }
 
@@ -119,10 +123,20 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
     const draw = () => {
       const content = contentSize()
       scale = mapScale(content, MAX, MIN_HEIGHT)
+      // Where the canvas's top left corner is on screen right now.
+      const bounds = scroller.getBoundingClientRect()
+      const originX = bounds.left - scroller.scrollLeft
+      const originY = bounds.top - scroller.scrollTop
+
+      shown = null
       if (collapsedRef.current) {
+        const column = nearestColumn(scroller, columns())
+        const rect = column?.getBoundingClientRect()
         const room = narrowWidth() - 2 * NARROW_MARGIN
-        const viewport = viewportSize().width
-        if (room > 0 && viewport > 0) scale = { ...scale, x: room / viewport }
+        if (column && rect && rect.width > 0 && room > 0) {
+          shown = { column, left: rect.left - originX, width: rect.width }
+          scale = { ...scale, x: room / rect.width }
+        }
       }
       const width = Math.max(1, Math.round(content.width * scale.x))
       const height = Math.max(1, Math.round(content.height * scale.y))
@@ -139,15 +153,13 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       // From here on, drawing uses the canvas's own measurements.
       context.setTransform(sharp * scale.x, 0, 0, sharp * scale.y, 0, 0)
 
-      // Where the canvas's top left corner is on screen right now.
-      const bounds = scroller.getBoundingClientRect()
-      const originX = bounds.left - scroller.scrollLeft
-      const originY = bounds.top - scroller.scrollTop
       // One pixel of the map, in the canvas's measurements. The two differ
       // when the map is stretched upwards.
       const pixel = { x: 1 / scale.x, y: 1 / scale.y }
 
-      for (const column of editor.view.dom.querySelectorAll(":scope > .lateral-column")) {
+      for (const column of columns()) {
+        // Narrow, only the column in the middle.
+        if (shown && column !== shown.column) continue
         const rect = column.getBoundingClientRect()
         const x = rect.left - originX
         const y = rect.top - originY
@@ -240,10 +252,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       }
       scroller.classList.remove("is-panning")
       // Settle on the column that is closest to the middle.
-      const closest = nearestColumn(
-        scroller,
-        editor.view.dom.querySelectorAll(":scope > .lateral-column"),
-      )
+      const closest = nearestColumn(scroller, columns())
       if (closest) centerColumn(scroller, closest)
     }
 
