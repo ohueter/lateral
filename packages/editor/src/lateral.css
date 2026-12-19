@@ -1025,18 +1025,18 @@ body {
 }
 
 /* Where both start open (not on small screens): the button above them
-   that makes them narrow or opens them again (corner-toggle.tsx). As wide as the narrow strip, at its
-   right edge, and looking like it. */
+   that makes them narrow or opens them again (corner-toggle.tsx). Square,
+   as wide as the narrow strip, at its right edge, and looking like it. */
 .lateral-corner-toggle {
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 44px;
-  height: 32px;
+  height: 44px;
   padding: 0;
   color: var(--lateral-muted);
-  background: var(--tt-bg-color);
+  background-color: var(--tt-bg-color);
   border: 1px solid var(--tt-border-color);
   border-radius: var(--tt-radius-md);
   box-shadow: var(--tt-shadow-elevated-md);
@@ -1048,8 +1048,14 @@ body {
 /* Only where there is a pointer: on a touch screen the colour would stay
    after a tap. */
 @media (hover: hover) {
+  /* Grey like the other buttons when pointed at (.lateral-button), laid
+     over the white, so the canvas does not show through. */
   .lateral-corner-toggle:hover {
-    color: var(--lateral-accent);
+    background-image: linear-gradient(var(--tt-gray-light-a-50), var(--tt-gray-light-a-50));
+  }
+
+  .dark .lateral-corner-toggle:hover {
+    background-image: linear-gradient(var(--tt-gray-dark-a-100), var(--tt-gray-dark-a-100));
   }
 }
 
