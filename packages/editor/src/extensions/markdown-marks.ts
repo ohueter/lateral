@@ -443,6 +443,14 @@ export const MarkdownMarks = Extension.create({
                 }),
               )
             }
+            if (block.kind === "quote") {
+              const { $head } = state.selection
+              decorations.push(
+                Decoration.node($head.before(-1), $head.after(-1), {
+                  class: "lateral-md-active-quote",
+                }),
+              )
+            }
             return DecorationSet.create(state.doc, decorations)
           },
 

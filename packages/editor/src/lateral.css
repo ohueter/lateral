@@ -1396,25 +1396,39 @@ body {
   pointer-events: none;
 }
 
-/* A list item: the marker stands where the bullet, number or checkbox was,
-   to the left of the text, so the text does not move. */
-.lateral-editor li > p.lateral-md-active,
-.lateral-editor li > div > p.lateral-md-active {
-  position: relative;
+/* A list item or a quoted paragraph with the cursor in it looks like its
+   line in the file, as in a text editor: the marker (- , 1. , - [ ] , > )
+   stands at the start of the line, where the bullet, number, checkbox or
+   bar was, and the text follows it. So the text moves a little to the
+   left; a line that wraps goes on at the start of the line, too. */
+.lateral-editor li > p.lateral-md-active {
+  /* The list's indent: the template's ul and ol, padding-left. */
+  margin-left: -1.5em;
 }
 
-.lateral-editor li .lateral-md-field[data-kind="list"] {
-  position: absolute;
-  top: 0;
-  right: 100%;
+.lateral-editor blockquote > p.lateral-md-active {
+  /* The quote's indent: the template's blockquote, padding-left. */
+  margin-left: -1em;
 }
 
 .lateral-editor li.lateral-md-active-item::marker {
   color: transparent;
 }
 
+/* A task's line starts where its checkbox was. */
 .tiptap.ProseMirror.lateral-editor li.lateral-md-active-item > label {
-  visibility: hidden;
+  display: none;
+}
+
+/* A ticked task is plain text there, too: not struck through or pale. */
+.tiptap.ProseMirror.lateral-editor ul[data-type="taskList"] li.lateral-md-active-item > div > p.lateral-md-active,
+.tiptap.ProseMirror.lateral-editor ul[data-type="taskList"] li.lateral-md-active-item > div > p.lateral-md-active span {
+  opacity: 1;
+  text-decoration: none;
+}
+
+.tiptap.ProseMirror.lateral-editor blockquote.lateral-md-active-quote::before {
+  display: none;
 }
 
 /* The markdown around formatted text, such as the ** of bold or the [ and
