@@ -38,7 +38,7 @@ const LIST_SPEED = 240
  * edge), so that neither a finger nor the line where it would land covers
  * it. A finger covers more than a mouse pointer.
  */
-const GHOST_LIFT = { mouse: 16, touch: 36 }
+const GHOST_LIFT = { mouse: 4, touch: 16 }
 
 /** A heading of the list on its way to a new place. */
 interface Drag {
