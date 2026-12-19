@@ -40,6 +40,7 @@ import { EditorToolbar, ToolbarExtras } from "@lateral/editor/ui/editor-toolbar"
 import { ColumnList } from "@lateral/editor/ui/column-list"
 import { Minimap } from "@lateral/editor/ui/minimap"
 import { CornerToggle } from "@lateral/editor/ui/corner-toggle"
+import { holdColumnWhileSwiping } from "@lateral/editor/ui/hold-column"
 
 /** A document edited together with others. */
 export interface Collaborative {
@@ -223,6 +224,11 @@ export function LateralEditor({
     const close = () => setCornerOpen(false)
     canvas.addEventListener("pointerdown", close)
     return () => canvas.removeEventListener("pointerdown", close)
+  }, [canvas])
+
+  // A swipe up or down stays in its column (see hold-column.ts).
+  useEffect(() => {
+    if (canvas) return holdColumnWhileSwiping(canvas)
   }, [canvas])
 
   // The room beside the first and the last column follows their widths.

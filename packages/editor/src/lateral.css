@@ -330,6 +330,13 @@ body {
   scroll-snap-type: none;
 }
 
+/* During a swipe up or down, only the column it started in is a place to
+   snap to, so the swipe cannot end in the column beside it
+   (hold-column.ts). */
+.lateral-canvas.is-holding-column .lateral-column:not(.is-snap-held) {
+  scroll-snap-align: none;
+}
+
 /* Holds the canvas and what floats above it. Its height is the measure for
    the shortest a column can be (100cqh below). */
 .lateral-canvas-wrap {
