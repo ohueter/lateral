@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react"
-import { CLOSE_CODES, KEEP_UNUSED_DAYS, MAX_DOCUMENT_BYTES } from "@lateral/config/collab"
+import { CLOSE_CODES, KEEP_UNUSED_DAYS } from "@lateral/config/collab"
 import { fromSharedDocument } from "@lateral/editor/model/shared-document"
 import { LateralEditor } from "@lateral/editor/ui/lateral-editor"
 import { downloadMarkdown } from "@lateral/web/files"
@@ -139,8 +139,8 @@ export function DocumentPage({ id, identity, onIdentity, onNew, onOpen, busy, ch
     >
       {problem === "full" && (
         <p role="alert" className="lateral-error">
-          This document has reached its size limit of {Math.round(MAX_DOCUMENT_BYTES / 1_000_000)} MB, and
-          your last change was not saved. Download it to keep what you see.
+          This document has grown as big as a document online can be, and your last change was not
+          saved. Download it to keep what you see.
         </p>
       )}
       {problem !== "full" && connection === "disconnected" && (

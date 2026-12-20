@@ -2,7 +2,7 @@ import { customAlphabet } from "nanoid"
 import {
   DOCUMENT_ID_ALPHABET,
   DOCUMENT_ID_LENGTH,
-  MAX_DOCUMENT_BYTES,
+  MAX_STATE_BYTES,
   NEW_DOCUMENT_LIMIT,
 } from "@lateral/config/collab"
 import { hashedAddress, isUsableFirstState } from "@lateral/collab/first-state"
@@ -30,11 +30,11 @@ export async function createDocument(request: Request, env: Env): Promise<Respon
     })
   }
 
-  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_DOCUMENT_BYTES) {
+  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_STATE_BYTES) {
     return answer({ error: "tooLarge" }, 413)
   }
   const state = new Uint8Array(await request.arrayBuffer())
-  if (state.byteLength > MAX_DOCUMENT_BYTES) return answer({ error: "tooLarge" }, 413)
+  if (state.byteLength > MAX_STATE_BYTES) return answer({ error: "tooLarge" }, 413)
   if (!isUsableFirstState(state)) return answer({ error: "invalid" }, 400)
 
   // Two equal ids are next to impossible; trying again costs nothing.

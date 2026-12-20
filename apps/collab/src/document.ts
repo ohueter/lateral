@@ -1,7 +1,7 @@
 import type { Connection, WSMessage } from "partyserver"
 import { YServer } from "y-partyserver"
 import * as Y from "yjs"
-import { CLOSE_CODES, KEEP_UNUSED_DAYS, MAX_DOCUMENT_BYTES, SAVE_DELAY } from "@lateral/config/collab"
+import { CLOSE_CODES, KEEP_UNUSED_DAYS, MAX_STATE_BYTES, SAVE_DELAY } from "@lateral/config/collab"
 
 /** Keys in the Durable Object's storage. */
 const CREATED = "created"
@@ -76,7 +76,7 @@ export class Document extends YServer {
       if (bytes > 0 && first === SYNC_MESSAGE) {
         // A change that would make the document too big is not taken. The
         // browser learns why from the close code and stops editing.
-        if (this.#size + bytes > MAX_DOCUMENT_BYTES) {
+        if (this.#size + bytes > MAX_STATE_BYTES) {
           connection.close(CLOSE_CODES.documentFull, "The document has reached its size limit")
           return
         }

@@ -26,8 +26,22 @@ export function isDocumentId(text: string): boolean {
  */
 export const SHARED = { content: "default", meta: "meta" }
 
-/** The most a document may hold, in bytes of its shared state. */
-export const MAX_DOCUMENT_BYTES = 1_000_000
+/**
+ * The largest markdown file that can be opened, in bytes as it is on disk.
+ * This is the limit the pages name.
+ */
+export const MAX_FILE_BYTES = 1_000_000
+
+/**
+ * The most a document may hold on the server, in bytes of its shared state
+ * (decided 2026-12-20). The shared state is bigger than the file: 1.4 to 2.4
+ * times for text, about 9 times for tables, whose every cell is three
+ * pieces. The server keeps all of it in memory, about 25 bytes for each byte
+ * of a table's state, and a Worker has 128 MB. So any file of text up to
+ * MAX_FILE_BYTES fits, with room for what editing adds, and a file of
+ * tables up to about a third of that.
+ */
+export const MAX_STATE_BYTES = 3_000_000
 
 /**
  * How many documents one IP address may create per period. Cloudflare's
@@ -61,6 +75,6 @@ export const PATHS = {
 export const CLOSE_CODES = {
   /** No document with this id was ever created, or it has been removed. */
   unknownDocument: 4404,
-  /** The document has reached MAX_DOCUMENT_BYTES; the last change was not taken. */
+  /** The document has reached MAX_STATE_BYTES; the last change was not taken. */
   documentFull: 4413,
 }

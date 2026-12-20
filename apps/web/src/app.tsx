@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react"
 
+import { MAX_FILE_BYTES } from "@lateral/config/collab"
 import exampleMarkdown from "@lateral/editor/example.md?raw"
 import { isValidContent } from "@lateral/editor/extensions/schema"
 import { type LateralDocument, newDocument } from "@lateral/editor/model/document"
@@ -9,7 +10,7 @@ import { isMarkdownFile, readMarkdownFile } from "@lateral/web/files"
 import { type Identity, loadIdentity, saveIdentity } from "@lateral/web/identity"
 import { recentDocuments, rememberDocument } from "@lateral/web/recent"
 import { documentPath, navigate, routeOf, usePathname } from "@lateral/web/route"
-import { createDocument } from "@lateral/web/server"
+import { createDocument, FILE_LIMIT } from "@lateral/web/server"
 import { StartPage } from "@lateral/web/start-page"
 
 export default function App() {
@@ -54,6 +55,10 @@ export default function App() {
     async (file: File) => {
       if (!isMarkdownFile(file)) {
         setError(`"${file.name}" does not look like a markdown file.`)
+        return
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        setError(`"${file.name}" is bigger than ${FILE_LIMIT}, the most a document can be.`)
         return
       }
       try {

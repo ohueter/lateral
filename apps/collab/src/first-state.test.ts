@@ -1,6 +1,6 @@
 import * as Y from "yjs"
 import { describe, expect, it } from "vitest"
-import { MAX_DOCUMENT_BYTES, SHARED } from "@lateral/config/collab"
+import { MAX_STATE_BYTES, SHARED } from "@lateral/config/collab"
 import { hashedAddress, isUsableFirstState } from "@lateral/collab/first-state"
 
 function stateWith(text: string): Uint8Array {
@@ -23,7 +23,7 @@ describe("first state", () => {
   })
 
   it("refuses a document over the size limit", () => {
-    expect(isUsableFirstState(stateWith("x".repeat(MAX_DOCUMENT_BYTES)))).toBe(false)
+    expect(isUsableFirstState(stateWith("x".repeat(MAX_STATE_BYTES)))).toBe(false)
   })
 })
 
