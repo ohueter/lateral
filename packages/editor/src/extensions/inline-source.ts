@@ -14,7 +14,11 @@ export type { Link }
  * typed and deleted. What the text then says is what counts. `*bold**` is
  * no longer bold, as in a file, and a link goes where its address says.
  *
- * The backticks of code are the exception: they are always there.
+ * Code is no exception (since 2026-12-20): its backticks are text while the
+ * cursor is in it. Elsewhere they are only drawn (see CodeTicks in
+ * inline-source-plugin.ts), so that they are not part of the shared
+ * document. As text in every piece of code they made a document with much
+ * code twice as big, and the first editor to open it wrote them all in.
  *
  * This file is the logic of that, on one line of text taken as a row of
  * cells. It knows nothing about the document or the screen (see
@@ -310,6 +314,9 @@ function canonical(kind: Kind, text: string, link?: Link | null): [open: string,
   return [ticks + pad, pad + ticks]
 }
 
+/** The backticks a file would have in front of and behind this code. */
+export const codeTicks = (code: string) => canonical("code", code)
+
 const open = (cells: readonly Cell[]) => constructsIn(cells, (i) => !cells[i].marker)
 
 /** Closed formatted text: a run of cells with a formatting that no markers stand for. */
@@ -412,7 +419,7 @@ export function settle(cells: readonly Cell[], cursor: number | null, lean: -1 |
   }
 
   // Close what the cursor has left.
-  const stays = (kind: Kind, span: Span) => kind === "code" || touches(span)
+  const stays = (_kind: Kind, span: Span) => touches(span)
   const constructs = open(line)
   remove(
     constructs.filter((construct) => !stays(construct.kind, spanOf(line, construct))).flatMap(markerCells),

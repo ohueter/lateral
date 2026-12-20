@@ -75,6 +75,9 @@ function formatted() {
   return parts.join("")
 }
 
+/** The block with this text as it is shown, with the backticks that are only drawn. */
+const drawn = (blockText: string) => (editor.view.nodeDOM(block(blockText) - 1) as HTMLElement).textContent
+
 const file = () => {
   const { title, content } = fromEditorContent(editor.getJSON())
   return serializeMarkdown({ title, frontMatter: "", content }).trim()
@@ -164,7 +167,8 @@ describe("typing markdown", () => {
     editing("x ")
     cursorBehind("x ", "x ")
     type("*a* ~~b~~ `c*d` e")
-    expect(formatted()).toBe("x a[italic] b[strike] ‹`›c*d[code]‹`› e")
+    expect(formatted()).toBe("x a[italic] b[strike] c*d[code] e")
+    expect(drawn("x a b c*d e")).toBe("x a b `c*d` e")
     expect(file()).toBe("x *a* ~~b~~ `c*d` e")
   })
 
@@ -329,11 +333,11 @@ describe("undo", () => {
     type("`x*y` then **bold**")
     move(-1)
     backspace()
-    expect(formatted()).toBe("say ‹`›x*y[code]‹`› then *‹*›bold[italic]‹*›")
+    expect(formatted()).toBe("say x*y[code] then *‹*›bold[italic]‹*›")
     type("*")
-    expect(formatted()).toBe("say ‹`›x*y[code]‹`› then ‹**›bold[bold]‹**›")
+    expect(formatted()).toBe("say x*y[code] then ‹**›bold[bold]‹**›")
     move(-12)
-    expect(formatted()).toBe("say ‹`›x*y[code]‹`› then bold[bold]")
+    expect(formatted()).toBe("say x*y[code] then bold[bold]")
     while (editor.can().undo()) editor.commands.undo()
     cursorBehind("next", "ne")
     expect(JSON.stringify(editor.getJSON())).toBe(before)
@@ -351,44 +355,69 @@ describe("undo", () => {
 })
 
 describe("the backticks of code", () => {
-  test("are there from the start, wherever the cursor is", () => {
+  test("are text where the cursor is and only drawn elsewhere", () => {
     editing("one `two` three\n\nfour `five`")
-    cursorBehind("four `five`", "fo")
-    expect(formatted()).toBe("four ‹`›five[code]‹`›")
-    cursorBehind("one `two` three", "o")
+    cursorBehind("four five", "fo")
+    expect(formatted()).toBe("four five[code]")
+    expect(drawn("four five")).toBe("four `five`")
+    expect(drawn("one two three")).toBe("one `two` three")
+    cursorBehind("one two three", "one t")
     expect(formatted()).toBe("one ‹`›two[code]‹`› three")
+    // Not drawn as well.
+    expect(drawn("one `two` three")).toBe("one `two` three")
     expect(file()).toBe("one `two` three\n\nfour `five`")
   })
 
-  test("stay when the cursor leaves the code", () => {
+  test("opening a document puts none into it", () => {
+    // In a shared document each would be a change that everyone receives:
+    // a file with much code grew twice as big as it was opened.
+    editing("a `b` c\n\n| `x` | `y` |\n|---|---|\n| `z` | w |")
+    let markers = 0
+    editor.state.doc.descendants((node) => {
+      if (node.marks.some((mark) => mark.type.name === SYNTAX_MARK)) markers++
+    })
+    expect(markers).toBe(0)
+    expect(drawn("a b c")).toBe("a `b` c")
+    expect(drawn("z")).toBe("`z`")
+  })
+
+  test("go when the cursor leaves the code", () => {
     editing("x ")
     cursorBehind("x ", "x ")
-    type("`a` b")
-    expect(shown()).toBe("x `a` b|")
-    cursorBehind("x `a` b", "")
-    expect(formatted()).toBe("x ‹`›a[code]‹`› b")
+    type("`a`")
+    expect(shown()).toBe("x `a`|")
+    type(" b")
+    expect(shown()).toBe("x a b|")
+    expect(formatted()).toBe("x a[code] b")
+    expect(drawn("x a b")).toBe("x `a` b")
   })
 
   test("code that begins with a backtick has a space inside them, as in the file", () => {
     editing("x `` `a` `` y")
-    cursorBehind("x `` `a` `` y", "")
+    cursorBehind("x `a` y", "")
+    expect(formatted()).toBe("x `a`[code] y")
+    expect(drawn("x `a` y")).toBe("x `` `a` `` y")
+    cursorBehind("x `a` y", "x `")
     expect(formatted()).toBe("x ‹`` ›`a`[code]‹ ``› y")
     expect(file()).toBe("x `` `a` `` y")
   })
 
   test("are text in bold code too", () => {
     editing("x **`a`** y\n\nnext")
-    cursorBehind("x `a` y", "")
-    expect(formatted()).toBe("x ‹`›a[bold,code]‹`› y")
+    cursorBehind("x a y", "")
+    expect(formatted()).toBe("x a[bold,code] y")
+    expect(drawn("x a y")).toBe("x `a` y")
     move(2)
     expect(formatted()).toBe("x ‹**›‹`›a[bold,code]‹`›‹**› y")
   })
 
   test("one of them deleted: the code is plain text with a backtick", () => {
     editing("x `a` y")
+    cursorBehind("x a y", "x a")
     cursorBehind("x `a` y", "x `a`")
     backspace()
     expect(formatted()).toBe("x `a y")
+    expect(drawn("x `a y")).toBe("x `a y")
     expect(file()).toBe("x `a y")
   })
 

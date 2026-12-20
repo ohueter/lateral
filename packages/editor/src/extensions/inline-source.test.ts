@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { reread, settle, type Cell, type Kind } from "@lateral/editor/extensions/inline-source"
+import { codeTicks, reread, settle, type Cell, type Kind } from "@lateral/editor/extensions/inline-source"
 
 /**
  * A line from pieces: a string is plain text, `[text, ...kinds]` is text
@@ -295,23 +295,26 @@ describe("what is not source is not read", () => {
   })
 })
 
-describe("code always has its backticks", () => {
-  test("with the cursor elsewhere in the line, or in none", () => {
+describe("the backticks of code", () => {
+  test("are text only while the cursor is in the code, as the stars of bold", () => {
     const closed = () => line("a ", ["b", "code"], " c ", ["d", "bold"])
-    expect(text(settle(closed(), 0).cells)).toBe("a `b` c d")
-    expect(text(settle(closed(), null).cells)).toBe("a `b` c d")
+    expect(text(settle(closed(), 0).cells)).toBe("a b c d")
+    expect(text(settle(closed(), null).cells)).toBe("a b c d")
+    expect(text(settle(closed(), 3).cells)).toBe("a `b` c d")
   })
 
-  test("they stay when the cursor leaves, the stars of bold go", () => {
+  test("go when the cursor leaves, with the stars of bold", () => {
     const open = line("a ", { m: "`" }, ["b", "code"], { m: "`" }, " ", { m: "**" }, ["d", "bold"], { m: "**" })
-    expect(text(settle(open, 0).cells)).toBe("a `b` d")
+    expect(text(settle(open, 0).cells)).toBe("a b d")
   })
 
   test("code that begins or ends with a backtick gets a space inside them", () => {
-    const { cells } = settle(line(["`a`", "code"]), null)
+    const { cells } = settle(line(["`a`", "code"]), 1)
     expect(text(cells)).toBe("`` `a` ``")
     expect(markers(cells)).toBe("`` ... ``")
     expect(having(cells, "code")).toBe("...`a`...")
+    expect(codeTicks("`a`")).toEqual(["`` ", " ``"])
+    expect(codeTicks("a")).toEqual(["`", "`"])
   })
 
   test("typed with a space on both sides, the spaces are not code", () => {

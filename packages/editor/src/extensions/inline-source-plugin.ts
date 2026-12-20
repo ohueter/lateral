@@ -2,8 +2,9 @@ import { Mark as TiptapMark } from "@tiptap/core"
 import { Fragment, Slice, type Mark, type MarkType, type Node as PMNode } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { AddMarkStep, Mapping, RemoveMarkStep } from "@tiptap/pm/transform"
-import type { EditorView } from "@tiptap/pm/view"
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import {
+  codeTicks,
   constructsIn,
   KINDS,
   reread,
@@ -128,9 +129,7 @@ function lineOf(block: PMNode, start: number): Line {
 }
 
 /**
- * The textblocks that hold markers or should: those with markers in them,
- * and those with code, which always has its backticks. With the position
- * of their content.
+ * The textblocks that hold markers, with the position of their content.
  */
 function blocksWithMarkers(doc: PMNode, syntax: MarkType): { block: PMNode; start: number }[] {
   const found: { block: PMNode; start: number }[] = []
@@ -139,7 +138,7 @@ function blocksWithMarkers(doc: PMNode, syntax: MarkType): { block: PMNode; star
     if (!reads(node, syntax)) return false
     let has = false
     node.forEach((child) => {
-      if (child.marks.some((mark) => mark.type === syntax || mark.type.name === "code")) has = true
+      if (child.marks.some((mark) => mark.type === syntax)) has = true
     })
     if (has) found.push({ block: node, start: pos + 1 })
     return false
@@ -327,6 +326,106 @@ interface Since {
 
 export const inlineSourceKey = new PluginKey("lateralInlineSource")
 
+const codeTicksKey = new PluginKey<DecorationSet>("lateralCodeTicks")
+
+/** One end of a piece of code: its backticks, drawn and not in the document. */
+function tickWidget(pos: number, ticks: string, end: "open" | "close", marks: readonly Mark[]): Decoration {
+  return Decoration.widget(
+    pos,
+    () => {
+      const span = document.createElement("span")
+      span.className = `lateral-md-source lateral-md-tick lateral-md-tick-${end} lateral-md-tick-drawn`
+      span.textContent = ticks
+      return span
+    },
+    // Each end belongs to its code, so text typed beside it stays outside.
+    { side: end === "open" ? 1 : -1, marks: [...marks], key: `${end}${ticks}`, ignoreSelection: true },
+  )
+}
+
+/**
+ * The backticks of the code in one textblock whose backticks are not text,
+ * which is all code but where the cursor is.
+ */
+function codeTickWidgets(block: PMNode, start: number, syntax: MarkType): Decoration[] {
+  if (!reads(block, syntax)) return []
+  const found: Decoration[] = []
+  interface Run {
+    from: number
+    to: number
+    text: string
+    first: readonly Mark[]
+    last: readonly Mark[]
+    open: boolean
+  }
+  let run: Run | null = null
+  let behindOpening = false
+  const withoutCode = (marks: readonly Mark[]) => marks.filter((mark) => mark.type.name !== "code")
+  const finish = () => {
+    if (run && !run.open) {
+      const [open, close] = codeTicks(run.text)
+      found.push(tickWidget(run.from, open, "open", run.first), tickWidget(run.to, close, "close", run.last))
+    }
+    run = null
+  }
+  block.forEach((child, offset) => {
+    const marker = child.marks.find((mark) => mark.type === syntax)
+    const code = child.isText && !marker && child.marks.some((mark) => mark.type.name === "code")
+    if (code) {
+      const from = start + offset
+      const marks = withoutCode(child.marks)
+      if (run) {
+        run.to = from + child.nodeSize
+        run.text += child.text ?? ""
+        run.last = marks
+      } else {
+        run = { from, to: from + child.nodeSize, text: child.text ?? "", first: marks, last: marks, open: behindOpening }
+      }
+    } else {
+      finish()
+    }
+    behindOpening = marker?.attrs.kind === "code" && marker.attrs.end === "open"
+  })
+  finish()
+  return found
+}
+
+/** The drawn backticks of every piece of code in the document. */
+function allCodeTicks(doc: PMNode, syntax: MarkType): DecorationSet {
+  const found: Decoration[] = []
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true
+    found.push(...codeTickWidgets(node, pos + 1, syntax))
+    return false
+  })
+  return DecorationSet.create(doc, found)
+}
+
+/** The drawn backticks after a change: those of the textblocks it touched are found again. */
+function nextCodeTicks(tr: Transaction, set: DecorationSet, syntax: MarkType): DecorationSet {
+  let next = set.map(tr.mapping, tr.doc)
+  const size = tr.doc.content.size
+  const blocks = new Map<number, PMNode>()
+  tr.mapping.maps.forEach((map, i) => {
+    const rest = tr.mapping.slice(i + 1)
+    map.forEach((_oldFrom, _oldTo, from, to) => {
+      const a = Math.max(0, rest.map(from, -1) - 1)
+      const b = Math.min(size, rest.map(to, 1) + 1)
+      tr.doc.nodesBetween(a, b, (node, pos) => {
+        if (!node.isTextblock) return true
+        blocks.set(pos, node)
+        return false
+      })
+    })
+  })
+  for (const [pos, node] of blocks) {
+    const from = pos + 1
+    const to = from + node.content.size
+    next = next.remove(next.find(from, to)).add(tr.doc, codeTickWidgets(node, from, syntax))
+  }
+  return next
+}
+
 /** The block the cursor is in, if markdown is read there. */
 function cursorBlock(state: EditorState, syntax: MarkType): { block: PMNode; start: number } | null {
   const { $head } = state.selection
@@ -442,7 +541,7 @@ export function settleMarkers(
     const line = lineOf(found.block, found.start)
     const others = othersMarkers(line, who)
     if (found !== here) {
-      // The cursor is elsewhere: the markers go, but for those of code.
+      // The cursor is elsewhere: the markers go.
       const next = keepOthers(line, others, settle(line.cells, null).cells).cells
       if (apply(tr, line, next, syntax, who)) changed = true
       // Others' markers are looked at again, to take them out once they are gone.
@@ -524,6 +623,25 @@ export const InlineSource = TiptapMark.create<{ owners: MarkerOwners }>({
     let waiting: Since | null = null
 
     return [
+      // The backticks of code where the cursor is not: drawn, so that they
+      // are not part of the document (see inline-source.ts).
+      new Plugin({
+        key: codeTicksKey,
+        state: {
+          init: (_, state) => {
+            const syntax = state.schema.marks[SYNTAX_MARK]
+            return syntax ? allCodeTicks(state.doc, syntax) : DecorationSet.empty
+          },
+          apply(tr, set, _old, state) {
+            const syntax = state.schema.marks[SYNTAX_MARK]
+            return tr.docChanged && syntax ? nextCodeTicks(tr, set, syntax) : set
+          },
+        },
+        props: {
+          decorations: (state) => codeTicksKey.getState(state),
+        },
+      }),
+
       new Plugin({
         key: inlineSourceKey,
 
