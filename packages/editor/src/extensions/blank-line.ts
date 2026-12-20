@@ -2,6 +2,7 @@ import { Slice, type Node as PMNode, type ResolvedPos } from "@tiptap/pm/model"
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { canJoin, canSplit, type Mappable } from "@tiptap/pm/transform"
 import { COLUMN } from "@lateral/editor/model/columns"
+import { LISTS } from "@lateral/editor/extensions/list-join"
 
 /**
  * The empty line between two blocks, as a place the cursor can stand.
@@ -23,7 +24,6 @@ import { COLUMN } from "@lateral/editor/model/columns"
  */
 const HOLDERS = new Set([COLUMN, "blockquote", "listItem", "taskItem"])
 const ITEMS = new Set(["listItem", "taskItem"])
-const LISTS = new Set(["bulletList", "orderedList", "taskList"])
 
 /** Whether this place is an empty line: between two blocks that the file separates by one. */
 export function isBlankLine($pos: ResolvedPos): boolean {

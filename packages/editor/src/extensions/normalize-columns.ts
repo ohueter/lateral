@@ -2,6 +2,7 @@ import { Extension } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { type EditorState, Plugin, PluginKey, type Transaction } from "@tiptap/pm/state"
 import { isColumnHeading } from "@lateral/editor/extensions/column"
+import { joinNeighbourLists } from "@lateral/editor/extensions/list-join"
 import { isFromSharedDocument, isUndoOrRemote } from "@lateral/editor/extensions/shared"
 import { dropEmptyIntroduction, firstColumnIndex, isTitle, promoteTitle, TITLE } from "@lateral/editor/extensions/title"
 
@@ -47,14 +48,17 @@ export function normalizeColumns(tr: Transaction): Transaction {
 
 /**
  * Everything the editor's document must always fulfil: it begins with a
- * title, it keeps the column rule, and (the file's rule) a `#` heading at
- * the very start of a document without a title is the title.
+ * title, it keeps the column rule, (the file's rule) a `#` heading at the
+ * very start of a document without a title is the title, and two lists of
+ * the same kind never stand side by side.
  */
 export function normalizeDocument(tr: Transaction): Transaction {
   if (!isTitle(tr.doc.firstChild)) tr.insert(0, tr.doc.type.schema.nodes[TITLE].create())
   normalizeColumns(tr)
   // After the columns: only then is it certain what the very start is.
   promoteTitle(tr)
+  // Two lists of the same kind side by side are one list in the file.
+  joinNeighbourLists(tr)
   return tr
 }
 

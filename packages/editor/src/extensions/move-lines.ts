@@ -3,6 +3,7 @@ import { Fragment, type Node as PMNode } from "@tiptap/pm/model"
 import { type EditorState, TextSelection, type Transaction } from "@tiptap/pm/state"
 import { COLUMN } from "@lateral/editor/model/columns"
 import { firstColumnIndex } from "@lateral/editor/extensions/title"
+import { LISTS } from "@lateral/editor/extensions/list-join"
 
 /**
  * Alt+Up and Alt+Down move the line the cursor is in, as in VS Code.
@@ -26,7 +27,6 @@ import { firstColumnIndex } from "@lateral/editor/extensions/title"
  */
 
 /** The nodes whose children are the lines that move. */
-const LISTS = new Set(["bulletList", "orderedList", "taskList"])
 const CONTAINERS = new Set([COLUMN, ...LISTS, "blockquote", "table"])
 
 /** The lines from index `first` to `last` in the node at `depth`. */
