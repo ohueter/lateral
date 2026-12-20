@@ -1,4 +1,9 @@
-import type { Extensions, MarkdownLexerConfiguration, MarkdownToken } from "@tiptap/core"
+import type {
+  Extensions,
+  MarkdownLexerConfiguration,
+  MarkdownParseHelpers,
+  MarkdownToken,
+} from "@tiptap/core"
 import { Code } from "@tiptap/extension-code"
 import { Heading } from "@tiptap/extension-heading"
 import { Highlight } from "@tiptap/extension-highlight"
@@ -9,6 +14,7 @@ import { Subscript } from "@tiptap/extension-subscript"
 import { Superscript } from "@tiptap/extension-superscript"
 import { renderTableToMarkdown, Table, TableKit } from "@tiptap/extension-table"
 import { StarterKit } from "@tiptap/starter-kit"
+import { Callout, CalloutTitle, calloutFromQuote } from "@lateral/editor/extensions/callout"
 import { HorizontalRule } from "@lateral/editor/components/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension"
 import { CodeBlock } from "@lateral/editor/extensions/code-block"
 import { HtmlBlock } from "@lateral/editor/extensions/html-block"
@@ -86,6 +92,22 @@ function tagTokenizer(name: string, tag: string) {
   }
 }
 
+/**
+ * A quote whose first line starts with `[!type]` is a box (see callout.ts).
+ * This is decided while reading, where it still shows whether an empty line
+ * follows the first line.
+ */
+const readsBoxes = {
+  parseMarkdown(token: MarkdownToken, helpers: MarkdownParseHelpers) {
+    const tokens = token.tokens ?? []
+    const children = (helpers.parseBlockChildren ?? helpers.parseChildren)(tokens)
+    const [first, next] = tokens
+    const box =
+      first?.type === "paragraph" ? calloutFromQuote(first.raw ?? "", children, next?.type === "space") : null
+    return box ?? helpers.createNode("blockquote", undefined, children)
+  },
+}
+
 /** The link an image sits in, if any. */
 type LinkAttrs = { href?: string; title?: string | null }
 
@@ -101,11 +123,13 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
     StarterKit.extend({
       addExtensions() {
         const extensions: Extensions = this.parent?.() ?? []
-        return extensions.map((extension) =>
-          ["bold", "italic", "strike"].includes(extension.name)
-            ? (extension.extend(readAsSource) as typeof extension)
-            : extension,
-        )
+        return extensions.map((extension) => {
+          if (["bold", "italic", "strike"].includes(extension.name)) {
+            return extension.extend(readAsSource) as typeof extension
+          }
+          if (extension.name === "blockquote") return extension.extend(readsBoxes) as typeof extension
+          return extension
+        })
       },
     }).configure({
       // The editor supplies its own document node (a row of columns).
@@ -128,6 +152,8 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
     // formatting when the file is written: ==`code`==, not `==code==`.
     Code.extend({ excludes: "code", priority: 50, ...readAsSource }),
     CodeBlock,
+    Callout,
+    CalloutTitle,
     Heading.extend({
       // `## Title #` would lose its last character: markdown reads a `#` at
       // the end of a heading as decoration.

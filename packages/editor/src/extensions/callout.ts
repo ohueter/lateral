@@ -1,0 +1,401 @@
+import { type JSONContent, Node } from "@tiptap/core"
+import type { Node as PMNode } from "@tiptap/pm/model"
+import {
+  Bug,
+  Check,
+  ChevronRight,
+  CircleCheck,
+  CircleQuestionMark,
+  ClipboardList,
+  createElement,
+  type IconNode,
+  Info,
+  Lightbulb,
+  List,
+  MessageSquareExclamationPoint,
+  OctagonExclamationPoint,
+  Pencil,
+  Quote,
+  TriangleExclamationPoint,
+  X,
+  Zap,
+} from "lucide"
+
+/**
+ * Boxes: GitHub's alerts and Obsidian's callouts, read as one thing.
+ *
+ * In the file a box is a quote whose first line starts with its type:
+ *
+ *     > [!tip]- An optional title
+ *     > The text of the box.
+ *
+ * The type is any word, in any case. A `-` or `+` behind it makes the box
+ * foldable, starting folded or open. The file gets back what was read: the
+ * type as it was spelled, the sign and the title. See INFO-BOXES-AND-EMOJI.md
+ * next to the requirements for the decisions behind this.
+ */
+
+/** The colours of the boxes. Each has a CSS variable, see lateral.css. */
+type Colour = "blue" | "green" | "purple" | "yellow" | "red" | "cyan" | "orange" | "grey"
+
+interface Kind {
+  colour: Colour
+  icon: IconNode
+  /** The type whose colour this one starts with, for Obsidian's other names. */
+  like?: string
+}
+
+/**
+ * Every type GitHub and Obsidian know. Where both know a name, GitHub's
+ * colour and icon win. Obsidian's other names for a type are types of their
+ * own here, with a colour of their own that starts as the main type's.
+ */
+const KINDS: Record<string, Kind> = {
+  // GitHub's five.
+  note: { colour: "blue", icon: Info },
+  tip: { colour: "green", icon: Lightbulb },
+  important: { colour: "purple", icon: MessageSquareExclamationPoint },
+  warning: { colour: "yellow", icon: TriangleExclamationPoint },
+  caution: { colour: "red", icon: OctagonExclamationPoint },
+  // Obsidian's, with their other names.
+  abstract: { colour: "cyan", icon: ClipboardList },
+  summary: { colour: "cyan", icon: ClipboardList, like: "abstract" },
+  tldr: { colour: "cyan", icon: ClipboardList, like: "abstract" },
+  info: { colour: "blue", icon: Info },
+  todo: { colour: "blue", icon: CircleCheck },
+  hint: { colour: "green", icon: Lightbulb, like: "tip" },
+  success: { colour: "green", icon: Check },
+  check: { colour: "green", icon: Check, like: "success" },
+  done: { colour: "green", icon: Check, like: "success" },
+  question: { colour: "orange", icon: CircleQuestionMark },
+  help: { colour: "orange", icon: CircleQuestionMark, like: "question" },
+  faq: { colour: "orange", icon: CircleQuestionMark, like: "question" },
+  attention: { colour: "yellow", icon: TriangleExclamationPoint, like: "warning" },
+  failure: { colour: "red", icon: X },
+  fail: { colour: "red", icon: X, like: "failure" },
+  missing: { colour: "red", icon: X, like: "failure" },
+  danger: { colour: "red", icon: Zap },
+  error: { colour: "red", icon: Zap, like: "danger" },
+  bug: { colour: "red", icon: Bug },
+  example: { colour: "purple", icon: List },
+  quote: { colour: "grey", icon: Quote },
+  cite: { colour: "grey", icon: Quote, like: "quote" },
+}
+
+/** The types a box can have, with what each one starts out like. */
+export const CALLOUT_TYPES: ReadonlyArray<{ type: string; colour: Colour; like: string | null }> =
+  Object.entries(KINDS).map(([type, kind]) => ({ type, colour: kind.colour, like: kind.like ?? null }))
+
+/** The look of a type nobody defined: neutral, with a pencil. */
+const UNKNOWN: Kind = { colour: "grey", icon: Pencil }
+
+/**
+ * The name a type is known by: without Obsidian's options behind a `|`
+ * (`[!note|wide]`), in lower case. Null for a type neither tool knows.
+ */
+export function knownType(type: string): string | null {
+  const name = type.split("|")[0].toLowerCase()
+  return Object.hasOwn(KINDS, name) ? name : null
+}
+
+/** The title a box shows when it has none of its own: "Note" for `[!NOTE]`. */
+export function defaultTitle(type: string): string {
+  const name = type.split("|")[0]
+  return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()
+}
+
+/** The fold sign: none, or folded (`-`) or open (`+`) at the start. */
+export type Fold = "" | "-" | "+"
+
+export interface CalloutMarker {
+  /** The type as it is written, options and all: `NOTE`, `faq`, `note|wide`. */
+  type: string
+  fold: Fold
+}
+
+// The type: anything up to the `]`, but no space and no backslash. A
+// backslash in front of a character means it was escaped, and an escaped
+// first line is text.
+const MARKER = /^\[!([^\]\s\\]+)\]([+-]?)/
+
+/**
+ * The marker at the start of a box's first line in the file, if there is
+ * one: `[!NOTE]`, followed by a space or the end of the line. Returns it with
+ * what it stands for.
+ */
+export function readCalloutLine(line: string): (CalloutMarker & { text: string }) | null {
+  const match = MARKER.exec(line)
+  if (!match) return null
+  const rest = line.slice(match[0].length)
+  if (rest !== "" && !/^[ \t\n]/.test(rest)) return null
+  return { type: match[1], fold: match[2] as Fold, text: match[0] }
+}
+
+/**
+ * The marker as the field in front of a box's title holds it: `[!NOTE] `,
+ * ending with the space that separates it from the title, as `## ` does
+ * for a heading. Null for anything else.
+ */
+export function readCalloutMarker(text: string): CalloutMarker | null {
+  const match = /^\[!([^\]\s\\]+)\]([+-]?) $/.exec(text)
+  return match ? { type: match[1], fold: match[2] as Fold } : null
+}
+
+/** The marker of a box as the field in front of its title shows it. */
+export const calloutMarker = (attrs: { type: string; fold: string }) => `[!${attrs.type}]${attrs.fold} `
+
+// ---------- Reading from markdown ----------
+
+/** Splits text nodes at their first line end. Before it is the title line. */
+function splitAtLineEnd(content: JSONContent[]): { line: JSONContent[]; rest: JSONContent[] } {
+  const line: JSONContent[] = []
+  for (let i = 0; i < content.length; i++) {
+    const node = content[i]
+    if (node.type === "hardBreak") return { line, rest: content.slice(i + 1) }
+    const text = node.type === "text" ? (node.text ?? "") : ""
+    const end = text.indexOf("\n")
+    if (end === -1) {
+      line.push(node)
+      continue
+    }
+    const before = text.slice(0, end)
+    const after = text.slice(end + 1)
+    if (before) line.push({ ...node, text: before })
+    const rest = content.slice(i + 1)
+    return { line, rest: after ? [{ ...node, text: after }, ...rest] : rest }
+  }
+  return { line, rest: [] }
+}
+
+/** The content of a line without the spaces at its end. */
+function trimEnd(content: JSONContent[]): JSONContent[] {
+  const last = content[content.length - 1]
+  if (last?.type !== "text") return content
+  const text = (last.text ?? "").replace(/[ \t]+$/, "")
+  return text ? [...content.slice(0, -1), { ...last, text }] : content.slice(0, -1)
+}
+
+/**
+ * Makes a box of a quote that was read from markdown, if its first line
+ * starts with a marker. `first` is the first line as it stands in the file,
+ * `children` the quote's blocks as read, and `gap` whether an empty line
+ * followed the first line. Returns null for a plain quote.
+ */
+export function calloutFromQuote(first: string, children: JSONContent[], gap: boolean): JSONContent | null {
+  const marker = readCalloutLine(first)
+  const paragraph = children[0]
+  if (!marker || paragraph?.type !== "paragraph") return null
+  const content = paragraph.content ?? []
+  const lead = content[0]
+  if (lead?.type !== "text" || !lead.text?.startsWith(marker.text)) return null
+
+  // What follows the marker on its line is the title.
+  const behind = lead.text.slice(marker.text.length).replace(/^[ \t]+/, "")
+  const { line, rest } = splitAtLineEnd([...(behind ? [{ ...lead, text: behind }] : []), ...content.slice(1)])
+  const title: JSONContent = { type: "calloutTitle", ...(line.length ? { content: trimEnd(line) } : {}) }
+  // The lines after it in the same paragraph are the first paragraph of the text.
+  const body = rest.length ? [{ ...paragraph, content: rest }, ...children.slice(1)] : children.slice(1)
+  return {
+    type: "callout",
+    attrs: { type: marker.type, fold: marker.fold, gap: rest.length === 0 && gap },
+    content: [title, ...body],
+  }
+}
+
+// ---------- Writing to markdown ----------
+
+/**
+ * Whether a block can follow the first line directly, without an empty
+ * line, and still be read as the block it is. A paragraph then continues
+ * the first line's paragraph, which reading takes apart again.
+ */
+function followsDirectly(block: JSONContent): boolean {
+  switch (block.type) {
+    case "paragraph":
+    case "bulletList":
+    case "taskList":
+    case "codeBlock":
+    case "heading":
+    case "blockquote":
+    case "callout":
+      return true
+    // Only a numbered list that starts at 1 can interrupt a paragraph.
+    case "orderedList":
+      return (block.attrs?.start ?? 1) === 1
+    default:
+      return false
+  }
+}
+
+/** Puts `> ` in front of every line, and `>` alone on an empty one. */
+const quoted = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => (line.trim() === "" ? ">" : `> ${line}`))
+    .join("\n")
+
+// ---------- The nodes ----------
+
+/** The title line of a box. It may be empty; the box then shows its type. */
+export const CalloutTitle = Node.create({
+  name: "calloutTitle",
+  content: "inline*",
+  defining: true,
+
+  parseHTML: () => [
+    {
+      tag: "p[data-callout-title]",
+      priority: 60,
+      contentElement: (node) => (node as HTMLElement).querySelector("strong") ?? node,
+    },
+  ],
+  // Bold, so that a box copied into another app keeps a visible title.
+  renderHTML: () => ["p", { "data-callout-title": "", class: "lateral-callout-title" }, ["strong", 0]],
+
+  // The line is written by the box, behind its marker. A line break would
+  // end the line, so it becomes a space.
+  renderMarkdown: (node, helpers) =>
+    helpers
+      .renderChildren(node.content ?? [])
+      .replace(/[ \t]*(?:\\|  )?\n[ \t]*/g, " ")
+      .trim(),
+})
+
+/** Icons are drawn once per type and copied after that. */
+const drawn = new Map<IconNode, SVGElement>()
+function icon(node: IconNode): SVGElement {
+  let svg = drawn.get(node)
+  if (!svg) {
+    svg = createElement(node, { width: 16, height: 16, "aria-hidden": "true", "stroke-width": 2 })
+    drawn.set(node, svg)
+  }
+  return svg.cloneNode(true) as SVGElement
+}
+
+/** How each box view folds itself away and back, by its element. */
+const folders = new WeakMap<HTMLElement, (folded: boolean) => void>()
+
+/** Opens the folded box shown by this element, if it is one. */
+export function unfold(dom: unknown): void {
+  if (dom instanceof HTMLElement && dom.classList.contains("is-folded")) folders.get(dom)?.(false)
+}
+
+export const Callout = Node.create({
+  name: "callout",
+  group: "block",
+  content: "calloutTitle block*",
+  defining: true,
+
+  addAttributes() {
+    return {
+      type: { default: "note", rendered: false },
+      fold: { default: "", rendered: false },
+      // Whether an empty line follows the first line in the file.
+      gap: { default: false, rendered: false },
+    }
+  },
+
+  parseHTML: () => [
+    {
+      tag: "blockquote[data-callout]",
+      priority: 60,
+      getAttrs: (node) => {
+        const fold = (node as HTMLElement).dataset.fold ?? ""
+        return {
+          type: (node as HTMLElement).dataset.callout || "note",
+          fold: fold === "-" || fold === "+" ? fold : "",
+        }
+      },
+    },
+  ],
+  renderHTML: ({ node }) => [
+    "blockquote",
+    { "data-callout": node.attrs.type, "data-fold": node.attrs.fold || null, class: "lateral-callout" },
+    0,
+  ],
+
+  renderMarkdown(node, helpers) {
+    const [title, ...body] = node.content ?? []
+    const titleText = title ? helpers.renderChildren([title]) : ""
+    const attrs = node.attrs ?? {}
+    let text = `[!${attrs.type ?? "note"}]${attrs.fold ?? ""}${titleText ? ` ${titleText}` : ""}`
+    body.forEach((child, index) => {
+      const block = helpers.renderChildren([child])
+      const direct = index === 0 && !attrs.gap && followsDirectly(child)
+      text += `${direct ? "\n" : "\n\n"}${block}`
+    })
+    return quoted(text)
+  },
+
+  addNodeView() {
+    return ({ node }) => {
+      let current: PMNode = node
+      let shownIcon: IconNode | null = null
+
+      const dom = document.createElement("div")
+      dom.className = "lateral-callout"
+      dom.setAttribute("role", "note")
+
+      const mark = document.createElement("span")
+      mark.className = "lateral-callout-icon"
+      mark.contentEditable = "false"
+
+      // Folding is for this screen only: the file keeps its sign.
+      let folded = node.attrs.fold === "-"
+      const toggle = document.createElement("button")
+      toggle.type = "button"
+      toggle.className = "lateral-callout-fold"
+      toggle.contentEditable = "false"
+      toggle.append(icon(ChevronRight))
+      // Keep the cursor where it is.
+      toggle.addEventListener("mousedown", (event) => event.preventDefault())
+      toggle.addEventListener("click", () => fold(!folded))
+
+      const content = document.createElement("div")
+      content.className = "lateral-callout-content"
+      dom.append(mark, toggle, content)
+
+      const render = () => {
+        const { type, fold: sign } = current.attrs
+        const name = knownType(type)
+        const kind = name ? KINDS[name] : UNKNOWN
+        dom.dataset.callout = name ?? ""
+        dom.style.setProperty("--lateral-callout-color", `var(--lateral-callout-${name ?? "default"})`)
+        if (shownIcon !== kind.icon) {
+          mark.replaceChildren(icon(kind.icon))
+          shownIcon = kind.icon
+        }
+        const foldable = sign === "-" || sign === "+"
+        dom.classList.toggle("is-foldable", foldable)
+        dom.classList.toggle("is-folded", foldable && folded)
+        toggle.setAttribute("aria-expanded", String(!(foldable && folded)))
+        toggle.setAttribute("aria-label", foldable && folded ? "Unfold box" : "Fold box")
+        dom.classList.toggle("has-body", current.childCount > 1)
+        const title = current.firstChild?.textContent.trim()
+        dom.setAttribute("aria-label", title || defaultTitle(type))
+      }
+      const fold = (to: boolean) => {
+        folded = to
+        render()
+      }
+      folders.set(dom, fold)
+      render()
+
+      return {
+        dom,
+        contentDOM: content,
+        update(updated) {
+          if (updated.type !== current.type) return false
+          // A fold sign that was changed says again how the box starts.
+          if (updated.attrs.fold !== current.attrs.fold) folded = updated.attrs.fold === "-"
+          current = updated
+          render()
+          return true
+        },
+        stopEvent: (event) => event.target instanceof globalThis.Node && toggle.contains(event.target),
+        ignoreMutation: (mutation) =>
+          mutation.type !== "selection" && !content.contains(mutation.target),
+      }
+    }
+  },
+})

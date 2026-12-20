@@ -43,6 +43,7 @@
     "highlight.js": "^11.11.2",
     "lodash.throttle": "^4.1.1",
     "lowlight": "^3.3.0",
+    "lucide": "^1.94.0",
     "react-hotkeys-hook": "^5.4.0",
     "y-protocols": "^1.0.7",
     "yjs": "^13.6.33"
