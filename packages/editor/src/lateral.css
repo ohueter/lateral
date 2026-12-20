@@ -2044,6 +2044,17 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
   background: color-mix(in srgb, var(--lateral-callout-color) 14%, transparent);
 }
 
-.lateral-callout.is-folded > .lateral-callout-content > :not(:first-child) {
+.lateral-callout.is-folded:not(.is-sliding) > .lateral-callout-content > :not(:first-child) {
   display: none;
+}
+
+/* While a box folds or unfolds, its height slides (see callout.ts). The
+   content is its own block formatting context throughout, so its height is
+   the same whether it is clipped or not. */
+.lateral-callout-content {
+  display: flow-root;
+}
+
+.lateral-callout.is-sliding > .lateral-callout-content {
+  overflow: clip;
 }

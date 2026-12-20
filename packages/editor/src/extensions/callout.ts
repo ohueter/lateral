@@ -377,9 +377,28 @@ export const Callout = Node.create({
         // Shown in place of an empty title, by the stylesheet.
         dom.style.setProperty("--lateral-callout-label", JSON.stringify(defaultTitle(type)))
       }
+      // Folding slides: the box grows or shrinks to its new height. While
+      // it closes, its text stays to be clipped and goes at the end.
+      let sliding: Animation | null = null
       const fold = (to: boolean) => {
+        if (to === folded) return
+        const from = content.getBoundingClientRect().height
+        sliding?.cancel()
         folded = to
         render()
+        if (typeof content.animate !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+        const height = content.getBoundingClientRect().height
+        dom.classList.add("is-sliding")
+        sliding = content.animate([{ height: `${from}px` }, { height: `${height}px` }], {
+          duration: 200,
+          easing: "ease-in-out",
+        })
+        const done = () => {
+          dom.classList.remove("is-sliding")
+          sliding = null
+        }
+        sliding.addEventListener("finish", done)
+        sliding.addEventListener("cancel", done)
       }
       folders.set(dom, fold)
       render()
