@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from "react"
 
 import { MAX_FILE_BYTES } from "@lateral/config/collab"
-import exampleMarkdown from "@lateral/editor/example.md?raw"
 import { isValidContent } from "@lateral/editor/extensions/schema"
 import { type LateralDocument, newDocument } from "@lateral/editor/model/document"
 import { parseMarkdown } from "@lateral/editor/model/markdown"
@@ -81,7 +80,7 @@ export default function App() {
         recent={recent}
         onFile={openFile}
         onNew={startNew}
-        onExample={() => void create(parseMarkdown(exampleMarkdown, "lateral-tour.md"))}
+        onTemplate={(template) => void create(parseMarkdown(template.markdown, template.fileName))}
         busy={busy}
         error={error}
       />

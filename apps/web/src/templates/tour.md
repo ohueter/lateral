@@ -4,7 +4,7 @@ Lateral shows a markdown document sideways. This first column is the **introduct
 
 Scroll to the right, or click a column at the edge, to move along the document. The column you work in settles in the middle of the window.
 
-Nothing you do here leaves your browser. Use *Download* to get the file back.
+This document is online, and it is yours to change. **Share** at the top right gives its address: whoever opens it edits along with you, and you see their cursors with their names. *Download* gives you the markdown file.
 
 ## Columns
 
@@ -77,6 +77,34 @@ Put the cursor into a heading: its `#` signs show, and you can edit them. One `#
 Formatted text shows its markdown too while the cursor is in it: the stars around **bold** and *italic*, and the address of [a link](https://example.org). These characters are text like any other. The arrow keys go through them, and you can type and delete them: one star less, and bold is italic.
 
 The empty line between two paragraphs is there as well. The arrow keys stop on it, typing there starts a new paragraph, and Backspace takes the line away.
+
+## Boxes and emoji
+
+A quote that starts with a type in brackets is a box, as on GitHub and in Obsidian.
+
+> [!TIP]
+> Type `> [!NOTE]` and a space to make one. With the cursor in the first line, its type shows and can be changed: try `[!WARNING]`.
+
+> [!example] A box with a title
+> Words after the type are the box's title. Boxes can hold lists, code and other boxes.
+>
+> > [!quote]
+> > Boxes nest, like quotes.
+
+> [!question]- Can a box be folded?
+> Yes. A `-` after the type folds it, the arrow opens and closes it. Folding only happens on your screen, not in the file.
+
+Shortcodes become emoji: `:rocket:` is :rocket:, `:+1:` is :+1:. Type a colon and two letters to pick one from a list. The file keeps the shortcode.
+
+## Handy keys
+
+Most of them work as in a code editor. On a Mac, Ctrl is Cmd and Alt is Option.
+
+- **Alt+↑ and Alt+↓** move the line the cursor is in, even into the next column.
+- **Select text and type** `(`, `"`, `*` or `` ` `` to put it around the selection.
+- **Ctrl+D** selects a word, and each further press the next place with the same word. **Alt+click** adds a cursor. Type, and it happens at every cursor; Escape goes back to one.
+- **Ctrl+click** opens a link in a new tab.
+- **Ctrl+F** finds and replaces across all columns.
 
 ## Your own file
 

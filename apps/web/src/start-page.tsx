@@ -2,22 +2,24 @@ import { useRef, useState } from "react"
 import { KEEP_UNUSED_DAYS } from "@lateral/config/collab"
 import type { RecentDocument } from "@lateral/web/recent"
 import { documentPath, navigate } from "@lateral/web/route"
+import { TEMPLATES, type Template } from "@lateral/web/templates"
 
 interface StartPageProps {
   recent: RecentDocument[]
   onFile: (file: File) => void
   onNew: () => void
-  onExample: () => void
+  /** Makes a new copy of a ready-made document. */
+  onTemplate: (template: Template) => void
   /** True while a new document is being created. */
   busy: boolean
   error: string | null
 }
 
 /**
- * The first page: the documents opened in this browser, a dropzone for a
- * markdown file, or a fresh document.
+ * The first page: a dropzone for a markdown file, a fresh document, the
+ * documents opened in this browser, and ready-made documents to start from.
  */
-export function StartPage({ recent, onFile, onNew, onExample, busy, error }: StartPageProps) {
+export function StartPage({ recent, onFile, onNew, onTemplate, busy, error }: StartPageProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [isOver, setOver] = useState(false)
 
@@ -69,14 +71,9 @@ export function StartPage({ recent, onFile, onNew, onExample, busy, error }: Sta
         </p>
       )}
 
-      <div className="flex gap-3">
-        <button type="button" onClick={onNew} disabled={busy} className="lateral-button">
-          New document
-        </button>
-        <button type="button" onClick={onExample} disabled={busy} className="lateral-button">
-          Open the example
-        </button>
-      </div>
+      <button type="button" onClick={onNew} disabled={busy} className="lateral-button">
+        New document
+      </button>
 
       {recent.length > 0 && (
         <section className="w-full max-w-md">
@@ -102,6 +99,25 @@ export function StartPage({ recent, onFile, onNew, onExample, busy, error }: Sta
           </ul>
         </section>
       )}
+
+      <section className="w-full max-w-md">
+        <h2 className="mb-2 text-sm font-medium opacity-70">Start from a ready-made document</h2>
+        <ul className="lateral-recent">
+          {TEMPLATES.map((template) => (
+            <li key={template.fileName}>
+              <button
+                type="button"
+                className="lateral-template"
+                disabled={busy}
+                onClick={() => onTemplate(template)}
+              >
+                <span className="font-medium">{template.title}</span>
+                <span className="text-xs opacity-70">{template.description}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <p className="max-w-md text-center text-xs opacity-60">
         Documents are kept online. Anyone with a document's link can open and edit it. A document

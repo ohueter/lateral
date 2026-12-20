@@ -1,0 +1,237 @@
+# Everything Lateral can do
+
+A reference of every feature, with what it looks like in the markdown file. For a gentler start, open "A short tour of Lateral" from the start page.
+
+Keys are given for Windows and Linux. On a Mac, Ctrl is Cmd and Alt is Option.
+
+Every column is a `##` heading in the file. Use the list of columns in the bottom right corner to jump to one.
+
+## The file
+
+Lateral reads and writes plain markdown: CommonMark with GitHub's additions (tables, task lists, struck-out text, bare web addresses as links).
+
+| In the file                  | In Lateral                                      |
+| ---------------------------- | ----------------------------------------------- |
+| `# Title` as the first line  | The document's title, above the first column    |
+| Text before the first `##`   | The introduction, the first column              |
+| `## Heading`                 | A new column                                    |
+| `### Heading` to `######`    | Headings inside a column                        |
+| `# Heading` further down     | A heading inside its column                     |
+| Front matter between `---`   | Kept unchanged, not shown                       |
+| HTML blocks, `<kbd>` in text | Shown as small pieces of source, kept unchanged |
+| Footnotes `[^1]`             | Shown as source, kept unchanged                 |
+| `&copy;`, `&nbsp;`           | The character itself, ©, and written as it      |
+
+### How Lateral writes
+
+- **Text is written as it was typed.** A backslash goes in only where a character would otherwise be read as markdown.
+- **Blocks are written the uniform way:** `-` for bullets, padded table columns, one empty line between blocks.
+- **Column widths are not in the file.** They are kept with the document online, or per file in VS Code.
+- In VS Code only the columns you changed are written; the others keep their text exactly as it was.
+
+## Formatting in a line
+
+Type the markdown, use the toolbar, or press the key.
+
+| Markdown              | Looks like                    | Key          |
+| --------------------- | ----------------------------- | ------------ |
+| `**bold**`            | **bold**                      | Ctrl+B       |
+| `*italic*`            | *italic*                      | Ctrl+I       |
+| `~~struck out~~`      | ~~struck out~~                | Ctrl+Shift+S |
+| `` `code` ``          | `code`                        | Ctrl+E       |
+| `==highlight==`       | ==highlight==                 | Ctrl+Shift+H |
+| `<u>underline</u>`    | <u>underline</u>              | Ctrl+U       |
+| `x<sup>2</sup>`       | x<sup>2</sup>                 | Ctrl+.       |
+| `H<sub>2</sub>O`      | H<sub>2</sub>O                | Ctrl+,       |
+| `[text](address)`     | [a link](https://example.org) | Toolbar      |
+| `https://example.org` | https://example.org           |              |
+
+- **Where the cursor is, the markdown shows,** and it is text: the arrow keys go through the stars, and deleting one star of `**bold**` leaves italic.
+- **Markers nest** as in the file: `**bold *and italic***` is **bold *and italic***.
+- **Formatting can be combined** with code: **`bold code`** and [`linked code`](https://example.org).
+- **A link opens** with Ctrl+click, in a new tab. On hover it shows its address.
+
+## Blocks
+
+| Markdown           | Block         | Key          |
+| ------------------ | ------------- | ------------ |
+| `- item`           | Bullet list   | Ctrl+Shift+8 |
+| `1. item`          | Numbered list | Ctrl+Shift+7 |
+| `- [ ] task`       | Task list     | Ctrl+Shift+9 |
+| `> text`           | Quote         | Ctrl+Shift+B |
+| ` ```js `          | Code block    | Ctrl+Alt+C   |
+| `---`              | Line across   |              |
+| `![text](address)` | Picture       |              |
+
+Headings, lists and code blocks are also in the toolbar. Typing the markdown at the start of a line makes the block.
+
+### Headings
+
+With the cursor in a heading, its `#` signs show in front. Add or take away a `#` to change the level. A heading that is no longer one (`##` without its space) turns red while the cursor is in it, and becomes text when the cursor leaves.
+
+### Lists
+
+- Tab and Shift+Tab move an item in and out.
+- Two lists of the same kind that meet become one, as in the file.
+
+A task list:
+
+- [x] has a box for each item
+- [ ] that a click ticks
+
+### Code
+
+```ts
+const language = "the word after the backticks"
+```
+
+About 37 languages are coloured, by name or short name: `js`, `ts`, `py`, `sh` and more. The lines of backticks always show and are lines like any other. The button in the corner copies the code.
+
+### Tables and pictures
+
+| Tables    | hold text |
+| --------- | --------- |
+| one block | per cell  |
+
+Pictures with a web address are shown. A picture that points to a file next to the document is shown in VS Code; on the website it shows a placeholder and keeps its path.
+
+### The empty line
+
+The empty line between two blocks is a place for the cursor, as in the file. Typing there starts a new paragraph; Backspace takes the line away.
+
+## Boxes
+
+A quote whose first line starts with a type in brackets is a box. GitHub calls them alerts, Obsidian callouts; Lateral reads both.
+
+```markdown
+> [!NOTE]
+> GitHub's way: one of five types, no title.
+
+> [!tip]- A title of its own
+> Obsidian's way: any type, a title, and a fold sign.
+```
+
+> [!NOTE]
+> Blue, for things to know.
+
+> [!TIP]
+> Green, for advice.
+
+> [!IMPORTANT]
+> Purple, for what matters most.
+
+> [!WARNING]
+> Yellow, for risks.
+
+> [!CAUTION]
+> Red, for what can go wrong.
+
+### All types
+
+| Type      | Also written  | Colour |
+| --------- | ------------- | ------ |
+| note      |               | Blue   |
+| info      |               | Blue   |
+| todo      |               | Blue   |
+| abstract  | summary, tldr | Cyan   |
+| tip       | hint          | Green  |
+| success   | check, done   | Green  |
+| question  | help, faq     | Orange |
+| important |               | Purple |
+| example   |               | Purple |
+| warning   | attention     | Yellow |
+| caution   |               | Red    |
+| failure   | fail, missing | Red    |
+| danger    | error         | Red    |
+| bug       |               | Red    |
+| quote     | cite          | Grey   |
+
+Upper or lower case does not matter. Any other word is a box too, grey with a pencil.
+
+### Details
+
+- **Title:** words after the type. Without one, the box shows its type.
+- **Folding:** `-` after the type starts the box folded, `+` open. The arrow folds and opens it on your screen only; the file keeps its sign.
+- **Editing the type:** with the cursor in the first line, the marker shows in front of the title and can be changed like a heading's `#`.
+- **Making one:** type `> [!NOTE]` and a space or Enter.
+- **Nesting:** boxes hold lists, code and other boxes.
+
+> [!question]+ Can boxes nest?
+> Yes:
+>
+> > [!success]
+> > Like quotes inside quotes.
+
+## Emoji
+
+A shortcode between two colons shows as its emoji: `:tada:` is :tada:, `:white_check_mark:` is :white_check_mark:.
+
+- **The names are GitHub's,** 1,936 of them. Several names can stand for one emoji: `:+1:` and `:thumbsup:` are both :+1:. The file keeps the name you wrote.
+- **Type a colon and two letters** to pick from a list: ↑ and ↓ choose, Enter or Tab take one, Escape closes the list. Or type the whole name and its closing colon.
+- **An emoji is one character** for the arrow keys and Backspace. On hover it shows its name.
+- The emoji are drawn by your system, so they look as they do in your other apps.
+- GitHub's own pictures, such as `:octocat:`, stay text in a grey tag: only GitHub has them.
+- Shortcodes in code stay text, and so do names Lateral does not know.
+
+All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral uses GitHub's names; Emojibase can show those too.
+
+## Moving things
+
+| Grip or key                    | Moves                                      |
+| ------------------------------ | ------------------------------------------ |
+| Grip at a column's top         | The column, left or right                  |
+| Grip at a column's right edge  | Its width; a double-click gives it back    |
+| Grip left of a block           | The block, also into another column        |
+| Grip left of a smaller heading | The heading and everything under it        |
+| Alt+↑, Alt+↓                   | The line with the cursor, past columns too |
+| A heading in the column list   | Its column                                 |
+
+- **The column list** in the bottom right corner is the table of contents. Click a heading to go there, drag one to move its column.
+- **The minimap** below it shows the whole document. Click or drag in it to move the view.
+- **Add column** after the last column makes a new one. Typing `## ` in a line does too.
+- **Deleting a column's `##`** joins it to the column on its left.
+- **A width handle** also takes the keyboard: ← and → change the width, Enter gives the standard width back.
+
+## Keys
+
+| Key                  | Does                                          |
+| -------------------- | --------------------------------------------- |
+| Ctrl+Z, Ctrl+Shift+Z | Undo, redo                                    |
+| Ctrl+F               | Find and replace, across all columns          |
+| Ctrl+A               | Select everything, the title too              |
+| Ctrl+D               | Select the word; again for the next same word |
+| Alt+click            | Add a cursor, or take one away                |
+| Escape               | Back to one cursor; leave a heading's `#`     |
+| Alt+↑, Alt+↓         | Move lines                                    |
+| Ctrl+click           | Open a link in a new tab                      |
+| Tab, Shift+Tab       | Move a list item in or out                    |
+| Enter in the title   | Go to the start of the text                   |
+
+- **A bracket around a selection:** select text and type `(`, `[`, `{`, `<`, `"` or `'` to put it around. `*`, `_`, `~` and `` ` `` make it italic, struck out or code; a second `*` makes it bold.
+- **With several cursors,** typing, deleting, the arrow keys, Enter, Tab, formatting, copy and paste happen at every cursor. One undo takes it all back.
+
+## Copy and paste
+
+- **Copy gives markdown** as plain text: what the file would have. Word processors and mail programs get the formatted copy instead.
+- **Ctrl+A and copy** gives the whole file, beginning with the `# Title` line.
+- **Pasted plain text is read as markdown.** A pasted `##` heading starts a new column; a `#` heading pasted into an empty document becomes its title.
+- **Ctrl+Shift+V** pastes without formatting: the characters as they are.
+- Pasting into a code block keeps the characters as they are.
+
+## Sharing and apps
+
+### On the website
+
+- **Every document is online** at its own address. **Share** gives the address to copy.
+- **Whoever has the address can read and edit.** Other people's cursors show with their names and colours. Click your own name at the top to change it.
+- **New**, **Open…** (or drop a markdown file on the page) and **Download** are at the top right.
+- **The start page** lists the documents opened in this browser, and ready-made documents to start from.
+- A document can be up to 1 MB. One that nobody opens for 90 days is removed.
+- The theme button switches between the system's choice, light and dark.
+
+### In VS Code
+
+- **Open a markdown file in Lateral** with "Reopen Editor With…", the command "Open in Lateral" or the button in the editor's title bar.
+- **VS Code keeps the file:** saving, git and the text view work as always.
+- Pictures next to the file are shown. Ctrl+click on a link to another markdown file opens it in Lateral.
+- Light or dark follows VS Code.

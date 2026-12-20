@@ -1889,6 +1889,36 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
   background: var(--tt-gray-dark-a-100);
 }
 
+/* A ready-made document on the start page: its title, and below it what it is. */
+.lateral-template {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lateral-template:hover:not(:disabled) {
+  background: var(--tt-gray-light-a-50);
+}
+
+.dark .lateral-template:hover:not(:disabled) {
+  background: var(--tt-gray-dark-a-100);
+}
+
+.lateral-template:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.lateral-template:focus-visible {
+  outline: 2px solid var(--lateral-accent);
+  outline-offset: -2px;
+}
+
 /* Boxes: GitHub's alerts and Obsidian's callouts (see callout.ts). Each
    type has a colour variable of its own, so a theme can set any of them.
    Obsidian's other names start with their main type's colour. The colours
