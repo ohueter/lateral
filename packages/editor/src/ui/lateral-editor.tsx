@@ -154,6 +154,8 @@ export function LateralEditor({
         includeChildren: true,
         // The empty introduction gets its hint from the stylesheet, which
         // knows where a block sits. This function only sees the block itself.
+        // (A box without a title shows its type, which the box itself
+        // knows, see callout.ts.)
         placeholder: ({ node }) =>
           isTitle(node) ? "Untitled" : isColumnHeading(node) ? "Column title" : "",
       }),

@@ -1888,3 +1888,160 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
 .dark .lateral-recent a:hover {
   background: var(--tt-gray-dark-a-100);
 }
+
+/* Boxes: GitHub's alerts and Obsidian's callouts (see callout.ts). Each
+   type has a colour variable of its own, so a theme can set any of them.
+   Obsidian's other names start with their main type's colour. The colours
+   are GitHub's; cyan and orange, which GitHub has none of, are Obsidian's,
+   a little darker in the light theme so a title in them can be read. */
+.lateral-editor {
+  --lateral-callout-blue: #0969da;
+  --lateral-callout-green: #1a7f37;
+  --lateral-callout-purple: #8250df;
+  --lateral-callout-yellow: #9a6700;
+  --lateral-callout-red: #cf222e;
+  --lateral-callout-cyan: #008a87;
+  --lateral-callout-orange: #c45f00;
+  --lateral-callout-grey: #59636e;
+  --lateral-callout-note: var(--lateral-callout-blue);
+  --lateral-callout-tip: var(--lateral-callout-green);
+  --lateral-callout-important: var(--lateral-callout-purple);
+  --lateral-callout-warning: var(--lateral-callout-yellow);
+  --lateral-callout-caution: var(--lateral-callout-red);
+  --lateral-callout-abstract: var(--lateral-callout-cyan);
+  --lateral-callout-summary: var(--lateral-callout-abstract);
+  --lateral-callout-tldr: var(--lateral-callout-abstract);
+  --lateral-callout-info: var(--lateral-callout-blue);
+  --lateral-callout-todo: var(--lateral-callout-blue);
+  --lateral-callout-hint: var(--lateral-callout-tip);
+  --lateral-callout-success: var(--lateral-callout-green);
+  --lateral-callout-check: var(--lateral-callout-success);
+  --lateral-callout-done: var(--lateral-callout-success);
+  --lateral-callout-question: var(--lateral-callout-orange);
+  --lateral-callout-help: var(--lateral-callout-question);
+  --lateral-callout-faq: var(--lateral-callout-question);
+  --lateral-callout-attention: var(--lateral-callout-warning);
+  --lateral-callout-failure: var(--lateral-callout-red);
+  --lateral-callout-fail: var(--lateral-callout-failure);
+  --lateral-callout-missing: var(--lateral-callout-failure);
+  --lateral-callout-danger: var(--lateral-callout-red);
+  --lateral-callout-error: var(--lateral-callout-danger);
+  --lateral-callout-bug: var(--lateral-callout-red);
+  --lateral-callout-example: var(--lateral-callout-purple);
+  --lateral-callout-quote: var(--lateral-callout-grey);
+  --lateral-callout-cite: var(--lateral-callout-quote);
+  /* A type that neither GitHub nor Obsidian knows. */
+  --lateral-callout-default: var(--lateral-callout-grey);
+}
+
+.dark .lateral-editor {
+  --lateral-callout-blue: #4493f8;
+  --lateral-callout-green: #3fb950;
+  --lateral-callout-purple: #ab7df8;
+  --lateral-callout-yellow: #d29922;
+  --lateral-callout-red: #f85149;
+  --lateral-callout-cyan: #53dfdd;
+  --lateral-callout-orange: #e9973f;
+  --lateral-callout-grey: #9198a1;
+}
+
+.tiptap.ProseMirror .lateral-callout {
+  position: relative;
+  margin: 1.5rem 0;
+  padding: 0.5em 0.75em 0.5em 1em;
+  border-left: 0.25em solid var(--lateral-callout-color);
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: color-mix(in srgb, var(--lateral-callout-color) 7%, transparent);
+}
+
+/* The icon stands in front of the title, in the middle of its first line. */
+.lateral-callout-icon {
+  position: absolute;
+  top: 0.5em;
+  left: 1em;
+  display: flex;
+  align-items: center;
+  height: 1lh;
+  color: var(--lateral-callout-color);
+  pointer-events: none;
+}
+
+.lateral-callout-icon > svg {
+  width: 1em;
+  height: 1em;
+}
+
+.tiptap.ProseMirror .lateral-callout-title {
+  margin: 0;
+  padding-left: 1.5em;
+  color: var(--lateral-callout-color);
+}
+
+.tiptap.ProseMirror .lateral-callout.is-foldable > .lateral-callout-content > .lateral-callout-title {
+  padding-right: 1.75em;
+}
+
+/* A box without a title shows its type. While the title is being edited
+   the type stands faintly behind the marker, as a heading's placeholder does. */
+.tiptap.ProseMirror .lateral-callout-title.is-empty {
+  display: flex;
+}
+
+.tiptap.ProseMirror .lateral-callout-title.is-empty::after {
+  content: var(--lateral-callout-label);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.tiptap.ProseMirror .lateral-callout-title.lateral-md-active.is-empty::after {
+  opacity: 0.45;
+}
+
+.tiptap.ProseMirror .lateral-callout-content > :nth-child(2) {
+  margin-top: 0.25em;
+}
+
+.tiptap.ProseMirror .lateral-callout-content > :last-child {
+  margin-bottom: 0;
+}
+
+/* Folding is for this screen only (see callout.ts). */
+.lateral-callout-fold {
+  display: none;
+  position: absolute;
+  top: 0.5em;
+  right: 0.5em;
+  align-items: center;
+  justify-content: center;
+  height: 1lh;
+  padding: 0 0.25em;
+  color: var(--lateral-callout-color);
+  background: none;
+  border: none;
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.lateral-callout.is-foldable > .lateral-callout-fold {
+  display: flex;
+}
+
+.lateral-callout-fold > svg {
+  width: 1em;
+  height: 1em;
+  transform: rotate(90deg);
+  transition: transform 150ms var(--lateral-fade-easing, ease);
+}
+
+.lateral-callout.is-folded > .lateral-callout-fold > svg {
+  transform: none;
+}
+
+.lateral-callout-fold:hover,
+.lateral-callout-fold:focus-visible {
+  background: color-mix(in srgb, var(--lateral-callout-color) 14%, transparent);
+}
+
+.lateral-callout.is-folded > .lateral-callout-content > :not(:first-child) {
+  display: none;
+}

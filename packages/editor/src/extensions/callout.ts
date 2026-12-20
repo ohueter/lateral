@@ -373,6 +373,8 @@ export const Callout = Node.create({
         dom.classList.toggle("has-body", current.childCount > 1)
         const title = current.firstChild?.textContent.trim()
         dom.setAttribute("aria-label", title || defaultTitle(type))
+        // Shown in place of an empty title, by the stylesheet.
+        dom.style.setProperty("--lateral-callout-label", JSON.stringify(defaultTitle(type)))
       }
       const fold = (to: boolean) => {
         folded = to
