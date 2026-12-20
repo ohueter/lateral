@@ -33,7 +33,7 @@ SOFTWARE.
 
 ## Lucide
 
-The icons of the boxes (`packages/editor/src/extensions/callout.ts`) come from
+The icons of the toolbar, the menus and the boxes come from
 [Lucide](https://lucide.dev), the `lucide` package. It is used under the ISC
 License; the icons Lucide took from Feather are under the MIT License:
 
