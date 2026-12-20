@@ -1666,7 +1666,9 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
   --code-removed: #2d1316;
 }
 
-.lateral-editor pre :is(.hljs-comment, .hljs-quote) {
+/* A quote in markdown code is text like the rest, not a comment, so it
+   keeps the code's own colour. */
+.lateral-editor pre .hljs-comment {
   color: var(--code-comment);
   font-style: italic;
 }
