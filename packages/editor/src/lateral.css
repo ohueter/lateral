@@ -2007,8 +2007,10 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
   color: var(--lateral-callout-color);
 }
 
+/* Room for the fold arrow. A margin, not padding: the title's own box ends
+   before the arrow, so it can never take the arrow's clicks. */
 .tiptap.ProseMirror .lateral-callout.is-foldable > .lateral-callout-content > .lateral-callout-title {
-  padding-right: 1.75em;
+  margin-right: 1.75em;
 }
 
 /* A box without a title shows its type. While the title is being edited
@@ -2039,6 +2041,8 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
 .lateral-callout-fold {
   display: none;
   position: absolute;
+  /* Above the box's text, whatever the browser puts first. */
+  z-index: 1;
   top: 0.5em;
   right: 0.5em;
   align-items: center;
