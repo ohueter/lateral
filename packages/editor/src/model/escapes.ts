@@ -28,9 +28,13 @@ export interface Markdown {
   isCode(type: string | undefined): boolean
 }
 
-/** The characters Tiptap changes when it writes text. */
-const SPECIAL = "\\`*_[]~&<>"
-const SPECIALS = /[\\`*_[\]~&<>]/g
+/**
+ * The characters Tiptap changes when it writes text, and a colon that opens
+ * something shaped like an emoji shortcode (`:bulb:`), which the reader
+ * would make an emoji of (see emoji.ts).
+ */
+const SPECIAL = "\\`*_[]~&<>:"
+const SPECIALS = /[\\`*_[\]~&<>]|:(?=[a-z0-9_+-]+:)/g
 const NAMES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;" }
 
 // While the text is written, private-use characters stand in for the special

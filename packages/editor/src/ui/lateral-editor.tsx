@@ -24,6 +24,7 @@ import { showEdgeWidths } from "@lateral/editor/extensions/column-resize"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
 import { ImageSources } from "@lateral/editor/extensions/image"
 import { LinkClick, openInNewTab } from "@lateral/editor/extensions/link-click"
+import { EmojiPicker } from "@lateral/editor/extensions/emoji"
 import { CopyMarkdown } from "@lateral/editor/extensions/clipboard"
 import { MoveLines } from "@lateral/editor/extensions/move-lines"
 import { MultiCursor } from "@lateral/editor/extensions/multi-cursor-plugin"
@@ -152,6 +153,7 @@ export function LateralEditor({
       // Cmd+click (Ctrl+click elsewhere) opens a link: in a new tab, or
       // where the app showing the editor opens links.
       LinkClick.configure({ open: host.openLink ?? openInNewTab }),
+      EmojiPicker,
       Selection,
       FindAndReplace.configure({ searchDebounceMs: 500, injectCSS: false }),
       Placeholder.configure({

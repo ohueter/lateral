@@ -20,6 +20,7 @@ import { CodeBlock } from "@lateral/editor/extensions/code-block"
 import { HtmlBlock } from "@lateral/editor/extensions/html-block"
 import { MarkdownImage } from "@lateral/editor/extensions/image"
 import { CharacterNames, RawInline } from "@lateral/editor/extensions/raw-inline"
+import { Emoji } from "@lateral/editor/extensions/emoji"
 import { linkEnd } from "@lateral/editor/model/syntax"
 
 /**
@@ -243,6 +244,7 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
     }),
     HtmlBlock,
     RawInline,
+    Emoji,
     CharacterNames,
   ]
 }

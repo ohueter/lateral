@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "emoji-data": "node scripts/emoji-data.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -37,6 +38,7 @@
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
+    "@tiptap/suggestion": "3.35.2",
     "@tiptap/y-tiptap": "^3.3.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -57,6 +59,7 @@
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "emojibase-data": "^18.0.0",
     "jsdom": "^31.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

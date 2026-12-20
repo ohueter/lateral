@@ -102,11 +102,49 @@ function repaired(doc: JSONContent): JSONContent {
 let manager: MarkdownManager | null = null
 
 function markdownManager(): MarkdownManager {
-  manager ??= new MarkdownManager({
-    extensions: flatExtensions(),
-    markedOptions: { gfm: true },
-  })
+  manager ??= marksOnEmoji(
+    new MarkdownManager({
+      extensions: flatExtensions(),
+      markedOptions: { gfm: true },
+    }),
+  )
   return manager
+}
+
+type ApplyMark = (type: string, content: JSONContent[], attrs?: Record<string, unknown>) => JSONContent[]
+
+/**
+ * Tiptap's reader puts formatting and links only on text. An emoji inside
+ * `**Done :tada:**` gets them too (see emoji.ts).
+ */
+function marksOnEmoji(reader: MarkdownManager): MarkdownManager {
+  const patched = reader as unknown as { applyMarkToContent: ApplyMark }
+  const apply = patched.applyMarkToContent.bind(reader)
+  patched.applyMarkToContent = (type, content, attrs) =>
+    apply(type, content, attrs).map((node) =>
+      node.type === "emoji"
+        ? { ...node, marks: [...(node.marks ?? []), attrs ? { type, attrs } : { type }] }
+        : node,
+    )
+  return reader
+}
+
+// While a text is written, each emoji is one of these characters, so that
+// Tiptap's writer keeps it inside the formatting around it. It closes all
+// formatting in front of anything that is not text.
+const FIRST_EMOJI_STAND_IN = 0xf0000
+const EMOJI_STAND_INS = /[\u{F0000}-\u{FFFFD}]/gu
+
+function emojiAsText(node: JSONContent, names: string[]): JSONContent {
+  if (node.type === "emoji") {
+    const name = String(node.attrs?.name ?? "")
+    let index = names.indexOf(name)
+    if (index === -1) index = names.push(name) - 1
+    const text = String.fromCodePoint(FIRST_EMOJI_STAND_IN + index)
+    return { type: "text", text, ...(node.marks && { marks: node.marks }) }
+  }
+  if (!node.content) return node
+  return { ...node, content: node.content.map((child) => emojiAsText(child, names)) }
 }
 
 /** One piece of a line as the markdown reader sees it. */
@@ -215,11 +253,19 @@ function holdCodeSpaces(node: JSONContent): JSONContent {
 
 /** Writes blocks as markdown, the way Tiptap does it. */
 function write(blocks: JSONContent[]): string {
-  const root: JSONContent = { type: "doc", content: blocks }
-  // A document that uses the stand-in character itself is written as it is.
-  const canHold = !JSON.stringify(root).includes(HELD_SPACE)
-  const written = markdownManager().serialize(canHold ? holdCodeSpaces(root) : root)
-  return canHold ? written.replaceAll(HELD_SPACE, " ") : written
+  let root: JSONContent = { type: "doc", content: blocks }
+  const json = JSON.stringify(root)
+  // A document that uses a stand-in character itself is written as it is.
+  const canHold = !json.includes(HELD_SPACE)
+  EMOJI_STAND_INS.lastIndex = 0
+  const emoji: string[] = []
+  if (!EMOJI_STAND_INS.test(json)) root = emojiAsText(root, emoji)
+  let written = markdownManager().serialize(canHold ? holdCodeSpaces(root) : root)
+  if (canHold) written = written.replaceAll(HELD_SPACE, " ")
+  if (emoji.length) {
+    written = written.replace(EMOJI_STAND_INS, (ch) => `:${emoji[(ch.codePointAt(0) ?? 0) - FIRST_EMOJI_STAND_IN]}:`)
+  }
+  return written
 }
 
 /** The same content with the formatting of each text in a fixed order, to compare two readings. */
