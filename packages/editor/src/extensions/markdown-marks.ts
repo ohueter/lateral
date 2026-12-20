@@ -10,18 +10,12 @@ import {
   headingToText,
   markedBlock,
   readHeadingMarker,
-  readListMarker,
-  readQuoteMarker,
-  unlistItem,
-  unquote,
   type MarkedHeading,
-  type MarkedListItem,
-  type MarkedQuote,
   type MarkedTitle,
 } from "@lateral/editor/extensions/markers"
 import { titleToBlock } from "@lateral/editor/extensions/title"
 
-type Marked = MarkedTitle | MarkedHeading | MarkedListItem | MarkedQuote
+type Marked = MarkedTitle | MarkedHeading
 
 /**
  * Whether this is the key for the start or the end of the line: Cmd with
@@ -36,18 +30,17 @@ function isLineKey(event: KeyboardEvent, arrow: "ArrowLeft" | "ArrowRight", name
  * Shows the markdown of the block that is being edited, as text that can
  * be edited too.
  *
- * The title and a heading show their `#` signs, a list item its `-`, `1.`
- * or `- [ ]` and a quoted paragraph its `>` in a small text field in front
- * of the text. (A code block shows its
- * backticks itself, see code-block.ts.) The rules of the field:
+ * The title and a heading show their `#` signs in a small text field in
+ * front of the text. (A code block shows its backticks itself, see
+ * code-block.ts. Lists and quotes show as rich text only, as in the Simple
+ * Editor.) The rules of the field:
  *
  * - While its text is a marker markdown knows, every change takes effect
- *   at once: one `#` more makes the heading smaller, `1. ` in place of `- `
- *   numbers the list.
+ *   at once: one `#` more makes the heading smaller.
  * - A marker ends with a space, and behind that space the text begins. So
  *   the cursor never rests there; it moves on into the text.
- * - Text that is not a marker (`##` without its space, a half typed
- *   `- [`) is only held in the field. When the field is left, what is
+ * - Text that is not a marker (`##` without its space) is only held in the
+ *   field. When the field is left, what is
  *   in it becomes ordinary text and the block a plain paragraph, as it would
  *   be in the file.
  *
@@ -81,18 +74,13 @@ export const MarkdownMarks = Extension.create({
     // for a moment then, which must not count as leaving it.
     let busy = false
 
-    /** The heading, list item or quoted paragraph the cursor is in. */
+    /** The title or heading the cursor is in. */
     const current = (): Marked | null => {
       const block = markedBlock(editor.state.selection)
       return block && block.kind !== "codeBlock" ? block : null
     }
 
-    const isMarker = (block: Marked, text: string) =>
-      block.kind === "heading" || block.kind === "title"
-        ? readHeadingMarker(text) !== null
-        : block.kind === "quote"
-          ? readQuoteMarker(text)
-          : readListMarker(text) !== null
+    const isMarker = (_block: Marked, text: string) => readHeadingMarker(text) !== null
 
     // The block the field's text is about, and the marker it had then.
     let shownFor: { node: PMNode | null; marker: string } | null = null
@@ -171,34 +159,9 @@ export const MarkdownMarks = Extension.create({
         if (start !== null) view.dispatch(tr.setSelection(TextSelection.create(tr.doc, start)))
         return
       }
-      if (block.kind === "heading") {
-        const level = readHeadingMarker(text)
-        if (level === null || level === block.level) return
-        view.dispatch(view.state.tr.setNodeAttribute(block.from, "level", level))
-        return
-      }
-      // A quote has only the one marker.
-      if (block.kind === "quote") return
-
-      const marker = readListMarker(text)
-      if (marker === null) return
-      if (marker.type !== block.type) {
-        const chain = editor.chain()
-        if (marker.type === "bullet") chain.toggleBulletList()
-        else if (marker.type === "ordered") chain.toggleOrderedList()
-        else chain.toggleTaskList()
-        chain.run()
-      }
-      // The list may be a new one now. Look again before the details.
-      const now = current()
-      if (now?.kind !== "list" || now.type !== marker.type) return
-      if (marker.type === "task" && marker.checked !== now.item.checked) {
-        view.dispatch(view.state.tr.setNodeAttribute(now.item.from, "checked", marker.checked))
-      }
-      // Only the first number of a list counts in markdown.
-      if (marker.type === "ordered" && now.index === 0 && marker.number !== now.list.start) {
-        view.dispatch(view.state.tr.setNodeAttribute(now.list.from, "start", marker.number))
-      }
+      const level = readHeadingMarker(text)
+      if (level === null || level === block.level) return
+      view.dispatch(view.state.tr.setNodeAttribute(block.from, "level", level))
     }
 
     /**
@@ -216,11 +179,7 @@ export const MarkdownMarks = Extension.create({
       const start =
         block.kind === "title"
           ? titleToBlock(tr, "paragraph", null, rest)
-          : block.kind === "heading"
-            ? headingToText(tr, block, rest)
-          : block.kind === "quote"
-            ? unquote(tr, block, rest)
-            : unlistItem(tr, block, rest)
+          : headingToText(tr, block, rest)
       if (start === null) return false
       tr.setSelection(TextSelection.create(tr.doc, start + Math.min(caret, rest.length)))
       busy = true
@@ -294,12 +253,11 @@ export const MarkdownMarks = Extension.create({
           if (!collapsed || caret > 0) return
           done()
           if (settle(0)) return
-          const before = block.kind === "list" ? block.item.from : block.from
           toDocument((doc) => {
             // The empty line above the block, if there is one.
             const line = blankLineBeside(doc.resolve(block.from + 1), -1, false)
             return line === null
-              ? Selection.findFrom(doc.resolve(before), -1, true)
+              ? Selection.findFrom(doc.resolve(block.from), -1, true)
               : new BlankLine(doc.resolve(line))
           })
           return
@@ -381,9 +339,8 @@ export const MarkdownMarks = Extension.create({
           return healing ? healing.tr.setMeta(healed, healing.focus) : null
         },
         props: {
-          // Typing `- ` or `# ` at the start of a paragraph is the same repair.
-          // Doing it here, before the editor's own typing rules, lets a list
-          // item rejoin the lists on both sides of it.
+          // Typing `# ` at the start of a paragraph is the same repair. It is
+          // done here, before the editor's own typing rules.
           handleTextInput(view, from, to, text) {
             const $from = view.state.doc.resolve(from)
             // Markers are short, so only the start of a paragraph matters.
@@ -433,21 +390,6 @@ export const MarkdownMarks = Extension.create({
                   ignoreSelection: true,
                   // Typing and clicks in the field are the field's own.
                   stopEvent: () => true,
-                }),
-              )
-            }
-            if (block.kind === "list") {
-              decorations.push(
-                Decoration.node(block.item.from, block.item.to, {
-                  class: "lateral-md-active-item",
-                }),
-              )
-            }
-            if (block.kind === "quote") {
-              const { $head } = state.selection
-              decorations.push(
-                Decoration.node($head.before(-1), $head.after(-1), {
-                  class: "lateral-md-active-quote",
                 }),
               )
             }

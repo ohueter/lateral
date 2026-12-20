@@ -10,8 +10,8 @@ import type { EditorView } from "@tiptap/pm/view"
  * between two blocks, and the two lines of backticks of a code block.
  *
  * A run of up and down arrows is in one of two modes. Normally the cursor
- * moves through the text, and lands behind the marker of a heading or a
- * list item. A run that starts in such a marker stays in the markers: the
+ * moves through the text, and lands behind the marker of a heading. A run
+ * that starts in such a marker stays in the markers: the
  * cursor went there on purpose, to edit the markdown, and lands in the
  * marker of every line that has one.
  */

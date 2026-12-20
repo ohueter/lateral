@@ -72,11 +72,10 @@ function isLineEndKey(event: KeyboardEvent): boolean {
  *
  * - The arrow keys stop on the line on the way from one block to the next.
  *   Up and down keep the place across the line, as far as the text reaches.
- *   They land in the text, behind the marker of a heading or list item.
+ *   They land in the text, behind the marker of a heading.
  *   From inside such a marker they go from marker to marker.
  *   They do so from one item of a list to the next as well, where no empty
- *   line is. The browser's own step goes wrong there: the markdown shown in
- *   front of the item makes it skip lines.
+ *   line is, so the cursor keeps its place there as everywhere else.
  * - With Shift, up and down stretch the selection from one block into the
  *   next, for the same reason.
  * - A click between two blocks puts the cursor on the line.
@@ -93,7 +92,7 @@ function isLineEndKey(event: KeyboardEvent): boolean {
 export const BlankLineCursor = Extension.create({
   name: "lateralBlankLine",
   // After the markers of blocks, which take the left arrow at the start of
-  // a heading or list item first. Before everything else that has arrow keys.
+  // a heading first. Before everything else that has arrow keys.
   priority: 900,
 
   addProseMirrorPlugins() {

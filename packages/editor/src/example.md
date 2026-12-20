@@ -70,9 +70,9 @@ Use the toolbar, the usual shortcuts, or type markdown as you go:
 const columns = document.split("## ")
 ```
 
-Put the cursor into a heading or a list item: its markdown shows, and you can edit it. One `#` more makes a heading smaller, and `1.` in place of `-` numbers a list. Code always shows its backticks, and the word after those of the block above is its language.
+Put the cursor into a heading: its `#` signs show, and you can edit them. One `#` more makes a heading smaller. Code always shows its backticks, and the word after those of the block above is its language.
 
-> A quote shows its `>` the same way.
+> Lists and quotes stay as they look. Type `- `, `1. ` or `> ` at the start of a line to make one.
 
 Formatted text shows its markdown too while the cursor is in it: the stars around **bold** and *italic*, and the address of [a link](https://example.org). These characters are text like any other. The arrow keys go through them, and you can type and delete them: one star less, and bold is italic.
 

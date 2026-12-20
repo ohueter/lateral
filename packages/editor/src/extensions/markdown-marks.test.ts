@@ -10,12 +10,8 @@ import {
   isClosingFence,
   markedBlock,
   readHeadingMarker,
-  readListMarker,
   readOpeningFence,
-  readQuoteMarker,
   unfence,
-  unlistItem,
-  unquote,
 } from "@lateral/editor/extensions/markers"
 import { editorSchema } from "@lateral/editor/extensions/schema"
 
@@ -44,6 +40,7 @@ const md = [
   "- one\n- two\n  - nested\n- three",
   "3. first\n4. second",
   "- [ ] open\n- [x] done",
+  "> quoted",
 ].join("\n\n")
 
 describe("reading markers", () => {
@@ -54,21 +51,6 @@ describe("reading markers", () => {
     expect(readHeadingMarker("####### ")).toBeNull()
     expect(readHeadingMarker(" ")).toBeNull()
     expect(readHeadingMarker("## x")).toBeNull()
-  })
-
-  test("list items", () => {
-    expect(readListMarker("- ")).toEqual({ type: "bullet" })
-    expect(readListMarker("* ")).toEqual({ type: "bullet" })
-    expect(readListMarker("12. ")).toEqual({ type: "ordered", number: 12 })
-    expect(readListMarker("1) ")).toEqual({ type: "ordered", number: 1 })
-    expect(readListMarker("- [ ] ")).toEqual({ type: "task", checked: false })
-    expect(readListMarker("- [x] ")).toEqual({ type: "task", checked: true })
-  })
-
-  test("half typed list markers are not markers", () => {
-    for (const text of ["-", "", "1 ", "1.", "- [", "- [] ", "- [ ]", "a. "]) {
-      expect(readListMarker(text)).toBeNull()
-    }
   })
 
   test("lines of backticks", () => {
@@ -98,13 +80,10 @@ describe("markedBlock", () => {
     expect(marksAt(md, "let a = 1")).toMatchObject({ kind: "codeBlock" })
   })
 
-  test("list items show the marker of their kind", () => {
-    expect(marksAt(md, "two")).toMatchObject({ kind: "list", type: "bullet", marker: "- " })
-    expect(marksAt(md, "nested")).toMatchObject({ type: "bullet", marker: "- " })
-    expect(marksAt(md, "first")).toMatchObject({ type: "ordered", marker: "3. ", index: 0 })
-    expect(marksAt(md, "second")).toMatchObject({ type: "ordered", marker: "4. ", index: 1 })
-    expect(marksAt(md, "open")).toMatchObject({ type: "task", marker: "- [ ] " })
-    expect(marksAt(md, "done")).toMatchObject({ type: "task", marker: "- [x] " })
+  test("lists and quotes show as rich text only", () => {
+    for (const text of ["two", "nested", "first", "second", "open", "done", "quoted"]) {
+      expect(marksAt(md, text)).toBeNull()
+    }
   })
 
   test("plain paragraphs are not marked", () => {
@@ -123,38 +102,6 @@ describe("a marker that is broken becomes text", () => {
     expect(tr.doc.resolve(start).parent.type.name).toBe("paragraph")
     expect(tr.doc.resolve(start).parent.textContent).toBe("##Section")
     expect(markdownOf(tr.doc)).toBe("## Column\n\n##Section\n\nText")
-  })
-
-  test("an item in the middle leaves two lists behind", () => {
-    const state = stateAt("- one\n- two\n- three", "two")
-    const block = markedBlock(state.selection)
-    if (block?.kind !== "list") throw new Error("not a list item")
-    const tr = state.tr
-    const start = unlistItem(tr, block, "")
-    expect(start).not.toBeNull()
-    expect(tr.doc.resolve(start ?? 0).parent.textContent).toBe("two")
-    expect(markdownOf(tr.doc)).toBe("- one\n\ntwo\n\n- three")
-  })
-
-  test("a nested item becomes a paragraph of the item above it", () => {
-    const state = stateAt("- one\n  - nested\n  - more\n- two", "nested")
-    const block = markedBlock(state.selection)
-    if (block?.kind !== "list") throw new Error("not a list item")
-    const tr = state.tr
-    const start = unlistItem(tr, block, "-")
-    const $start = tr.doc.resolve(start ?? 0)
-    expect($start.parent.textContent).toBe("-nested")
-    expect($start.node(-1).type.name).toBe("listItem")
-    expect($start.node(-1).firstChild?.textContent).toBe("one")
-  })
-
-  test("a task item too", () => {
-    const state = stateAt("- [ ] open\n- [x] done", "done")
-    const block = markedBlock(state.selection)
-    if (block?.kind !== "list") throw new Error("not a list item")
-    const tr = state.tr
-    unlistItem(tr, block, "- [x]")
-    expect(markdownOf(tr.doc)).toBe("- [ ] open\n\n\\- [x]done")
   })
 
   test("a code block falls apart into its lines", () => {
@@ -260,20 +207,23 @@ describe("markdown that is put right comes back", () => {
     expect(healed.selection.$head.parent.attrs.level).toBe(6)
   })
 
-  test("the missing space makes a task again, in its old list", () => {
-    const state = cursorIn("- [ ] one\n\n\\- \\[x\\]two\n\n- [ ] three", "- [x]two", 5)
-    const { next, changedAt } = edit(state, " ")
-    const healing = healMarker(next, changedAt as number)
-    const healed = next.apply(healing?.tr as Transaction)
-    expect(markdownOf(healed.doc)).toBe("- [ ] one\n- [x] two\n- [ ] three")
-    expect(healed.selection.$head.parent.textContent).toBe("two")
-  })
-
-  test("a number starts a list with that number", () => {
-    const state = cursorIn("Text\n\n7.seven", "7.seven", 2)
+  test("the missing space makes a heading again", () => {
+    const state = cursorIn("Text\n\n\\##Title", "##Title", 2)
     const { next, changedAt } = edit(state, " ")
     const healed = next.apply(healMarker(next, changedAt as number)?.tr as Transaction)
-    expect(markdownOf(healed.doc)).toBe("Text\n\n7. seven")
+    expect(markdownOf(healed.doc)).toBe("Text\n\n## Title")
+  })
+
+  test("list and quote markers in text are left to the editor's typing rules", () => {
+    for (const [md, text] of [
+      ["Text\n\n7.seven", "7.seven"],
+      ["Text\n\n\\-two", "-two"],
+      ["Text\n\n\\>two", ">two"],
+    ]) {
+      const state = cursorIn(md, text, text.length - text.replace(/^\\?[-.>0-9]+/, "").length)
+      const { next, changedAt } = edit(state, " ")
+      expect(healMarker(next, changedAt as number)).toBeNull()
+    }
   })
 
   test("editing the text behind something that looks like a marker changes nothing", () => {
@@ -291,44 +241,5 @@ describe("markdown that is put right comes back", () => {
     // Joining two paragraphs is not typing inside one.
     const two = stateAt("one\n\ntwo", "two")
     expect(typedAt([two.tr.join(two.selection.from - 1)])).toBeNull()
-  })
-})
-
-describe("the > of a quote", () => {
-  const quote = "> one\n>\n> two\n>\n> three"
-
-  test("stands in front of every paragraph of the quote", () => {
-    expect(readQuoteMarker("> ")).toBe(true)
-    expect(readQuoteMarker(">")).toBe(false)
-    expect(marksAt(quote, "two")).toMatchObject({ kind: "quote", marker: "> " })
-    // A list in a quote shows the list's marker, which is nearer.
-    expect(marksAt("> - item", "item")).toMatchObject({ kind: "list", marker: "- " })
-  })
-
-  test("without it, the paragraph leaves the quote", () => {
-    const state = stateAt(quote, "two")
-    const block = markedBlock(state.selection)
-    if (block?.kind !== "quote") throw new Error("Not a quote")
-    const tr = state.tr
-    const start = unquote(tr, block, ">")
-    expect(markdownOf(tr.doc)).toBe("> one\n\n\\>two\n\n> three")
-    expect(tr.doc.resolve(start as number).parent.textContent).toBe(">two")
-  })
-
-  test("typing the space again puts it back between its neighbours", () => {
-    const state = stateAt(quote, "two")
-    const block = markedBlock(state.selection)
-    if (block?.kind !== "quote") throw new Error("Not a quote")
-    const lifted = state.tr
-    const start = unquote(lifted, block, ">") as number
-    lifted.setSelection(TextSelection.create(lifted.doc, start + 1))
-    const broken = state.apply(lifted)
-
-    const typed = broken.tr.insertText(" ")
-    const next = broken.apply(typed)
-    const healing = healMarker(next, typedAt([typed]) as number)
-    const healed = next.apply(healing?.tr as Transaction)
-    expect(markdownOf(healed.doc)).toBe(quote)
-    expect(healed.selection.$head.parent.textContent).toBe("two")
   })
 })

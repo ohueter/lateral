@@ -1,7 +1,7 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
-import { canJoin, findWrapping, ReplaceStep } from "@tiptap/pm/transform"
-import { isClosingFence, readHeadingMarker, readListMarker, readOpeningFence } from "@lateral/editor/extensions/markers"
+import { ReplaceStep } from "@tiptap/pm/transform"
+import { isClosingFence, readHeadingMarker, readOpeningFence } from "@lateral/editor/extensions/markers"
 import { REPLAYED } from "@lateral/editor/extensions/multi-cursor"
 import { isUndoOrRemote } from "@lateral/editor/extensions/shared"
 
@@ -20,7 +20,7 @@ import { isUndoOrRemote } from "@lateral/editor/extensions/shared"
 
 /** Where the cursor goes after a block came back. */
 export type HealFocus =
-  /** Into the marker in front of a heading or list item. */
+  /** Into the marker in front of a heading. */
   | { kind: "marker"; caret: number }
   /** Into one of a code block's two lines of backticks. */
   | { kind: "fence"; line: "opening" | "closing"; caret: number; pos: number }
@@ -145,10 +145,11 @@ export function healFence(state: EditorState): Healing | null {
 }
 
 /**
- * A paragraph becomes a heading, a list item or a quote again when its
- * beginning is edited into a marker: `####### Title` loses a `#`,
- * `- [x]Text` gets its space. `changedAt` is where the editing happened; only editing inside
- * the marker counts.
+ * A paragraph becomes a heading again when its beginning is edited into a
+ * marker: `####### Title` loses a `#`, `##Title` gets its space.
+ * `changedAt` is where the editing happened; only editing inside the marker
+ * counts. (Lists and quotes are the editor's own typing rules, `- ` or `> `
+ * at the start of a paragraph.)
  */
 export function healMarker(state: EditorState, changedAt: number): Healing | null {
   const { $head, empty } = state.selection
@@ -158,12 +159,7 @@ export function healMarker(state: EditorState, changedAt: number): Healing | nul
   if (!first?.isText) return null
 
   const text = first.text ?? ""
-  const marker =
-    /^#{1,6} /.exec(text)?.[0] ??
-    /^[-*+] \[[ xX]\] /.exec(text)?.[0] ??
-    /^[-*+] /.exec(text)?.[0] ??
-    /^\d{1,9}[.)] /.exec(text)?.[0] ??
-    /^> /.exec(text)?.[0]
+  const marker = /^#{1,6} /.exec(text)?.[0]
   if (!marker) return null
 
   const pos = $head.before()
@@ -176,35 +172,9 @@ export function healMarker(state: EditorState, changedAt: number): Healing | nul
   const tr = state.tr.delete(start, start + marker.length)
 
   const level = readHeadingMarker(marker)
-  const list = readListMarker(marker)
-  if (level !== null) {
-    if (!nodes.heading || !parent.canReplaceWith(index, index + 1, nodes.heading)) return null
-    tr.setNodeMarkup(pos, nodes.heading, { level })
-  } else {
-    // A list of the right kind, or a quote for `> `.
-    const type = !list
-      ? nodes.blockquote
-      : list.type === "task"
-        ? nodes.taskList
-        : list.type === "ordered"
-          ? nodes.orderedList
-          : nodes.bulletList
-    const range = tr.doc.resolve(start).blockRange()
-    const wrapping = type && range ? findWrapping(range, type) : null
-    if (!type || !range || !wrapping) return null
-    tr.wrap(range, wrapping)
-    if (list?.type === "task" && list.checked) tr.setNodeAttribute(pos + 1, "checked", true)
-
-    // Next to a list or quote of the same kind, it is part of that one again.
-    const end = pos + (tr.doc.nodeAt(pos)?.nodeSize ?? 0)
-    if (tr.doc.nodeAt(end)?.type === type && canJoin(tr.doc, end)) tr.join(end)
-    const joinsBefore = tr.doc.resolve(pos).nodeBefore?.type === type && canJoin(tr.doc, pos)
-    if (joinsBefore) tr.join(pos)
-    // A list of its own starts with the number that was typed.
-    else if (list?.type === "ordered" && list.number !== 1) {
-      tr.setNodeAttribute(pos, "start", list.number)
-    }
-  }
+  if (level === null) return null
+  if (!nodes.heading || !parent.canReplaceWith(index, index + 1, nodes.heading)) return null
+  tr.setNodeMarkup(pos, nodes.heading, { level })
 
   // The cursor stays at the character it was at.
   const caret = $head.parentOffset

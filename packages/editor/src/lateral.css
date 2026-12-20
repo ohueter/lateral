@@ -1332,7 +1332,7 @@ body {
 /* ---------- Markdown shown while editing ---------- */
 
 /* The text field with the markdown in front of the block the cursor is in:
-   the # signs of a heading, the - or 1. of a list item. See
+   the # signs of a heading or the title. See
    markdown-marks.ts. The wrapper is as wide as its text: an invisible copy
    of the text gives it its width, and the field lies on top of the copy. */
 .lateral-md-field {
@@ -1394,41 +1394,6 @@ body {
   content: attr(data-placeholder);
   color: var(--placeholder-color);
   pointer-events: none;
-}
-
-/* A list item or a quoted paragraph with the cursor in it looks like its
-   line in the file, as in a text editor: the marker (- , 1. , - [ ] , > )
-   stands at the start of the line, where the bullet, number, checkbox or
-   bar was, and the text follows it. So the text moves a little to the
-   left; a line that wraps goes on at the start of the line, too. */
-.lateral-editor li > p.lateral-md-active {
-  /* The list's indent: the template's ul and ol, padding-left. */
-  margin-left: -1.5em;
-}
-
-.lateral-editor blockquote > p.lateral-md-active {
-  /* The quote's indent: the template's blockquote, padding-left. */
-  margin-left: -1em;
-}
-
-.lateral-editor li.lateral-md-active-item::marker {
-  color: transparent;
-}
-
-/* A task's line starts where its checkbox was. */
-.tiptap.ProseMirror.lateral-editor li.lateral-md-active-item > label {
-  display: none;
-}
-
-/* A ticked task is plain text there, too: not struck through or pale. */
-.tiptap.ProseMirror.lateral-editor ul[data-type="taskList"] li.lateral-md-active-item > div > p.lateral-md-active,
-.tiptap.ProseMirror.lateral-editor ul[data-type="taskList"] li.lateral-md-active-item > div > p.lateral-md-active span {
-  opacity: 1;
-  text-decoration: none;
-}
-
-.tiptap.ProseMirror.lateral-editor blockquote.lateral-md-active-quote::before {
-  display: none;
 }
 
 /* The markdown around formatted text, such as the ** of bold or the [ and

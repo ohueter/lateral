@@ -1,11 +1,10 @@
-import { NodeRange, type Node as PMNode } from "@tiptap/pm/model"
+import type { Node as PMNode } from "@tiptap/pm/model"
 import type { Selection, Transaction } from "@tiptap/pm/state"
-import { liftTarget } from "@tiptap/pm/transform"
 
 /**
  * The markdown in front of a block, as text that can be edited: the `#`
- * signs of a heading, the `-` or `1.` of a list item, the `>` of a quote,
- * the backticks around a code block.
+ * signs of a heading or the title, the backticks around a code block.
+ * Lists and quotes show as rich text only, as in the Simple Editor.
  *
  * This file knows how to read such a marker and what to do to the document
  * when it changes. It knows nothing about the screen.
@@ -17,26 +16,6 @@ import { liftTarget } from "@tiptap/pm/transform"
 export function readHeadingMarker(marker: string): number | null {
   const match = /^(#{1,6}) $/.exec(marker)
   return match ? match[1].length : null
-}
-
-export type ListMarker =
-  | { type: "bullet" }
-  | { type: "ordered"; number: number }
-  | { type: "task"; checked: boolean }
-
-/** What a list marker like `- `, `3. ` or `- [x] ` stands for, or null. */
-export function readListMarker(marker: string): ListMarker | null {
-  const task = /^[-*+] \[([ xX])\] $/.exec(marker)
-  if (task) return { type: "task", checked: task[1] !== " " }
-  if (/^[-*+] $/.test(marker)) return { type: "bullet" }
-  const ordered = /^(\d{1,9})[.)] $/.exec(marker)
-  if (ordered) return { type: "ordered", number: Number(ordered[1]) }
-  return null
-}
-
-/** Whether this is the marker in front of a quoted paragraph. */
-export function readQuoteMarker(marker: string): boolean {
-  return marker === "> "
 }
 
 /**
@@ -62,7 +41,7 @@ export function isClosingFence(line: string): boolean {
 // ---------- Finding the block the cursor is in ----------
 
 interface Marked {
-  /** The block with the text: the heading, the code block, or a list item's first paragraph. */
+  /** The block with the text: the title, the heading or the code block. */
   from: number
   to: number
   /** The marker as the file would have it, with the space that ends it. */
@@ -79,19 +58,6 @@ export interface MarkedTitle extends Marked {
   kind: "title"
 }
 
-export interface MarkedListItem extends Marked {
-  kind: "list"
-  type: ListMarker["type"]
-  item: { from: number; to: number; checked: boolean }
-  list: { from: number; start: number }
-  /** The item's place in its list, counted from 0. */
-  index: number
-}
-
-export interface MarkedQuote extends Marked {
-  kind: "quote"
-}
-
 export interface MarkedCodeBlock extends Marked {
   kind: "codeBlock"
 }
@@ -99,14 +65,11 @@ export interface MarkedCodeBlock extends Marked {
 export type MarkedBlock =
   | MarkedTitle
   | MarkedHeading
-  | MarkedListItem
-  | MarkedQuote
   | MarkedCodeBlock
 
 /**
  * The block the cursor is in, if it is one that shows its markdown: the
- * title, a heading, a code block, a paragraph of a quote, or the first paragraph of
- * a list item.
+ * title, a heading or a code block.
  */
 export function markedBlock(selection: Selection): MarkedBlock | null {
   const { $head } = selection
@@ -121,35 +84,7 @@ export function markedBlock(selection: Selection): MarkedBlock | null {
     return { kind: "heading", from, to, level, marker: `${"#".repeat(level)} ` }
   }
   if (block.type.name === "codeBlock") return { kind: "codeBlock", from, to, marker: "" }
-
-  if (block.type.name !== "paragraph" || $head.depth < 2) return null
-  const item = $head.node(-1)
-  // In the file, every paragraph of a quote has its own `>`.
-  if (item.type.name === "blockquote") return { kind: "quote", from, to, marker: "> " }
-  if ($head.depth < 3) return null
-  const isTask = item.type.name === "taskItem"
-  if (!isTask && item.type.name !== "listItem") return null
-  // Only the paragraph the marker stands in front of.
-  if ($head.index(-1) !== 0) return null
-
-  const list = $head.node(-2)
-  const index = $head.index(-2)
-  const start: number = list.attrs.start ?? 1
-  const checked = isTask && Boolean(item.attrs.checked)
-  const type = isTask ? "task" : list.type.name === "orderedList" ? "ordered" : "bullet"
-  const marker =
-    type === "task" ? `- [${checked ? "x" : " "}] ` : type === "ordered" ? `${start + index}. ` : "- "
-
-  return {
-    kind: "list",
-    from,
-    to,
-    marker,
-    type,
-    item: { from: $head.before(-1), to: $head.after(-1), checked },
-    list: { from: $head.before(-2), start },
-    index,
-  }
+  return null
 }
 
 // ---------- Changing the document ----------
@@ -165,39 +100,6 @@ export function headingToText(tr: Transaction, block: MarkedHeading, rest: strin
   const start = block.from + 1
   // Not insertText: that would copy bold or a link from the title's start.
   if (rest) tr.insert(start, schema.text(rest))
-  return start
-}
-
-/**
- * Takes an item out of its list: its content moves up to where the list
- * stands, and the items before and after it stay behind as two lists.
- * `rest` is what is left of the marker, as for headings. Returns the
- * position where the text begins, or null if the item cannot be moved.
- */
-export function unlistItem(tr: Transaction, block: MarkedListItem, rest: string): number | null {
-  const $start = tr.doc.resolve(block.item.from + 1)
-  const $end = tr.doc.resolve(block.item.to - 1)
-  const range = new NodeRange($start, $end, $start.depth)
-  const target = liftTarget(range)
-  if (target === null) return null
-  tr.lift(range, target)
-  const start = tr.mapping.map(block.from + 1)
-  if (rest) tr.insert(start, tr.doc.type.schema.text(rest))
-  return start
-}
-
-/**
- * Takes a paragraph out of its quote. The paragraphs before and after it
- * stay behind as two quotes. `rest` is what is left of the marker. Returns
- * the position where the text begins, or null if it cannot be moved.
- */
-export function unquote(tr: Transaction, block: MarkedQuote, rest: string): number | null {
-  const range = tr.doc.resolve(block.from + 1).blockRange()
-  const target = range ? liftTarget(range) : null
-  if (!range || target === null) return null
-  tr.lift(range, target)
-  const start = tr.mapping.map(block.from + 1)
-  if (rest) tr.insert(start, tr.doc.type.schema.text(rest))
   return start
 }
 
