@@ -3,6 +3,7 @@ import type { Node as PMNode } from "@tiptap/pm/model"
 import { Selection, TextSelection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { common, createLowlight } from "lowlight"
+import { Check, Copy, createElement, type IconNode } from "lucide"
 import { BlankLine, isBlankLine } from "@lateral/editor/extensions/blank-line"
 import { aimFor, indexInField, LINE_START, xInField } from "@lateral/editor/extensions/goal-column"
 import { fenceFor, isClosingFence, readOpeningFence, unfence } from "@lateral/editor/extensions/markers"
@@ -23,10 +24,11 @@ const highlighter = {
 
 type Line = "opening" | "closing"
 
-const ICON_COPY =
-  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>'
-const ICON_DONE =
-  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+/** Lucide's icons, as on the toolbar. The tick is drawn a little bolder. */
+const showIcon = (button: HTMLElement, node: IconNode, strokeWidth = 2) =>
+  button.replaceChildren(
+    createElement(node, { width: 14, height: 14, "stroke-width": strokeWidth, "aria-hidden": "true" }),
+  )
 
 /** Puts text on the clipboard. Returns whether that worked. */
 async function copyText(text: string): Promise<boolean> {
@@ -138,7 +140,7 @@ export const CodeBlock = CodeBlockLowlight.extend({
       copy.type = "button"
       copy.className = "lateral-code-copy"
       copy.contentEditable = "false"
-      copy.innerHTML = ICON_COPY
+      showIcon(copy, Copy)
       copy.title = "Copy code"
       copy.setAttribute("aria-label", "Copy code")
       let copied: ReturnType<typeof setTimeout> | undefined
@@ -147,12 +149,12 @@ export const CodeBlock = CodeBlockLowlight.extend({
       copy.addEventListener("click", async () => {
         if (!(await copyText(current.textContent))) return
         // A tick for a moment says it worked.
-        copy.innerHTML = ICON_DONE
+        showIcon(copy, Check, 2.5)
         copy.classList.add("is-copied")
         copy.setAttribute("aria-label", "Copied")
         clearTimeout(copied)
         copied = setTimeout(() => {
-          copy.innerHTML = ICON_COPY
+          showIcon(copy, Copy)
           copy.classList.remove("is-copied")
           copy.setAttribute("aria-label", "Copy code")
         }, 1500)
