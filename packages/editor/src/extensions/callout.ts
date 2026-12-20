@@ -1,6 +1,6 @@
 import { Extension, type JSONContent, Node } from "@tiptap/core"
-import { Fragment, type Node as PMNode } from "@tiptap/pm/model"
-import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state"
+import { Fragment, Slice, type Node as PMNode } from "@tiptap/pm/model"
+import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import {
   Bug,
   Check,
@@ -410,6 +410,12 @@ export const Callout = Node.create({
  * healCallout). This adds `> [!NOTE]` and Enter, the way GitHub's alerts are
  * written: the box is made, and the cursor goes to its first line of text.
  *
+ * Backspace at the edges works as in a quote (see Tiptap's blockquote): at
+ * the start of a block in a box's text, the block leaves the box, as if its
+ * `> ` were deleted. What follows it is no longer below the box's title, so
+ * it is a plain quote. At the start of a block right after a box, its text
+ * joins the box's last line.
+ *
  * A folded box opens when the cursor gets into its hidden text, with the
  * arrow keys for example.
  */
@@ -452,6 +458,14 @@ export const CalloutEditing = Extension.create({
     return [
       new Plugin({
         key: new PluginKey("lateralCalloutFold"),
+        props: {
+          handleKeyDown(view, event) {
+            if (event.key !== "Backspace" || event.altKey || event.ctrlKey || event.metaKey) return false
+            const tr = backspaceAtEdge(view.state)
+            if (tr) view.dispatch(tr)
+            return tr !== null
+          },
+        },
         view: () => ({
           update(view, previous) {
             if (view.state.selection.eq(previous.selection)) return
@@ -466,3 +480,37 @@ export const CalloutEditing = Extension.create({
     ]
   },
 })
+
+/** Backspace at the start of a block in a box, or right after one; see CalloutEditing. */
+export function backspaceAtEdge(state: EditorState): Transaction | null {
+  const { selection } = state
+  if (!(selection instanceof TextSelection) || !selection.empty) return null
+  const { $from } = selection
+  if ($from.parentOffset !== 0 || $from.depth < 2) return null
+  const parent = $from.node(-1)
+  const index = $from.index(-1)
+  // The title has its marker in front (see markdown-marks.ts).
+  if (index === 0) return null
+
+  if (parent.type.name === "callout") {
+    const pos = $from.before(-1)
+    const kept: PMNode[] = []
+    const rest: PMNode[] = []
+    parent.forEach((child, _offset, i) => {
+      if (i < index) kept.push(child)
+      if (i > index) rest.push(child)
+    })
+    const { nodes } = state.schema
+    const blocks = [parent.type.create(parent.attrs, kept), parent.child(index)]
+    if (rest.length) blocks.push(nodes.blockquote.create(null, rest))
+    const tr = state.tr.replaceWith(pos, pos + parent.nodeSize, blocks)
+    return tr.setSelection(TextSelection.create(tr.doc, pos + blocks[0].nodeSize + 1)).scrollIntoView()
+  }
+
+  const previous = parent.child(index - 1)
+  if (previous.type.name !== "callout" || !previous.lastChild?.isTextblock) return null
+  // The end of the box's last line: behind its closing token and the box's.
+  const target = $from.before() - 2
+  const tr = state.tr.replace(target, $from.after(), new Slice($from.parent.content, 0, 0))
+  return tr.setSelection(TextSelection.create(tr.doc, target)).scrollIntoView()
+}

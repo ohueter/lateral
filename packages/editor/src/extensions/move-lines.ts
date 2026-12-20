@@ -24,10 +24,15 @@ import { LISTS } from "@lateral/editor/extensions/list-join"
  * the block beyond it, in a list of its own; that joins a list of the same
  * kind it meets there. The same holds for a quoted paragraph. In a list
  * inside a list, a table and a code block, a line stops at the edge.
+ *
+ * A box is a quote with a title line (see callout.ts). Its lines move like
+ * a quote's, below the title, and leave it as a quote of their own, as
+ * they would keep their `> ` in the file. The title line stands for the
+ * whole box: it moves the box.
  */
 
 /** The nodes whose children are the lines that move. */
-const CONTAINERS = new Set([COLUMN, ...LISTS, "blockquote", "table"])
+const CONTAINERS = new Set([COLUMN, ...LISTS, "blockquote", "callout", "table"])
 
 /** The lines from index `first` to `last` in the node at `depth`. */
 interface Lines {
@@ -53,6 +58,8 @@ function linesOf(state: EditorState): Lines | null {
     const container = $from.node(depth)
     if (!CONTAINERS.has(container.type.name)) continue
     if ($from.before(depth) !== $to.before(depth)) continue
+    // With the title, the whole box moves, as a line of what holds it.
+    if (container.type.name === "callout" && $from.index(depth) === 0) continue
     return { state, depth, container, start: $from.start(depth), first: $from.index(depth), last: $to.index(depth) }
   }
   return null
@@ -167,7 +174,8 @@ export function moveLines(state: EditorState, dir: -1 | 1): Transaction | null {
   const kind = container.type.name
 
   // Within the container: past the neighbour of the same kind.
-  const inside = dir < 0 ? first > 0 : last < container.childCount - 1
+  // The title of a box stays its first line.
+  const inside = dir < 0 ? first > (kind === "callout" ? 1 : 0) : last < container.childCount - 1
   if (kind !== COLUMN && inside) {
     // The header row of a table stays the first.
     if (kind === "table" && (first === 0 || (dir < 0 && first === 1))) return null
@@ -193,6 +201,11 @@ export function moveLines(state: EditorState, dir: -1 | 1): Transaction | null {
   const index = $from.index(depth - 1)
   const target = pastNeighbour(doc, columnIndex, columnPosOf(doc, columnIndex), index, index, dir)
   if (target === null) return null
+  // Out of a box, the lines are a quote: the box keeps its title.
+  if (kind === "callout") {
+    const quote = Fragment.from(state.schema.nodes.blockquote.create(null, content))
+    return relocate(state, from, to, quote, target, 1, from)
+  }
   const whole = first === 0 && last === container.childCount - 1
   const wrapped = Fragment.from(container.type.create(container.attrs, content))
   return whole
