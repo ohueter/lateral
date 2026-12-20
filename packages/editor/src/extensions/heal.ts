@@ -1,6 +1,8 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { ReplaceStep } from "@tiptap/pm/transform"
+import { Fragment } from "@tiptap/pm/model"
+import { readCalloutLine } from "@lateral/editor/extensions/callout"
 import { isClosingFence, readHeadingMarker, readOpeningFence } from "@lateral/editor/extensions/markers"
 import { REPLAYED } from "@lateral/editor/extensions/multi-cursor"
 import { isUndoOrRemote } from "@lateral/editor/extensions/shared"
@@ -184,5 +186,50 @@ export function healMarker(state: EditorState, changedAt: number): Healing | nul
     return { tr, focus: null }
   }
   tr.setSelection(TextSelection.create(tr.doc, textStart))
+  return { tr, focus: { kind: "marker", caret } }
+}
+
+/**
+ * A quote becomes a box when the start of its first line is edited into a
+ * marker followed by a space: `> [!NOTE] `. Plain quotes still come from
+ * `> ` alone, and a box that lost its marker becomes a quote (see
+ * calloutToQuote); this is the way back. `changedAt` is where the editing
+ * happened; only editing inside the marker counts.
+ */
+export function healCallout(state: EditorState, changedAt: number): Healing | null {
+  const { $head, empty } = state.selection
+  const paragraph = $head.parent
+  if (!empty || paragraph.type.name !== "paragraph" || $head.depth < 2) return null
+  const quote = $head.node(-1)
+  if (quote.type.name !== "blockquote" || $head.index(-1) !== 0) return null
+  const first = paragraph.firstChild
+  if (!first?.isText) return null
+
+  const text = first.text ?? ""
+  const found = readCalloutLine(text)
+  if (!found || text[found.text.length] !== " ") return null
+  const marker = `${found.text} `
+
+  const start = $head.before() + 1
+  if (changedAt < start || changedAt >= start + marker.length) return null
+
+  const { nodes } = state.schema
+  if (!nodes.callout || !nodes.calloutTitle) return null
+  const blocks = [nodes.calloutTitle.create(null, paragraph.content.cut(marker.length))]
+  quote.forEach((child, _offset, index) => {
+    if (index > 0) blocks.push(child)
+  })
+  const box = nodes.callout.create({ type: found.type, fold: found.fold, gap: false }, Fragment.from(blocks))
+  const pos = $head.before(-1)
+  const tr = state.tr.replaceWith(pos, pos + quote.nodeSize, box)
+
+  // The cursor stays at the character it was at.
+  const caret = $head.parentOffset
+  const titleStart = pos + 2
+  if (caret >= marker.length) {
+    tr.setSelection(TextSelection.create(tr.doc, titleStart + caret - marker.length))
+    return { tr, focus: null }
+  }
+  tr.setSelection(TextSelection.create(tr.doc, titleStart))
   return { tr, focus: { kind: "marker", caret } }
 }

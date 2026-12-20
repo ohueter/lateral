@@ -1,5 +1,6 @@
-import type { Node as PMNode } from "@tiptap/pm/model"
+import { Fragment, type Node as PMNode } from "@tiptap/pm/model"
 import type { Selection, Transaction } from "@tiptap/pm/state"
+import { calloutMarker } from "@lateral/editor/extensions/callout"
 
 /**
  * The markdown in front of a block, as text that can be edited: the `#`
@@ -58,6 +59,14 @@ export interface MarkedTitle extends Marked {
   kind: "title"
 }
 
+/** The title line of a box, with the box's marker in front: `[!NOTE] `. */
+export interface MarkedCallout extends Marked {
+  kind: "callout"
+  /** The type as it is written. */
+  type: string
+  fold: string
+}
+
 export interface MarkedCodeBlock extends Marked {
   kind: "codeBlock"
 }
@@ -65,6 +74,7 @@ export interface MarkedCodeBlock extends Marked {
 export type MarkedBlock =
   | MarkedTitle
   | MarkedHeading
+  | MarkedCallout
   | MarkedCodeBlock
 
 /**
@@ -82,6 +92,10 @@ export function markedBlock(selection: Selection): MarkedBlock | null {
   if (block.type.name === "heading") {
     const level: number = block.attrs.level
     return { kind: "heading", from, to, level, marker: `${"#".repeat(level)} ` }
+  }
+  if (block.type.name === "calloutTitle") {
+    const { type, fold } = $head.node(-1).attrs
+    return { kind: "callout", from, to, type, fold, marker: calloutMarker({ type, fold }) }
   }
   if (block.type.name === "codeBlock") return { kind: "codeBlock", from, to, marker: "" }
   return null
@@ -101,6 +115,27 @@ export function headingToText(tr: Transaction, block: MarkedHeading, rest: strin
   // Not insertText: that would copy bold or a link from the title's start.
   if (rest) tr.insert(start, schema.text(rest))
   return start
+}
+
+/**
+ * Turns a box back into a plain quote, as happens in a file when its
+ * marker is damaged: the title line becomes the quote's first paragraph,
+ * with `rest`, what is left of the marker, in front of the title. Returns
+ * the position where that text begins.
+ */
+export function calloutToQuote(tr: Transaction, block: MarkedCallout, rest: string): number | null {
+  const { schema } = tr.doc.type
+  const pos = block.from - 1
+  const box = tr.doc.nodeAt(pos)
+  const title = box?.firstChild
+  if (!box || !title || !schema.nodes.blockquote) return null
+  const text = rest ? Fragment.from(schema.text(rest)) : Fragment.empty
+  const blocks: PMNode[] = [schema.nodes.paragraph.create(null, text.append(title.content))]
+  box.forEach((child, _offset, index) => {
+    if (index > 0) blocks.push(child)
+  })
+  tr.replaceWith(pos, pos + box.nodeSize, schema.nodes.blockquote.create(null, blocks))
+  return pos + 2
 }
 
 /**

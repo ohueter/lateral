@@ -1,5 +1,6 @@
-import { type JSONContent, Node } from "@tiptap/core"
-import type { Node as PMNode } from "@tiptap/pm/model"
+import { Extension, type JSONContent, Node } from "@tiptap/core"
+import { Fragment, type Node as PMNode } from "@tiptap/pm/model"
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state"
 import {
   Bug,
   Check,
@@ -399,5 +400,69 @@ export const Callout = Node.create({
           mutation.type !== "selection" && !content.contains(mutation.target),
       }
     }
+  },
+})
+
+/**
+ * Typing a box, and the cursor in a folded one.
+ *
+ * `> [!NOTE] ` with its space makes a box with the cursor in its title (see
+ * healCallout). This adds `> [!NOTE]` and Enter, the way GitHub's alerts are
+ * written: the box is made, and the cursor goes to its first line of text.
+ *
+ * A folded box opens when the cursor gets into its hidden text, with the
+ * arrow keys for example.
+ */
+export const CalloutEditing = Extension.create({
+  name: "lateralCalloutEditing",
+  // Before the Enter of lists and quotes.
+  priority: 1100,
+
+  addKeyboardShortcuts() {
+    return {
+      Enter: () => {
+        const { state, view } = this.editor
+        const { $head, empty } = state.selection
+        const paragraph = $head.parent
+        if (!empty || paragraph.type.name !== "paragraph" || $head.depth < 2) return false
+        if ($head.parentOffset !== paragraph.content.size || paragraph.childCount !== 1) return false
+        const quote = $head.node(-1)
+        if (quote.type.name !== "blockquote" || $head.index(-1) !== 0) return false
+        const text = paragraph.textContent
+        const marker = readCalloutLine(text)
+        if (!marker || marker.text !== text) return false
+
+        const { nodes } = state.schema
+        const blocks = [nodes.calloutTitle.create(), nodes.paragraph.create()]
+        quote.forEach((child, _offset, index) => {
+          if (index > 0) blocks.push(child)
+        })
+        const box = nodes.callout.create({ type: marker.type, fold: marker.fold, gap: false }, Fragment.from(blocks))
+        const pos = $head.before(-1)
+        const tr = state.tr.replaceWith(pos, pos + quote.nodeSize, box)
+        // Behind the empty title, in the new line.
+        tr.setSelection(TextSelection.create(tr.doc, pos + 4))
+        view.dispatch(tr.scrollIntoView())
+        return true
+      },
+    }
+  },
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey("lateralCalloutFold"),
+        view: () => ({
+          update(view, previous) {
+            if (view.state.selection.eq(previous.selection)) return
+            const { $head } = view.state.selection
+            for (let depth = $head.depth; depth > 0; depth--) {
+              const inText = $head.node(depth).type.name === "callout" && $head.index(depth) > 0
+              if (inText) unfold(view.nodeDOM($head.before(depth)))
+            }
+          },
+        }),
+      }),
+    ]
   },
 })

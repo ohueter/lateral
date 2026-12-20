@@ -18,17 +18,20 @@ import { LISTS } from "@lateral/editor/extensions/list-join"
  */
 
 /**
- * What can hold blocks with an empty line between them. The items of a
+ * What can hold blocks with an empty line between them: also a box,
+ * between the blocks of its text. The items of a
  * list follow each other without one, and so do the rows and cells of a
  * table.
  */
-const HOLDERS = new Set([COLUMN, "blockquote", "listItem", "taskItem"])
+const HOLDERS = new Set([COLUMN, "blockquote", "callout", "listItem", "taskItem"])
 const ITEMS = new Set(["listItem", "taskItem"])
 
 /** Whether this place is an empty line: between two blocks that the file separates by one. */
 export function isBlankLine($pos: ResolvedPos): boolean {
   const { parent, nodeBefore, nodeAfter } = $pos
   if (!HOLDERS.has(parent.type.name) || nodeBefore === null || nodeAfter === null) return false
+  // A box's text follows its title line directly.
+  if (nodeBefore.type.name === "calloutTitle") return false
   // The list inside a list item follows the item's text directly.
   return !(ITEMS.has(parent.type.name) && LISTS.has(nodeAfter.type.name))
 }

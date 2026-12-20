@@ -4,18 +4,21 @@ import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
 import { BlankLine, blankLineBeside } from "@lateral/editor/extensions/blank-line"
 import { aimFor, LINE_START, xInField } from "@lateral/editor/extensions/goal-column"
-import { healFence, healMarker, typedAt, type HealFocus } from "@lateral/editor/extensions/heal"
+import { readCalloutMarker } from "@lateral/editor/extensions/callout"
+import { healCallout, healFence, healMarker, typedAt, type HealFocus } from "@lateral/editor/extensions/heal"
 import { stepLine } from "@lateral/editor/extensions/line-step"
 import {
+  calloutToQuote,
   headingToText,
   markedBlock,
   readHeadingMarker,
+  type MarkedCallout,
   type MarkedHeading,
   type MarkedTitle,
 } from "@lateral/editor/extensions/markers"
 import { titleToBlock } from "@lateral/editor/extensions/title"
 
-type Marked = MarkedTitle | MarkedHeading
+type Marked = MarkedTitle | MarkedHeading | MarkedCallout
 
 /**
  * Whether this is the key for the start or the end of the line: Cmd with
@@ -31,7 +34,7 @@ function isLineKey(event: KeyboardEvent, arrow: "ArrowLeft" | "ArrowRight", name
  * be edited too.
  *
  * The title and a heading show their `#` signs in a small text field in
- * front of the text. (A code block shows its backticks itself, see
+ * front of the text, the title line of a box its marker (`[!NOTE] `). (A code block shows its backticks itself, see
  * code-block.ts. Lists and quotes show as rich text only, as in the Simple
  * Editor.) The rules of the field:
  *
@@ -80,7 +83,8 @@ export const MarkdownMarks = Extension.create({
       return block && block.kind !== "codeBlock" ? block : null
     }
 
-    const isMarker = (_block: Marked, text: string) => readHeadingMarker(text) !== null
+    const isMarker = (block: Marked, text: string) =>
+      block.kind === "callout" ? readCalloutMarker(text) !== null : readHeadingMarker(text) !== null
 
     // The block the field's text is about, and the marker it had then.
     let shownFor: { node: PMNode | null; marker: string } | null = null
@@ -159,6 +163,15 @@ export const MarkdownMarks = Extension.create({
         if (start !== null) view.dispatch(tr.setSelection(TextSelection.create(tr.doc, start)))
         return
       }
+      if (block.kind === "callout") {
+        // Another type or fold sign: the box changes, its title stays.
+        const marker = readCalloutMarker(text)
+        if (!marker || (marker.type === block.type && marker.fold === block.fold)) return
+        const box = view.state.doc.nodeAt(block.from - 1)
+        if (!box) return
+        view.dispatch(view.state.tr.setNodeMarkup(block.from - 1, undefined, { ...box.attrs, ...marker }))
+        return
+      }
       const level = readHeadingMarker(text)
       if (level === null || level === block.level) return
       view.dispatch(view.state.tr.setNodeAttribute(block.from, "level", level))
@@ -179,7 +192,9 @@ export const MarkdownMarks = Extension.create({
       const start =
         block.kind === "title"
           ? titleToBlock(tr, "paragraph", null, rest)
-          : headingToText(tr, block, rest)
+          : block.kind === "callout"
+            ? calloutToQuote(tr, block, rest)
+            : headingToText(tr, block, rest)
       if (start === null) return false
       tr.setSelection(TextSelection.create(tr.doc, start + Math.min(caret, rest.length)))
       busy = true
@@ -335,7 +350,7 @@ export const MarkdownMarks = Extension.create({
         appendTransaction(transactions, _old, state) {
           const changedAt = typedAt(transactions)
           if (changedAt === null) return null
-          const healing = healFence(state) ?? healMarker(state, changedAt)
+          const healing = healFence(state) ?? healMarker(state, changedAt) ?? healCallout(state, changedAt)
           return healing ? healing.tr.setMeta(healed, healing.focus) : null
         },
         props: {
@@ -344,7 +359,9 @@ export const MarkdownMarks = Extension.create({
           handleTextInput(view, from, to, text) {
             const $from = view.state.doc.resolve(from)
             // Markers are short, so only the start of a paragraph matters.
-            if ($from.parent.type.name !== "paragraph" || $from.parentOffset > 12) return false
+            // A box's marker (`[!question]- `) is longer than a heading's.
+            const inQuote = $from.depth > 1 && $from.node(-1).type.name === "blockquote" && $from.index(-1) === 0
+            if ($from.parent.type.name !== "paragraph" || $from.parentOffset > (inQuote ? 64 : 12)) return false
             const typed = view.state.tr.insertText(text, from, to)
             const { transactions } = view.state.applyTransaction(typed)
             if (!transactions.some((tr) => tr.getMeta(healed) !== undefined)) return false
