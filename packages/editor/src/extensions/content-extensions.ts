@@ -163,6 +163,22 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
       },
     }),
     Link.extend({
+      // On hover a link shows its address, below its own title if it has
+      // one. Read back, as from a paste, the address goes again: it was
+      // never part of the title.
+      addAttributes() {
+        return {
+          ...this.parent?.(),
+          title: {
+            default: null,
+            parseHTML: (element: HTMLElement) => withoutAddress(element.getAttribute("title"), element.getAttribute("href")),
+            renderHTML: (attrs: { href?: string | null; title?: string | null }) => {
+              const shown = [attrs.title, attrs.href].filter(Boolean).join("\n")
+              return shown ? { title: shown } : {}
+            },
+          },
+        }
+      },
       // Tiptap puts the link on text only. A picture inside a link, like the
       // badges at the top of many README files, would lose it.
       parseMarkdown(token, helpers) {
@@ -229,4 +245,12 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
     RawInline,
     CharacterNames,
   ]
+}
+
+/** A link's title as shown on hover, without the address put below it. */
+export function withoutAddress(shown: string | null, href: string | null): string | null {
+  if (!shown) return null
+  if (!href) return shown
+  if (shown === href) return null
+  return shown.endsWith(`\n${href}`) ? shown.slice(0, -(href.length + 1)) : shown
 }

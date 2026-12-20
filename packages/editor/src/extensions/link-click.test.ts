@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { Editor } from "@tiptap/core"
+import { DOMParser as PMDOMParser } from "@tiptap/pm/model"
 import { afterEach, describe, expect, test } from "vitest"
 import { Column, ColumnsDocument } from "@lateral/editor/extensions/column"
-import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
+import { contentExtensions, withoutAddress } from "@lateral/editor/extensions/content-extensions"
 import { LINK_KEY_CLASS, LinkClick } from "@lateral/editor/extensions/link-click"
 import { Title, toEditorContent } from "@lateral/editor/extensions/title"
 import { parseMarkdown } from "@lateral/editor/model/markdown"
@@ -109,5 +110,37 @@ describe("the hand while the key is held", () => {
     editing("Read [the docs](https://example.com/docs) first.")
     link().dispatchEvent(new MouseEvent("mousemove", { bubbles: true, ctrlKey: true }))
     expect(editor.view.dom.classList.contains(LINK_KEY_CLASS)).toBe(true)
+  })
+})
+
+describe("the address on hover", () => {
+  test("a link shows its address", () => {
+    editing("Read [the docs](https://example.com/docs) first.")
+    expect(link().getAttribute("title")).toBe("https://example.com/docs")
+  })
+
+  test("below its own title, if it has one", () => {
+    editing('Read [the docs](https://example.com/docs "The manual") first.')
+    expect(link().getAttribute("title")).toBe("The manual\nhttps://example.com/docs")
+  })
+
+  test("read back, the address is not part of the title", () => {
+    editing('[one](https://a.example) [two](https://b.example "Two")')
+    const html = document.createElement("div")
+    html.innerHTML = editor.view.dom.innerHTML
+    const titles: unknown[] = []
+    PMDOMParser.fromSchema(editor.schema)
+      .parseSlice(html)
+      .content.descendants((node) => {
+        for (const mark of node.marks) if (mark.type.name === "link") titles.push(mark.attrs.title)
+      })
+    expect([...new Set(titles)]).toEqual([null, "Two"])
+  })
+
+  test("a title from elsewhere stays as it is", () => {
+    expect(withoutAddress("Home page", "https://example.com")).toBe("Home page")
+    expect(withoutAddress("https://example.com", "https://example.com")).toBeNull()
+    expect(withoutAddress("Two\nhttps://b.example", "https://b.example")).toBe("Two")
+    expect(withoutAddress(null, "https://example.com")).toBeNull()
   })
 })
