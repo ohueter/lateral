@@ -4,7 +4,7 @@ import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } 
 import {
   Bug,
   Check,
-  ChevronRight,
+  ChevronDown,
   CircleCheck,
   CircleQuestionMark,
   ClipboardList,
@@ -347,7 +347,7 @@ export const Callout = Node.create({
       toggle.type = "button"
       toggle.className = "lateral-callout-fold"
       toggle.contentEditable = "false"
-      toggle.append(icon(ChevronRight))
+      toggle.append(icon(ChevronDown))
       // Keep the cursor where it is.
       toggle.addEventListener("mousedown", (event) => event.preventDefault())
       toggle.addEventListener("click", () => fold(!folded))

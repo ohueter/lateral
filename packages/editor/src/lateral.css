@@ -2026,10 +2026,12 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
   display: flex;
 }
 
+/* As in an accordion: down to open the box, up to close it. (Obsidian's
+   points right while folded and down while open.) */
 .lateral-callout-fold > svg {
   width: 1em;
   height: 1em;
-  transform: rotate(90deg);
+  transform: rotate(180deg);
   transition: transform 150ms var(--lateral-fade-easing, ease);
 }
 
