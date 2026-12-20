@@ -2058,3 +2058,10 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
 .lateral-callout.is-sliding > .lateral-callout-content {
   overflow: clip;
 }
+
+/* With Cmd (Ctrl elsewhere) held, a click opens a link: it shows the hand
+   of a link on a web page (see link-click.ts). */
+.tiptap.ProseMirror.is-link-key a[href],
+.tiptap.ProseMirror.is-link-key a[href] * {
+  cursor: pointer;
+}

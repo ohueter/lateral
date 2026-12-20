@@ -1,4 +1,4 @@
-import { isMacOS, type JSONContent } from "@tiptap/core"
+import type { JSONContent } from "@tiptap/core"
 import { Collaboration } from "@tiptap/extension-collaboration"
 import { CollaborationCaret } from "@tiptap/extension-collaboration-caret"
 import { FindAndReplace } from "@tiptap/extension-find-and-replace"
@@ -23,6 +23,7 @@ import { Column, ColumnsDocument, isColumnHeading } from "@lateral/editor/extens
 import { showEdgeWidths } from "@lateral/editor/extensions/column-resize"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
 import { ImageSources } from "@lateral/editor/extensions/image"
+import { LinkClick, openInNewTab } from "@lateral/editor/extensions/link-click"
 import { CopyMarkdown } from "@lateral/editor/extensions/clipboard"
 import { MoveLines } from "@lateral/editor/extensions/move-lines"
 import { MultiCursor } from "@lateral/editor/extensions/multi-cursor-plugin"
@@ -148,6 +149,9 @@ export function LateralEditor({
           ]
         : []),
       ImageSources.configure({ resolve: host.imageSource ?? null }),
+      // Cmd+click (Ctrl+click elsewhere) opens a link: in a new tab, or
+      // where the app showing the editor opens links.
+      LinkClick.configure({ open: host.openLink ?? openInNewTab }),
       Selection,
       FindAndReplace.configure({ searchDebounceMs: 500, injectCSS: false }),
       Placeholder.configure({
@@ -174,17 +178,6 @@ export function LateralEditor({
         mousedown: (view, event) => {
           if (event.target !== view.dom) return false
           event.preventDefault()
-          return true
-        },
-        // Cmd+click (Ctrl+click elsewhere) on a link opens it, where the app
-        // knows how to open links.
-        click: (_view, event) => {
-          if (!host.openLink || !(isMacOS() ? event.metaKey : event.ctrlKey)) return false
-          const link = (event.target as Element | null)?.closest?.("a[href]")
-          const href = link?.getAttribute("href")
-          if (!href) return false
-          event.preventDefault()
-          host.openLink(href)
           return true
         },
       },

@@ -6,9 +6,9 @@ import { createContext, useContext } from "react"
  */
 export interface EditorHost {
   /**
-   * Opens a link's address, as written in the document. Without it, links
-   * open in a new browser tab from the link's popup. With it, a click with
-   * Cmd (Ctrl elsewhere) on a link opens it too.
+   * Opens a link's address, as written in the document: from the link's
+   * popup, and on a click with Cmd (Ctrl elsewhere). Without it, links open
+   * in a new browser tab.
    */
   openLink?: (href: string) => void
   /**
