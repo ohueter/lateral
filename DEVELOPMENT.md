@@ -63,14 +63,6 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog M
 
-> [!todo] LAT-34 Remove the empty line between blocks as a place for the cursor
-> :orange_circle: P2 · M · created 2026-12-21
->
-> Since 2026-12-15, the empty line between two paragraphs or other blocks is a place the cursor can stand on: the arrow keys stop there, a click between two blocks goes there, typing there starts a paragraph, and Backspace or Delete there joins two paragraphs into one. Take it out, so the cursor goes straight from one block to the next.
-> The code is in `blank-line.ts` and `blank-line-cursor.ts`, and six other files use it. Afterwards, check up and down, Backspace, Delete and several cursors again. Section 12 of the requirements describes the feature and needs changing too.
-> Decided: remove it everywhere it was added, so also between the blocks of a quote, a box or a list item.
-> History: added in `fd92f15` (columns, quotes, list items) and extended to boxes in `9237ad1`. Built on in `fd69821`, `1445ee1`, `56ed837`, `14955bb`, `a236c4d`, `c458a7f`, `b0c0c89` and `ee300de`. Some of these fixed other things too (`1445ee1`: the up arrow skipping list items), so take the empty line out by hand rather than reverting the commits.
-
 > [!todo] LAT-35 A list of box types while editing a box's marker
 > :orange_circle: P2 · M · created 2026-12-21
 >
@@ -205,6 +197,26 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!todo] LAT-34 Remove the empty line between blocks as a place for the cursor
+> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
+> Commit `ffc792c`
+>
+> Since 2026-12-15, the empty line between two paragraphs or other blocks is a place the cursor can stand on: the arrow keys stop there, a click between two blocks goes there, typing there starts a paragraph, and Backspace or Delete there joins two paragraphs into one. Take it out, so the cursor goes straight from one block to the next.
+> The code is in `blank-line.ts` and `blank-line-cursor.ts`, and six other files use it. Afterwards, check up and down, Backspace, Delete and several cursors again. Section 12 of the requirements describes the feature and needs changing too.
+> Decided: remove it everywhere it was added, so also between the blocks of a quote, a box or a list item.
+> History: added in `fd92f15` (columns, quotes, list items) and extended to boxes in `9237ad1`. Built on in `fd69821`, `1445ee1`, `56ed837`, `14955bb`, `a236c4d`, `c458a7f`, `b0c0c89` and `ee300de`. Some of these fixed other things too (`1445ee1`: the up arrow skipping list items), so take the empty line out by hand rather than reverting the commits.
+>
+> ---
+>
+> Built: the cursor goes from one block straight into the next, also inside quotes, boxes and list items. `blank-line.ts` and `blank-line-cursor.ts` are gone, and so is the drawn cursor. What did not depend on the empty line stays, in `block-steps.ts` and `line-step.ts`:
+>
+> - Up and down keep their place from block to block and through list items (the fix from `1445ee1`).
+> - The arrow keys go into a code block's lines of backticks, and the left arrow from a heading's marker goes into the closing line above.
+> - Shift with up and down stretches a selection across blocks.
+> - Enter at a line break inside a paragraph makes two paragraphs.
+>
+> Backspace at the start of a paragraph and Delete at its end now join two paragraphs the usual way, without a line break between them. Tried in Chrome: left, right, up and down through paragraphs, a list, a quote, a code block and boxes; a click between two blocks; Backspace, Delete, Enter and undo. Requirements (section 12), the reference document, the tour and the example board are updated.
 
 > [!bug] LAT-37 Undo leaves typed formatting behind in shared documents
 > :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-21
