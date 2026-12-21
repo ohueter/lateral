@@ -111,6 +111,33 @@ function markdownManager(): MarkdownManager {
   return manager
 }
 
+const LIST_ITEMS = new Set(["listItem", "taskItem"])
+
+/**
+ * Takes away the spaces in front of the lines of a list item's paragraphs.
+ * They only line the text up in the file. Tiptap's reader leaves some of
+ * them in the text, one for `1. ` and more for longer numbers.
+ */
+function withoutLineIndents(node: JSONContent, inItem = false): JSONContent {
+  if (!node.content) return node
+  if (inItem && node.type === "paragraph") {
+    let atLineStart = false
+    const content = node.content.map((child) => {
+      const starts = atLineStart
+      atLineStart = child.type === "hardBreak"
+      if (child.type !== "text" || !child.text || hasCodeMark(child)) return child
+      const text = child.text.replace(starts ? /(^|\n)[ \t]+(?=\S)/g : /(\n)[ \t]+(?=\S)/g, "$1")
+      return text === child.text ? child : { ...child, text }
+    })
+    return { ...node, content }
+  }
+  const isItem = LIST_ITEMS.has(node.type ?? "")
+  return { ...node, content: node.content.map((child) => withoutLineIndents(child, isItem)) }
+}
+
+/** Reads markdown text into blocks, with what Tiptap's reader gets wrong put right. */
+const readBlocks = (text: string): JSONContent => withoutLineIndents(markdownManager().parse(text))
+
 type ApplyMark = (type: string, content: JSONContent[], attrs?: Record<string, unknown>) => JSONContent[]
 
 /**
@@ -191,7 +218,7 @@ export function parseMarkdown(text: string, fileName: string | null = null): Lat
     // Empty lines at the start mean nothing, but would hide the title.
     .replace(/^(?:[ \t]*\r?\n)+/, "")
 
-  const parsed = repaired(wrapStrayInlineContent(markdownManager().parse(body)))
+  const parsed = repaired(wrapStrayInlineContent(readBlocks(body)))
   const blocks = parsed.content ?? []
 
   // A first-level heading at the very start is the document title.
@@ -214,7 +241,7 @@ export function parseMarkdown(text: string, fileName: string | null = null): Lat
  */
 export function parseMarkdownBlocks(text: string): JSONContent[] {
   const body = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n")
-  return repaired(wrapStrayInlineContent(markdownManager().parse(body))).content ?? []
+  return repaired(wrapStrayInlineContent(readBlocks(body))).content ?? []
 }
 
 /**
@@ -277,7 +304,7 @@ function inOrder(node: JSONContent): JSONContent {
 
 const markdown: Markdown = {
   write,
-  read: (text) => JSON.stringify(inOrder(markdownManager().parse(text))),
+  read: (text) => JSON.stringify(inOrder(readBlocks(text))),
   isCode: (type) =>
     Boolean(type && (schema().nodes[type]?.spec.code || schema().marks[type]?.spec.code)),
 }

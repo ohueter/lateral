@@ -128,3 +128,25 @@ describe("inline code", () => {
     expect(roundTrip(once)).toBe(once)
   })
 })
+
+describe("list items with wrapped lines", () => {
+  test.each([
+    ["bullets", "- a\n  b\n- c"],
+    ["numbers", "1. a\n   b\n2. c\n   d"],
+    ["a longer number", "10. a\n    b"],
+    ["tasks", "- [ ] a\n  b\n- [x] c"],
+    ["a list in a list", "1. a\n   b\n   - n\n     m"],
+    ["a second paragraph", "- a\n  b\n\n  p\n  q"],
+    ["in a quote", "> - a\n>   b"],
+    ["a hard line break", "1. a  \n   b"],
+    ["bold across lines", "- a **b\n  c** d"],
+  ])("are written as they were: %s", (_name, md) => {
+    expect(serializeMarkdown(parseMarkdown(md)).trim()).toBe(md)
+  })
+
+  test("the indent is not part of the text", () => {
+    const text = (md: string) => JSON.stringify(parseMarkdown(md).content)
+    expect(text("1. a\n   b")).toContain('"a\\nb"')
+    expect(text("1. a\n   b")).toBe(text("1. a\nb"))
+  })
+})

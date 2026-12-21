@@ -3,6 +3,7 @@ import type {
   MarkdownLexerConfiguration,
   MarkdownParseHelpers,
   MarkdownToken,
+  NodeConfig,
 } from "@tiptap/core"
 import { Code } from "@tiptap/extension-code"
 import { Heading } from "@tiptap/extension-heading"
@@ -169,6 +170,26 @@ const readsBoxes = {
 type LinkAttrs = { href?: string; title?: string | null }
 
 /**
+ * The first paragraph of a list item can have more than one line. Tiptap
+ * writes the others without an indent, which means the same but changes a
+ * file that has one. They line up with the text behind the item's marker
+ * here. (Tiptap does this itself for the items of task lists, and for
+ * everything after the first paragraph.)
+ */
+const indentsWrappedLines: Partial<NodeConfig> = {
+  renderMarkdown(node, helpers, context) {
+    const written: string = this.parent?.(node, helpers, context) ?? ""
+    const first = node.content?.[0]
+    if (first?.type !== "paragraph") return written
+    const text = helpers.renderChildren([first]).split("\n")
+    if (text.length < 2) return written
+    const lines = written.split("\n")
+    const indent = " ".repeat(lines[0].length - text[0].length)
+    return lines.map((line, i) => (i > 0 && i < text.length ? indent + line : line)).join("\n")
+  },
+}
+
+/**
  * The nodes and marks a Lateral document can contain.
  *
  * This list is shared by the editor and by the markdown converter, so both
@@ -184,6 +205,7 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
           if (["bold", "italic", "strike"].includes(extension.name)) {
             return extension.extend(readAsSource) as typeof extension
           }
+          if (extension.name === "listItem") return extension.extend(indentsWrappedLines) as typeof extension
           if (extension.name === "blockquote") return extension.extend(readsBoxes) as typeof extension
           return extension
         })
