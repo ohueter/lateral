@@ -150,7 +150,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > When the cursor is in the type of a box's marker (`[!note]`), a list opens below it, like the emoji picker: every type with its icon on its background colour, narrowed down while typing, picked with the arrow keys and Enter or with a click.
 > The types and their colours and icons are in `CALLOUT_TYPES` in `callout.ts`. The emoji picker (`emoji.ts`) is built on Tiptap's suggestion plugin, which watches the document's text. A box's marker is not in the text, but is a small field laid over it, like a heading's `#`, so the list has to work with that field.
-> To decide before **Ready**: whether names that only stand for another type (`done` for `success`, `faq` for `question`) are listed too.
+> Decided: the list shows all 27 names, also those that only stand for another type (`done` for `success`, `faq` for `question`).
 
 > [!todo] LAT-7 Very large documents
 > :white_circle: P3 · M · created 2026-12-12
