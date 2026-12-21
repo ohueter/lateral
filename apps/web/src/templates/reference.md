@@ -154,7 +154,7 @@ Upper or lower case does not matter. Any other word is a box too, grey with a pe
 
 - **Title:** words after the type. Without one, the box shows its type.
 - **Folding:** `-` after the type starts the box folded, `+` open. The arrow folds and opens it on your screen only; the file keeps its sign.
-- **Editing the type:** with the cursor in the first line, the marker shows in front of the title and can be changed like a heading's `#`. With the cursor in the type, a list of all types opens, with their icons and colours, narrowed down by what is in front of the cursor: ↑ and ↓ choose, Enter or Tab take one, Escape closes the list.
+- **Editing the type:** with the cursor in the first line, the marker shows in front of the title and can be changed like a heading's `#`. With the cursor in the type, a list of all types opens, with their icons and colours. Typing chooses the type that fits: ↑ and ↓ choose, Enter or Tab take one, Escape closes the list.
 - **Making one:** type `> [!NOTE]` and a space or Enter.
 - **Nesting:** boxes hold lists, code and other boxes.
 

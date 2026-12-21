@@ -129,7 +129,7 @@ A card names the cards it is linked to, always on both cards:
 > - [x] Needs LAT-24, a column's anchor in the address
 
 > [!todo] LAT-38 A design system for the app, and a logo
-> :orange_circle: P2 · M · created 2026-12-21
+> :white_circle: P3 · M · created 2026-12-21
 >
 > Work out one consistent design for Lateral's interface, and write it down as a small design system: colours for light and dark, type, spacing, corners, shadows and icons, and the pieces built from them, such as the toolbar, menus, the lists to pick from (emoji, box types), buttons, the list of columns and the minimap. The website and the VS Code extension use it alike.
 > Today the look is a mix: Tiptap's Simple Editor brings its own variables (`--tt-…`), Lateral adds its own (`--lateral-…`), and some pieces borrow from others (the list of box types looks like the emoji list).
@@ -211,7 +211,7 @@ A card names the cards it is linked to, always on both cards:
 > Built in `callout-type-list.ts`, attached to the marker field in `markdown-marks.ts`. Not on Tiptap's suggestions: they watch the document's text, and the marker is a field.
 >
 > - The list opens while the field's cursor is between `[!` and `]` (or a `|`), and goes when the cursor leaves the type, the field or the editor.
-> - What is in front of the cursor narrows it: names that start with it first, then those that have it elsewhere, in the order of `CALLOUT_TYPES` (GitHub's five first). The box's own type is chosen at first.
+> - It always shows all 27, in the order of `CALLOUT_TYPES` (GitHub's five first). What is in front of the cursor chooses the type that fits, the first that starts with it, else the first that has it elsewhere, and the list scrolls there. With nothing typed, the box's own type is chosen. (At first it narrowed the list down instead, which hid types when clicking into `[!T|IP]`; changed on request.)
 > - Obsidian's other names show "like success" and so on beside them.
 > - Escape closes only the list. Moving the cursor or typing opens it again, and a second Escape leaves the marker as before.
 > - Taking a type keeps capitals (`[!TIP]` → `[!TODO]`), the fold sign and Obsidian's options. The cursor goes behind the `]`.

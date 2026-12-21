@@ -2,7 +2,7 @@
 import { Editor } from "@tiptap/core"
 import { TextSelection } from "@tiptap/pm/state"
 import { afterEach, describe, expect, test } from "vitest"
-import { typesFor, typeSpan, withType } from "@lateral/editor/extensions/callout-type-list"
+import { typeFor, typeSpan, withType } from "@lateral/editor/extensions/callout-type-list"
 import { BlockSteps } from "@lateral/editor/extensions/block-steps"
 import { CalloutEditing } from "@lateral/editor/extensions/callout"
 import { Column, ColumnsDocument } from "@lateral/editor/extensions/column"
@@ -93,20 +93,14 @@ const list = () => {
   })
 }
 
-describe("the types for what is typed", () => {
-  test("all 27 for nothing typed, GitHub's five first, Obsidian's other names too", () => {
-    const all = typesFor("")
-    expect(all).toHaveLength(27)
-    expect(all.slice(0, 5)).toEqual(["note", "tip", "important", "warning", "caution"])
-    expect(all).toContain("done")
-    expect(all).toContain("faq")
-  })
-
-  test("those that start with it first, then those that have it elsewhere", () => {
-    expect(typesFor("in")).toEqual(["info", "warning", "hint", "missing"])
-    expect(typesFor("i")[0]).toBe("important")
-    expect(typesFor("I")).toEqual(typesFor("i"))
-    expect(typesFor("xyz")).toEqual([])
+describe("the type for what is typed", () => {
+  test("the first that starts with it, else the first that has it elsewhere", () => {
+    expect(typeFor("i")).toBe("important")
+    expect(typeFor("I")).toBe("important")
+    expect(typeFor("in")).toBe("info")
+    expect(typeFor("ark")).toBeNull()
+    expect(typeFor("ttent")).toBe("attention")
+    expect(typeFor("")).toBeNull()
   })
 
   test("where the type is in a marker", () => {
@@ -131,19 +125,25 @@ describe("the list under a box's marker", () => {
     select(endOf("Title"))
   }
 
-  test("opens with the cursor in the type, the box's own type chosen", () => {
-    inTitle()
+  /** The type chosen in the list. */
+  const chosen = () => list()?.find((name) => name.startsWith("["))
+
+  test("opens with the cursor in the type: all 27, GitHub's five first, the box's own type chosen", () => {
+    inTitle("> [!tip] Title\n> Text")
     caretBehind("[!")
     expect(list()).toHaveLength(27)
-    expect(list()![0]).toBe("[note]")
+    expect(list()!.slice(0, 5)).toEqual(["note", "[tip]", "important", "warning", "caution"])
+    expect(list()).toContain("done")
+    expect(list()).toContain("faq")
   })
 
-  test("is narrowed by what is in front of the cursor", () => {
-    inTitle()
-    caretBehind("[!no")
-    expect(list()).toEqual(["[note]"])
-    caretBehind("[!n")
-    expect(list()).toContain("[note]")
+  test("what is in front of the cursor chooses a type, and all stay", () => {
+    inTitle("> [!TIP] Title\n> Text")
+    caretBehind("[!T")
+    expect(list()).toHaveLength(27)
+    expect(chosen()).toBe("[tip]")
+    caretBehind("[!TI")
+    expect(chosen()).toBe("[tip]")
   })
 
   test("does not open outside the type, nor for a heading", () => {
@@ -166,15 +166,27 @@ describe("the list under a box's marker", () => {
     expect(field().value.slice(0, field().selectionStart!)).toBe("[!tip]")
   })
 
-  test("typing narrows it down, and Tab takes the first", () => {
+  test("typing chooses the type that fits, and Tab takes it", () => {
     inTitle("> [!NOTE] Title\n> Text")
     const input = field()
     input.focus()
     input.setSelectionRange(2, 6)
     typeInField("WA")
-    expect(list()).toEqual(["[warning]"])
+    expect(list()).toHaveLength(27)
+    expect(chosen()).toBe("[warning]")
     keyInField("Tab")
     expect(file()).toBe("> [!WARNING] Title\n> Text")
+  })
+
+  test("where nothing fits, the first type is chosen", () => {
+    inTitle()
+    const input = field()
+    input.focus()
+    input.setSelectionRange(2, 6)
+    typeInField("zz")
+    expect(list()).toHaveLength(27)
+    expect(chosen()).toBe("[note]")
+    expect(file()).toBe("> [!zz] Title\n> Text")
   })
 
   test("a click takes one", () => {

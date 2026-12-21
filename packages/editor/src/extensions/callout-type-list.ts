@@ -4,7 +4,8 @@ import { CALLOUT_TYPES, calloutIcon } from "@lateral/editor/extensions/callout"
  * The list of box types that opens under a box's marker while the cursor
  * is in its type (`[!no|te]`), like the list of emoji. It shows every
  * type GitHub and Obsidian know, Obsidian's other names too, each with its
- * icon on its colour. What is typed in front of the cursor narrows it down.
+ * icon on its colour, always all of them. What is typed in front of the
+ * cursor chooses the type it fits, and the list scrolls there.
  * ↑↓ choose, Enter or Tab take one, Escape closes it; a click takes one too.
  *
  * The marker is a field laid over the document (see markdown-marks.ts), not
@@ -18,15 +19,17 @@ export function typeSpan(text: string): { from: number; to: number } | null {
   return match ? { from: 2, to: 2 + match[1].length } : null
 }
 
+/** All types, in the order of `CALLOUT_TYPES`: GitHub's five first. */
+const TYPES = CALLOUT_TYPES.map((kind) => kind.type)
+
 /**
- * The types for what is typed: those that start with it first, then those
- * that have it elsewhere. All of them for nothing typed. In each group in
- * the order of `CALLOUT_TYPES`: GitHub's five first.
+ * The type that fits what is typed: the first that starts with it, else
+ * the first that has it elsewhere. Null for nothing typed or no fit.
  */
-export function typesFor(query: string): string[] {
+export function typeFor(query: string): string | null {
   const typed = query.toLowerCase()
-  const types = CALLOUT_TYPES.map((kind) => kind.type)
-  return [...types.filter((type) => type.startsWith(typed)), ...types.filter((type) => !type.startsWith(typed) && type.includes(typed))]
+  if (!typed) return null
+  return TYPES.find((type) => type.startsWith(typed)) ?? TYPES.find((type) => type.includes(typed)) ?? null
 }
 
 /**
@@ -62,7 +65,7 @@ export function attachTypeList(
   take: (text: string, caret: number) => void,
 ): () => void {
   let element: HTMLElement | null = null
-  let types: string[] = []
+  const types = TYPES
   let chosen = 0
   let shownFor = ""
   // Closed with Escape: stays closed until the cursor or the text changes.
@@ -146,14 +149,9 @@ export function attachTypeList(
     dismissed = null
     const query = input.value.slice(span.from, caret)
     if (element && query === shownFor) return
-    types = typesFor(query)
-    if (types.length === 0) {
-      close()
-      return
-    }
-    // The box's own type is chosen at first, if it is in the list.
-    const own = types.indexOf(input.value.slice(span.from, span.to).toLowerCase())
-    chosen = own === -1 ? 0 : own
+    // The type that fits what is typed, else the box's own type, else the first.
+    const fit = typeFor(query) ?? input.value.slice(span.from, span.to).toLowerCase()
+    chosen = Math.max(0, types.indexOf(fit))
     shownFor = query
     if (!element) {
       element = document.createElement("div")
