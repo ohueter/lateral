@@ -1984,7 +1984,8 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
   background: color-mix(in srgb, var(--lateral-callout-color) 7%, transparent);
 }
 
-/* The icon stands in front of the title, in the middle of its first line. */
+/* The icon stands in front of the title, in the middle of its first line.
+   Its line is as tall as the title's, a paragraph's (paragraph-node.css). */
 .lateral-callout-icon {
   position: absolute;
   top: 0.5em;
@@ -1992,6 +1993,7 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
   display: flex;
   align-items: center;
   height: 1lh;
+  line-height: 1.6;
   color: var(--lateral-callout-color);
   pointer-events: none;
 }
@@ -2048,6 +2050,8 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
   align-items: center;
   justify-content: center;
   height: 1lh;
+  /* As the title's line, like the icon. */
+  line-height: 1.6;
   padding: 0 0.25em;
   color: var(--lateral-callout-color);
   background: none;

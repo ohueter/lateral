@@ -17,3 +17,11 @@ body {
   padding: 0;
   margin: 0;
 }
+
+/* And its own font size (13px) and weight. Lateral looks as on the website:
+   with VS Code's size, headings, lists, boxes and the toolbar came out
+   smaller, and a box's icon sat above the middle of its title. */
+body {
+  font-size: 1rem;
+  font-weight: normal;
+}
