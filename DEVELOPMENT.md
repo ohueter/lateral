@@ -228,7 +228,7 @@ A card names the cards it is linked to, always on both cards:
 
 > [!todo] LAT-6 VS Code's own undo in the extension
 > :orange_circle: P2 · M · created 2026-12-18 · started 2026-12-21
-> Commit `7baec94`
+> Commits `7baec94`, `a0052e8`
 >
 > Cmd+Z undoes in Lateral today. VS Code's undo would also work after saving and across files.
 >
@@ -237,7 +237,7 @@ A card names the cards it is linked to, always on both cards:
 > Cmd+Z, Shift+Cmd+Z, Cmd+Y and the toolbar's undo and redo now ask VS Code to undo in the file. Lateral, the Edit menu and a text view of the same file share one history. The undone text comes back like a change from elsewhere (LAT-33), and the cursor goes to the end of what changed. VS Code's own new markdown editor does it the same way.
 >
 > - VS Code makes one step of undo of every edit an extension hands it; only VS Code's own extensions may join edits (a proposed API). So Lateral hands changes over in steps, as its own undo groups them: after a pause of 500 ms in typing (was 100 ms after every change), or at once when the cursor jumps, before saving and before undo. The unsaved-changes dot and a text view next to Lateral show a change up to half a second later than before.
-> - Not undone any more: column widths, which are not in the file. Several cursors become one after undo.
+> - Column widths are left out of undo, now in the web app too. A column whose move is undone keeps the width it has now. Several cursors become one after undo.
 > - Fixed on the way: two quick redos brought back only one step. Lateral sent its text before asking for the second redo, while the first one had not arrived in the editor yet; the older text overwrote it.
 > - Tried in VS Code for the Web: keys and buttons, two steps of typing undone and redone one at a time, quick presses, the text view next to it following. Not yet in desktop VS Code.
 
