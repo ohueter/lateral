@@ -188,6 +188,8 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 | Alt+↑, Alt+↓                   | The line with the cursor, past columns too |
 | A heading in the column list   | Its column                                 |
 
+- **A right click on a grip** opens its menu. A column's: place it before or after another column, copy, cut, delete, and in a shared document copy a link to it. A block's: move it to the start of a column or to its end, copy, cut, delete. Copy and cut give markdown.
+- **On a touch screen** every block shows its grip. Hold it still a moment, then drag; a quick swipe over it scrolls. A tap on a grip opens its menu.
 - **The column list** in the bottom right corner is the table of contents. Click a heading to go there, drag one to move its column.
 - **The minimap** below it shows the whole document. Click or drag in it to move the view.
 - **Add column** after the last column makes a new one. Typing `## ` in a line does too.

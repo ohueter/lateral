@@ -63,6 +63,35 @@ function withoutCutAddresses(doc: PMNode, from: number, to: number): PMNode {
   return tr.doc
 }
 
+/**
+ * The markdown of whole blocks or whole columns, as the file would have
+ * them: `from` and `to` lie between blocks of one column, or between
+ * columns. A column comes with its `##` heading.
+ */
+export function markdownOfBlocks(doc: PMNode, from: number, to: number): string {
+  const { title, content } = fromEditorContent(doc.cut(from, to).toJSON())
+  return write(title, content)
+}
+
+/** Puts text on the clipboard. Returns whether that worked. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    // No clipboard access, as on a page that is not served securely.
+    const field = document.createElement("textarea")
+    field.value = text
+    field.style.position = "fixed"
+    field.style.opacity = "0"
+    document.body.append(field)
+    field.select()
+    const copied = document.execCommand("copy")
+    field.remove()
+    return copied
+  }
+}
+
 const write = (title: string, content: Parameters<typeof serializeMarkdown>[0]["content"]) =>
   serializeMarkdown({ title, frontMatter: "", content }).replace(/\n+$/, "")
 

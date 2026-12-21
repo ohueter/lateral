@@ -3,8 +3,9 @@ import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import { BLOCK_DRAG } from "@lateral/config/editor"
 import { isColumnHeading } from "@lateral/editor/extensions/column"
+import { requestFromEvent, TOUCH_SCREEN } from "@lateral/editor/extensions/grip-menu"
 import { dragRange, moveBlocks, type Range } from "@lateral/editor/extensions/moves"
-import { edgePull, scrollerOf, steadyScroll } from "@lateral/editor/extensions/scroll"
+import { columnElements, edgePull, scrollerOf, steadyScroll } from "@lateral/editor/extensions/scroll"
 
 /**
  * Drag handles for the blocks inside a column (FR-17, FR-18).
@@ -13,13 +14,26 @@ import { edgePull, scrollerOf, steadyScroll } from "@lateral/editor/extensions/s
  * that block within its column or into another one. Dragging a heading takes
  * its whole section along.
  *
+ * On a touch screen there is no pointing without pressing, so a grip stands
+ * beside every block, always (LAT-9). A finger holds it still for a moment
+ * before it drags, so a swipe that starts on a grip still scrolls; a tap
+ * opens the grip's menu instead (see grip-menu.ts), which a mouse opens with
+ * a right click.
+ *
  * Tiptap's own drag handle extension is built for one vertical document and
  * always moves a single block, so this part is written for Lateral. It uses
  * pointer events instead of the browser's drag and drop, which also works
  * with touch screens.
  */
 
-const { scrollEdge: EDGE, maxScrollSpeed: MAX_SPEED, dragStart: DRAG_THRESHOLD } = BLOCK_DRAG
+const {
+  scrollEdge: EDGE,
+  maxScrollSpeed: MAX_SPEED,
+  dragStart: DRAG_THRESHOLD,
+  touchHoldMs: TOUCH_HOLD,
+  touchSlop: TOUCH_SLOP,
+  touchGripHeight: TOUCH_GRIP_HEIGHT,
+} = BLOCK_DRAG
 
 interface DropTarget {
   pos: number
@@ -98,10 +112,24 @@ class BlockDragView {
   private scroller: HTMLElement
   private scroll: (perSecondX: number, perSecondY: number) => void = () => {}
   private hovered: { el: HTMLElement; pos: number } | null = null
-  private pressed: { x: number; y: number; el: HTMLElement; pos: number } | null = null
+  private pressed: {
+    x: number
+    y: number
+    el: HTMLElement
+    pos: number
+    grip: Element
+    /** Pressed by a finger, which holds still before it drags. */
+    touch: boolean
+    hold: number
+  } | null = null
   private dragging = false
   private pointer = { x: 0, y: 0 }
   private frame = 0
+  // On a touch screen: the grip beside every block, and the block each is for.
+  private touchScreen: MediaQueryList | null
+  private gripBlocks = new WeakMap<Element, HTMLElement>()
+  private gripFrame = 0
+  private resized: ResizeObserver | null
 
   constructor(view: EditorView) {
     this.view = view
@@ -123,6 +151,20 @@ class BlockDragView {
     this.scroller.addEventListener("scroll", this.hide, true)
     this.handle.addEventListener("mouseleave", this.onMouseLeave)
     this.handle.addEventListener("pointerdown", this.onPointerDown)
+    this.handle.addEventListener("contextmenu", this.onContextMenu)
+
+    // The grips on a touch screen are in each column (see column.ts).
+    view.dom.addEventListener("pointerdown", this.onGripDown)
+    view.dom.addEventListener("contextmenu", this.onGripContextMenu)
+    this.touchScreen = typeof window.matchMedia === "function" ? window.matchMedia(TOUCH_SCREEN) : null
+    this.touchScreen?.addEventListener("change", this.placeGripsSoon)
+    // Blocks move when a column changes its width, or a picture arrives.
+    this.resized = typeof ResizeObserver === "function" ? new ResizeObserver(this.placeGripsSoon) : null
+    this.placeGripsSoon()
+  }
+
+  private get isTouchScreen(): boolean {
+    return this.touchScreen?.matches ?? false
   }
 
   /**
@@ -139,13 +181,95 @@ class BlockDragView {
     this.view.dom.removeEventListener("mouseleave", this.onMouseLeave)
     this.view.dom.removeEventListener("keydown", this.hide)
     this.scroller.removeEventListener("scroll", this.hide, true)
+    this.view.dom.removeEventListener("pointerdown", this.onGripDown)
+    this.view.dom.removeEventListener("contextmenu", this.onGripContextMenu)
+    this.touchScreen?.removeEventListener("change", this.placeGripsSoon)
+    this.resized?.disconnect()
+    cancelAnimationFrame(this.gripFrame)
     this.handle.remove()
     this.indicator.remove()
   }
 
   /** The document changed: the handle may point at something that moved. */
   update(docChanged: boolean) {
-    if (docChanged && !this.pressed) this.hide()
+    if (!docChanged) return
+    if (!this.pressed) this.hide()
+    this.placeGripsSoon()
+  }
+
+  // ---------- Grips on a touch screen ----------
+
+  /** Puts the grips beside the blocks, once the browser has laid them out. */
+  private placeGripsSoon = () => {
+    cancelAnimationFrame(this.gripFrame)
+    this.gripFrame = requestAnimationFrame(this.placeGrips)
+  }
+
+  private placeGrips = () => {
+    if (this.view.isDestroyed) return
+    const touch = this.isTouchScreen
+    for (const column of columnElements(this.view)) {
+      const layer = column.querySelector<HTMLElement>(":scope > .lateral-block-grips")
+      const body = column.querySelector<HTMLElement>(":scope > .lateral-column-body")
+      if (!layer || !body) continue
+      if (!touch) {
+        layer.replaceChildren()
+        continue
+      }
+      this.resized?.observe(body)
+
+      // Measure everything first, then move the grips: one layout, not one per block.
+      let blocks = blockElements(body)
+      // A column's own heading moves with its column, not on its own.
+      if (column.dataset.kind === "section") blocks = blocks.slice(1)
+      const top = column.getBoundingClientRect().top + column.clientTop
+      const tops = blocks.map((el) => {
+        const rect = el.getBoundingClientRect()
+        const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 24
+        return rect.top - top + Math.max(0, (Math.min(lineHeight, rect.height) - TOUCH_GRIP_HEIGHT) / 2)
+      })
+
+      while (layer.children.length > blocks.length) layer.lastElementChild!.remove()
+      while (layer.children.length < blocks.length) {
+        const grip = document.createElement("div")
+        grip.className = "lateral-block-grip"
+        grip.innerHTML = GRIP
+        layer.append(grip)
+      }
+      blocks.forEach((el, i) => {
+        const grip = layer.children[i] as HTMLElement
+        grip.style.top = `${tops[i]}px`
+        this.gripBlocks.set(grip, el)
+      })
+    }
+  }
+
+  /** The block a grip on a touch screen stands beside, and where it is. */
+  private gripTarget(event: Event): { grip: Element; el: HTMLElement; pos: number } | null {
+    const grip = (event.target as Element).closest?.(".lateral-block-grip")
+    const el = grip ? this.gripBlocks.get(grip) : undefined
+    if (!grip || !el?.isConnected) return null
+    const pos = blockPos(this.view, el)
+    return pos === null ? null : { grip, el, pos }
+  }
+
+  private onGripDown = (event: PointerEvent) => {
+    if (event.button !== 0 || this.pressed) return
+    const target = this.gripTarget(event)
+    if (!target) return
+    this.hovered = { el: target.el, pos: target.pos }
+    this.press(event, target.grip, event.pointerType !== "mouse")
+  }
+
+  // A finger held still opens the browser's own menu on some phones.
+  private onGripContextMenu = (event: MouseEvent) => {
+    if (this.gripTarget(event)) event.preventDefault()
+  }
+
+  private onContextMenu = (event: MouseEvent) => {
+    event.preventDefault()
+    if (!this.hovered || this.dragging) return
+    requestFromEvent(this.view, "block", this.hovered.pos, this.handle, event, false)
   }
 
   private hide = () => {
@@ -161,7 +285,9 @@ class BlockDragView {
   }
 
   private onMouseMove = (event: MouseEvent) => {
-    if (this.pressed || event.buttons !== 0) return
+    // A touch screen has its grips beside every block. A tap there also
+    // gives a mouse event, which must not show the one that follows the mouse.
+    if (this.pressed || event.buttons !== 0 || this.isTouchScreen) return
 
     const target = event.target as Element
     const body = target.closest?.(".lateral-column-body")
@@ -196,15 +322,34 @@ class BlockDragView {
 
   private onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0 || !this.hovered) return
+    this.press(event, this.handle, false)
+  }
+
+  private press(event: PointerEvent, grip: Element, touch: boolean) {
+    if (!this.hovered) return
     // Keep the browser from starting a text selection or moving the focus.
     event.preventDefault()
 
-    this.pressed = { x: event.clientX, y: event.clientY, ...this.hovered }
+    this.pressed = { x: event.clientX, y: event.clientY, ...this.hovered, grip, touch, hold: 0 }
     this.pointer = { x: event.clientX, y: event.clientY }
+    if (touch) {
+      // A finger held still long enough picks the block up where it is.
+      this.pressed.hold = window.setTimeout(() => {
+        if (!this.pressed || this.dragging) return
+        this.begin()
+        this.place()
+      }, TOUCH_HOLD)
+      // From then on the finger drags: the page must not scroll.
+      window.addEventListener("touchmove", this.onTouchMove, { passive: false })
+    }
     window.addEventListener("pointermove", this.onPointerMove)
     window.addEventListener("pointerup", this.onPointerUp)
     window.addEventListener("pointercancel", this.onCancel)
     window.addEventListener("keydown", this.onKeyDown, true)
+  }
+
+  private onTouchMove = (event: TouchEvent) => {
+    if (this.dragging) event.preventDefault()
   }
 
   private onPointerMove = (event: PointerEvent) => {
@@ -213,6 +358,11 @@ class BlockDragView {
 
     if (!this.dragging) {
       const moved = Math.hypot(event.clientX - this.pressed.x, event.clientY - this.pressed.y)
+      if (this.pressed.touch) {
+        // Moved before the hold was over: a swipe, which scrolls.
+        if (moved > TOUCH_SLOP) this.stop()
+        return
+      }
       if (moved < DRAG_THRESHOLD) return
       this.begin()
     }
@@ -267,8 +417,13 @@ class BlockDragView {
     if (!pressed) return
 
     if (!this.dragging) {
-      // A click without dragging selects the block.
       this.stop()
+      // A tap opens the menu: a finger has no right click.
+      if (pressed.touch) {
+        requestFromEvent(this.view, "block", pressed.pos, pressed.grip, event, true)
+        return
+      }
+      // A click without dragging selects the block.
       const { state } = this.view
       this.view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pressed.pos)))
       this.view.focus()
@@ -282,7 +437,8 @@ class BlockDragView {
     const tr = this.view.state.tr
     if (moveBlocks(tr, range, target.pos)) {
       this.view.dispatch(tr.scrollIntoView())
-      this.view.focus()
+      // On a phone, the keyboard would come up and cover half of it.
+      if (!pressed.touch) this.view.focus()
     }
   }
 
@@ -296,6 +452,8 @@ class BlockDragView {
 
   private stop() {
     cancelAnimationFrame(this.frame)
+    window.clearTimeout(this.pressed?.hold)
+    window.removeEventListener("touchmove", this.onTouchMove)
     window.removeEventListener("pointermove", this.onPointerMove)
     window.removeEventListener("pointerup", this.onPointerUp)
     window.removeEventListener("pointercancel", this.onCancel)

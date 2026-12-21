@@ -95,6 +95,15 @@ export const BLOCK_DRAG = {
   scrollEdge: 72,
   /** How fast it scrolls, with the pointer at the edge. */
   maxScrollSpeed: 960,
+  /**
+   * With a finger, a grip is held still this long before it drags: a quick
+   * swipe over it scrolls instead. As long as in the list of columns.
+   */
+  touchHoldMs: 300,
+  /** How far a finger may wander while holding before the hold counts as a swipe. */
+  touchSlop: 8,
+  /** How tall a grip is on a touch screen, where one stands beside every block: room for a finger. */
+  touchGripHeight: 28,
 }
 
 /** Dragging a heading in the list of columns, to put its column somewhere else. */

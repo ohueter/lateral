@@ -49,6 +49,18 @@ export function goToColumn(
   scroller.scrollTo({ left: scroller.scrollLeft + offCentre(scroller, column), top: 0, behavior })
 }
 
+/**
+ * Shows a block that has just been moved: its column in the middle, and the
+ * block on screen, a third of the way down, if it was not on screen already.
+ */
+export function goToBlock(scroller: HTMLElement, column: Element, block: Element) {
+  const rect = block.getBoundingClientRect()
+  const bounds = scroller.getBoundingClientRect()
+  const shown = rect.top >= bounds.top && rect.bottom <= bounds.bottom
+  const top = shown ? scroller.scrollTop : scroller.scrollTop + rect.top - bounds.top - scroller.clientHeight / 3
+  scroller.scrollTo({ left: scroller.scrollLeft + offCentre(scroller, column), top, behavior: "smooth" })
+}
+
 /** The columns as they stand on the canvas, from left to right. */
 export function columnElements(view: EditorView): HTMLElement[] {
   return Array.from(view.dom.children).filter((el): el is HTMLElement =>

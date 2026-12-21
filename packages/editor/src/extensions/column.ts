@@ -4,6 +4,7 @@ import { TextSelection } from "@tiptap/pm/state"
 import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, STANDARD_COLUMN_WIDTH } from "@lateral/config/editor"
 import { COLUMN, COLUMN_HEADING_LEVEL, ownColumnWidth } from "@lateral/editor/model/columns"
 import { startColumnDrag } from "@lateral/editor/extensions/column-drag"
+import { isTouchScreen, requestFromEvent } from "@lateral/editor/extensions/grip-menu"
 import { resizeColumnByKey, setColumnWidth, showWidth, startColumnResize } from "@lateral/editor/extensions/column-resize"
 
 export function isColumnHeading(node: PMNode | null | undefined): boolean {
@@ -84,11 +85,34 @@ export const Column = Node.create({
         '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
         '<circle cx="3" cy="6" r="1.3"/><circle cx="8" cy="6" r="1.3"/><circle cx="13" cy="6" r="1.3"/>' +
         '<circle cx="3" cy="10" r="1.3"/><circle cx="8" cy="10" r="1.3"/><circle cx="13" cy="10" r="1.3"/></svg>'
+      let pressedAt = { x: 0, y: 0 }
       handle.addEventListener("pointerdown", (event) => {
+        pressedAt = { x: event.clientX, y: event.clientY }
         const pos = getPos()
         if (typeof pos === "number") startColumnDrag(editor.view, pos, event)
       })
+      // The menu (LAT-27): a right click, or a tap where there is no right
+      // click. The introduction has no grip, so no menu either.
+      const openMenu = (event: MouseEvent, touch: boolean) => {
+        const pos = getPos()
+        if (typeof pos !== "number" || dom.dataset.kind === "intro") return
+        requestFromEvent(editor.view, "column", pos, handle, event, touch)
+      }
+      handle.addEventListener("contextmenu", (event) => {
+        event.preventDefault()
+        openMenu(event, false)
+      })
+      handle.addEventListener("click", (event) => {
+        const moved = Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y)
+        if (isTouchScreen() && moved < 8) openMenu(event, true)
+      })
       bar.append(handle)
+
+      // The grips of the blocks on a touch screen, one beside every block
+      // (LAT-9). block-drag.ts puts them in.
+      const grips = document.createElement("div")
+      grips.className = "lateral-block-grips"
+      grips.contentEditable = "false"
 
       const body = document.createElement("div")
       body.className = "lateral-column-body"
@@ -119,9 +143,9 @@ export const Column = Node.create({
         resizeColumnByKey(editor.view, getPos, dom, event)
       })
 
-      dom.append(bar, body, resize)
+      dom.append(bar, grips, body, resize)
       const ours = (target: EventTarget | null) =>
-        bar.contains(target as globalThis.Node) || resize.contains(target as globalThis.Node)
+        [bar, grips, resize].some((part) => part.contains(target as globalThis.Node))
 
       const sync = (current: PMNode) => {
         dom.dataset.kind = isColumnHeading(current.firstChild) ? "section" : "intro"

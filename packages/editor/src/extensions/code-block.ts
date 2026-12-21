@@ -6,6 +6,7 @@ import { common, createLowlight } from "lowlight"
 import { Check, Copy, createElement, type IconNode } from "lucide"
 import { aimFor, indexInField, LINE_START, xInField } from "@lateral/editor/extensions/goal-column"
 import { fenceFor, isClosingFence, readOpeningFence, unfence } from "@lateral/editor/extensions/markers"
+import { copyText } from "@lateral/editor/extensions/clipboard"
 
 const lowlight = createLowlight(common)
 
@@ -28,25 +29,6 @@ const showIcon = (button: HTMLElement, node: IconNode, strokeWidth = 2) =>
   button.replaceChildren(
     createElement(node, { width: 14, height: 14, "stroke-width": strokeWidth, "aria-hidden": "true" }),
   )
-
-/** Puts text on the clipboard. Returns whether that worked. */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    // No clipboard access, as on a page that is not served securely.
-    const field = document.createElement("textarea")
-    field.value = text
-    field.style.position = "fixed"
-    field.style.opacity = "0"
-    document.body.append(field)
-    field.select()
-    const copied = document.execCommand("copy")
-    field.remove()
-    return copied
-  }
-}
 
 /** The text field of one of a code block's two lines of backticks. */
 function fenceField(view: EditorView, line: Line): HTMLInputElement | null {

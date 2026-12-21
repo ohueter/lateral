@@ -19,6 +19,8 @@ import "@lateral/editor/components/tiptap-node/list-node/list-node.css"
 import "@lateral/editor/components/tiptap-node/paragraph-node/paragraph-node.css"
 
 import { BlockDrag } from "@lateral/editor/extensions/block-drag"
+import { GripMenu as GripMenuExtension } from "@lateral/editor/extensions/grip-menu"
+import { GripMenu } from "@lateral/editor/ui/grip-menu"
 import { Column, ColumnsDocument, isColumnHeading } from "@lateral/editor/extensions/column"
 import { showEdgeWidths } from "@lateral/editor/extensions/column-resize"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
@@ -149,6 +151,7 @@ export function LateralEditor({
         othersAt: collaboration ? (state) => otherCursors(state, collaboration.awareness) : null,
       }),
       BlockDrag,
+      GripMenuExtension,
       FollowCursor,
       MarkdownMarks,
       CalloutEditing,
@@ -359,6 +362,7 @@ export function LateralEditor({
         <div className="lateral-canvas-wrap">
           <div ref={setCanvas} className="lateral-canvas">
             <EditorContent editor={editor} role="presentation" className="lateral-editor-content" />
+            <GripMenu editor={editor} />
             <div className="lateral-canvas-end">
               <button
                 type="button"

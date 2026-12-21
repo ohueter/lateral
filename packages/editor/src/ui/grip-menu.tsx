@@ -1,0 +1,263 @@
+import { Menu } from "@base-ui/react/menu"
+import type { Node as PMNode } from "@tiptap/pm/model"
+import type { EditorView } from "@tiptap/pm/view"
+import type { Editor } from "@tiptap/react"
+import {
+  ArrowDownToLine,
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  ArrowUpToLine,
+  ChevronRight,
+  Copy,
+  Link,
+  Scissors,
+  Trash2,
+} from "lucide"
+import { useEffect, useState } from "react"
+import { copyText, markdownOfBlocks } from "@lateral/editor/extensions/clipboard"
+import {
+  blockChoices,
+  blockRange,
+  type Choice,
+  columnChoices,
+  columnEntries,
+  columnLink,
+  deleteBlocks,
+  deleteColumn,
+  findAgain,
+} from "@lateral/editor/extensions/grip-actions"
+import {
+  closeGripMenu,
+  GRIP_MENU_EVENT,
+  type GripMenuRequest,
+  gripMenuRange,
+} from "@lateral/editor/extensions/grip-menu"
+import { moveBlocks, moveColumn } from "@lateral/editor/extensions/moves"
+import { centerColumn, columnElements, goToBlock, scrollerOf } from "@lateral/editor/extensions/scroll"
+import { lucideIcon } from "@lateral/editor/ui/lucide-icon"
+
+const CopyIcon = lucideIcon(Copy, "CopyIcon")
+const LinkIcon = lucideIcon(Link, "LinkIcon")
+const CutIcon = lucideIcon(Scissors, "CutIcon")
+const DeleteIcon = lucideIcon(Trash2, "DeleteIcon")
+const SubmenuIcon = lucideIcon(ChevronRight, "SubmenuIcon")
+const BeforeIcon = lucideIcon(ArrowLeftToLine, "BeforeIcon")
+const AfterIcon = lucideIcon(ArrowRightToLine, "AfterIcon")
+const StartIcon = lucideIcon(ArrowUpToLine, "StartIcon")
+const EndIcon = lucideIcon(ArrowDownToLine, "EndIcon")
+
+/** The menu as it was when it opened. */
+interface Shown {
+  request: GripMenuRequest
+  /** Two lists of places: before and after a column, or start and end of a column. */
+  first: Choice[]
+  second: Choice[]
+  /** The address of the column, in a shared document. */
+  link: string | null
+}
+
+type Anchor = Element | { getBoundingClientRect: () => DOMRect }
+
+function anchorOf(request: GripMenuRequest): Anchor {
+  const { anchor } = request
+  if (anchor instanceof Element) return anchor
+  return { getBoundingClientRect: () => new DOMRect(anchor.x, anchor.y, 0, 0) }
+}
+
+function show(view: EditorView, request: GripMenuRequest): Shown {
+  const { doc } = view.state
+  if (request.kind === "column") {
+    const { before, after } = columnChoices(doc, request.pos)
+    return { request, first: before, second: after, link: columnLink(doc, request.pos, window.location.href) }
+  }
+  const { start, end } = blockChoices(doc, request.pos)
+  return { request, first: start, second: end, link: null }
+}
+
+/**
+ * The menu on the grip of a column or a block (LAT-27, LAT-28). The grips
+ * ask for it with an event (see extensions/grip-menu.ts); it opens where
+ * they say and acts on what is marked while it is open. That mark follows
+ * the document's changes, so others editing at the same time do not make
+ * it act on the wrong place.
+ */
+export function GripMenu({ editor }: { editor: Editor | null }) {
+  const [open, setOpen] = useState(false)
+  const [shown, setShown] = useState<Shown | null>(null)
+
+  useEffect(() => {
+    if (!editor) return
+    const dom = editor.view.dom
+    const onRequest = (event: Event) => {
+      setShown(show(editor.view, (event as CustomEvent<GripMenuRequest>).detail))
+      setOpen(true)
+    }
+    dom.addEventListener(GRIP_MENU_EVENT, onRequest)
+    return () => dom.removeEventListener(GRIP_MENU_EVENT, onRequest)
+  }, [editor])
+
+  if (!editor || !shown) return null
+  const { view } = editor
+  const { request } = shown
+  const isColumn = request.kind === "column"
+
+  // What the menu acts on, as it is now, and the place a choice names now.
+  const target = () => gripMenuRange(view)
+
+  const moveTo = (choice: Choice) => {
+    const range = target()
+    if (!range) return
+    const { doc } = view.state
+    if (isColumn) {
+      const now = columnChoices(doc, range.from)
+      const to = [...now.before, ...now.after].find(
+        (c) => c.column.index === choice.column.index && c.to === choice.to,
+      )
+      const from = columnEntries(doc).findIndex((c) => c.pos === range.from)
+      const tr = view.state.tr
+      if (!to || !moveColumn(tr, from, to.to)) return
+      view.dispatch(tr)
+      const index = to.to > from ? to.to - 1 : to.to
+      requestAnimationFrame(() => {
+        const column = columnElements(view)[index]
+        if (column) centerColumn(scrollerOf(view), column)
+      })
+    } else {
+      const now = blockChoices(doc, range.from)
+      const list = shown.first.includes(choice) ? now.start : now.end
+      const to = list.find((c) => c.column.index === choice.column.index)
+      const tr = view.state.tr
+      if (!to || !moveBlocks(tr, blockRange(doc, range.from), to.to)) return
+      view.dispatch(tr)
+      requestAnimationFrame(() => {
+        const block = view.nodeDOM(view.state.selection.$from.before(2))
+        const column = columnElements(view)[choice.column.index]
+        if (block instanceof Element && column) goToBlock(scrollerOf(view), column, block)
+      })
+    }
+  }
+
+  const remove = (doc: PMNode, pos: number) => {
+    const tr = view.state.tr
+    const removed = isColumn ? deleteColumn(tr, pos) : deleteBlocks(tr, blockRange(doc, pos))
+    if (removed) view.dispatch(tr)
+  }
+
+  const copy = async (cut: boolean) => {
+    const range = target()
+    if (!range) return
+    const { doc } = view.state
+    const node = doc.nodeAt(range.from)
+    const copied = await copyText(markdownOfBlocks(doc, range.from, range.to))
+    if (!copied || !cut || !node || view.isDestroyed) return
+    // The clipboard may take a moment; find the same column or block again.
+    const pos = findAgain(view.state.doc, node)
+    if (pos !== null) remove(view.state.doc, pos)
+  }
+
+  const onDelete = () => {
+    const range = target()
+    if (range) remove(view.state.doc, range.from)
+  }
+
+  const label = (choice: Choice) => (
+    <>
+      <span className="lateral-grip-menu-label">
+        {choice.column.introduction ? (
+          <em>Introduction</em>
+        ) : (
+          choice.column.text || <em>Untitled</em>
+        )}
+      </span>
+      {choice.own && <span className="lateral-grip-menu-note">this column</span>}
+    </>
+  )
+
+  const submenu = (title: string, Icon: typeof CopyIcon, choices: Choice[]) => (
+    <Menu.SubmenuRoot>
+      <Menu.SubmenuTrigger className="lateral-grip-menu-item" disabled={choices.length === 0}>
+        <Icon className="lateral-grip-menu-icon" />
+        <span className="lateral-grip-menu-label">{title}</span>
+        <SubmenuIcon className="lateral-grip-menu-chevron" />
+      </Menu.SubmenuTrigger>
+      <Menu.Portal>
+        <Menu.Positioner className="lateral-grip-menu-positioner" sideOffset={2} alignOffset={-6}>
+          <Menu.Popup className="lateral-grip-menu">
+            {choices.map((choice) => (
+              <Menu.Item
+                key={choice.column.pos}
+                className="lateral-grip-menu-item"
+                onClick={() => moveTo(choice)}
+              >
+                {label(choice)}
+              </Menu.Item>
+            ))}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.SubmenuRoot>
+  )
+
+  return (
+    <Menu.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next) closeGripMenu(view)
+      }}
+      // Back to writing, unless the menu was closed by going somewhere
+      // else. Not after a finger: the keyboard would come up.
+      onOpenChangeComplete={(isOpen) => {
+        const focus = document.activeElement
+        const nowhere = !focus || focus === document.body || Boolean(focus.closest(".lateral-grip-menu"))
+        if (!isOpen && nowhere && !request.touch && !view.isDestroyed) view.focus()
+      }}
+    >
+      <Menu.Portal>
+        <Menu.Positioner
+          className="lateral-grip-menu-positioner"
+          anchor={anchorOf(request)}
+          side="bottom"
+          align="start"
+          sideOffset={4}
+        >
+          <Menu.Popup className="lateral-grip-menu" finalFocus={false}>
+            {isColumn ? (
+              <>
+                {submenu("Place before column", BeforeIcon, shown.first)}
+                {submenu("Place after column", AfterIcon, shown.second)}
+              </>
+            ) : (
+              <>
+                {submenu("Move to the start of column", StartIcon, shown.first)}
+                {submenu("Append to column", EndIcon, shown.second)}
+              </>
+            )}
+            <Menu.Separator className="lateral-grip-menu-separator" />
+            <Menu.Item className="lateral-grip-menu-item" onClick={() => void copy(false)}>
+              <CopyIcon className="lateral-grip-menu-icon" />
+              <span className="lateral-grip-menu-label">Copy</span>
+            </Menu.Item>
+            {shown.link && (
+              <Menu.Item
+                className="lateral-grip-menu-item"
+                onClick={() => void copyText(shown.link!)}
+              >
+                <LinkIcon className="lateral-grip-menu-icon" />
+                <span className="lateral-grip-menu-label">Copy link to column</span>
+              </Menu.Item>
+            )}
+            <Menu.Item className="lateral-grip-menu-item" onClick={() => void copy(true)}>
+              <CutIcon className="lateral-grip-menu-icon" />
+              <span className="lateral-grip-menu-label">Cut</span>
+            </Menu.Item>
+            <Menu.Item className="lateral-grip-menu-item is-danger" onClick={onDelete}>
+              <DeleteIcon className="lateral-grip-menu-icon" />
+              <span className="lateral-grip-menu-label">Delete</span>
+            </Menu.Item>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  )
+}
