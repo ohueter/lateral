@@ -128,6 +128,13 @@ A card names the cards it is linked to, always on both cards:
 > - [ ] Needs LAT-1, markdown conversion in a Worker
 > - [x] Needs LAT-24, a column's anchor in the address
 
+> [!todo] LAT-38 A design system for the app, and a logo
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> Work out one consistent design for Lateral's interface, and write it down as a small design system: colours for light and dark, type, spacing, corners, shadows and icons, and the pieces built from them, such as the toolbar, menus, the lists to pick from (emoji, box types), buttons, the list of columns and the minimap. The website and the VS Code extension use it alike.
+> Today the look is a mix: Tiptap's Simple Editor brings its own variables (`--tt-…`), Lateral adds its own (`--lateral-…`), and some pieces borrow from others (the list of box types looks like the emoji list).
+> Also design a logo, as a picture and as text. The picture today is the website's favicon (three columns on purple), also used as the VS Code extension's icon; the text is "LATERAL" in the header. The logo should work small (favicon, extension icon) and large, in light and dark.
+
 ## Backlog L
 
 > [!todo] LAT-22 Footnotes
