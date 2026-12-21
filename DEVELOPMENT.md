@@ -206,8 +206,10 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
-> [!todo] LAT-1 Measure markdown conversion in a Worker
-> :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
+## Done
+
+> [!done]- LAT-1 Measure markdown conversion in a Worker
+> :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
 > No commits: the measurement was temporary.
 >
 > The first step towards the MCP server (LAT-11). The Free plan gives a Worker only a few milliseconds of CPU time per request. Convert a long document to markdown and back inside the Worker and measure whether it fits.
@@ -231,8 +233,6 @@ A card names the cards it is linked to, always on both cards:
 > - Workers Paid since 2026-12-21: 30 s of CPU per request by default, up to 5 minutes. Converting fits in the Worker itself, so LAT-11 and LAT-32 need not go through the Durable Object for CPU time.
 >
 > Needed by LAT-11, LAT-32 · Related to LAT-36
-
-## Done
 
 > [!done]- LAT-35 A list of box types while editing a box's marker
 > :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
