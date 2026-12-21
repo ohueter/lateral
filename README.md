@@ -10,6 +10,9 @@ document's link can edit it at the same time, seeing each other's cursors.
 There are no accounts yet. A markdown file can be loaded, and every document
 can be downloaded as one.
 
+What is planned, being worked on and done is on the board in
+`DEVELOPMENT.md`, which explains how people and agents use it.
+
 ## Run it
 
 ```bash
