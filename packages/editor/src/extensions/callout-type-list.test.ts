@@ -101,6 +101,10 @@ describe("the type for what is typed", () => {
     expect(typeFor("in")).toBe("info")
     expect(typeFor("ark")).toBeNull()
     expect(typeFor("ttent")).toBe("attention")
+    // The box's own type first, if it fits.
+    expect(typeFor("t")).toBe("todo")
+    expect(typeFor("t", "tip")).toBe("tip")
+    expect(typeFor("to", "tip")).toBe("todo")
     expect(typeFor("")).toBeNull()
   })
 
@@ -129,23 +133,25 @@ describe("the list under a box's marker", () => {
   /** The type chosen in the list. */
   const chosen = () => list()?.find((name) => name.startsWith("["))
 
-  test("opens with the cursor in the type: all 27, those with one icon together, the box's own type chosen", () => {
+  test("opens with the cursor in the type: all 27, grouped by colour and then icon, the box's own type chosen", () => {
     inTitle("> [!tip] Title\n> Text")
     caretBehind("[!")
     expect(list()).toEqual([
-      "note", "info",
-      "[tip]", "hint",
-      "important",
+      // Blue.
+      "note", "info", "todo",
+      // Green.
+      "[tip]", "hint", "success", "check", "done",
+      // Purple.
+      "important", "example",
+      // Yellow.
       "warning", "attention",
-      "caution",
+      // Red.
+      "caution", "failure", "fail", "missing", "danger", "error", "bug",
+      // Cyan.
       "abstract", "summary", "tldr",
-      "todo",
-      "success", "check", "done",
+      // Orange.
       "question", "help", "faq",
-      "failure", "fail", "missing",
-      "danger", "error",
-      "bug",
-      "example",
+      // Grey.
       "quote", "cite",
     ])
   })

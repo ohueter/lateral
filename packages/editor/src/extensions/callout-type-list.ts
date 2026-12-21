@@ -1,11 +1,11 @@
-import { CALLOUT_TYPES_BY_ICON, calloutIcon } from "@lateral/editor/extensions/callout"
+import { CALLOUT_TYPES_GROUPED, calloutIcon } from "@lateral/editor/extensions/callout"
 
 /**
  * The list of box types that opens under a box's marker while the cursor
  * is in its type (`[!no|te]`), like the list of emoji. It shows every
  * type GitHub and Obsidian know, Obsidian's other names too, each with its
- * icon on its colour, always all of them. Types with the same icon stand
- * together. What is typed in front of the
+ * icon on its colour, always all of them. Types with the same colour stand
+ * together, and within those the ones with the same icon. What is typed in front of the
  * cursor chooses the type it fits, and the list scrolls there.
  * ↑↓ choose, Enter or Tab take one, Escape closes it; a click takes one too.
  *
@@ -21,15 +21,17 @@ export function typeSpan(text: string): { from: number; to: number } | null {
 }
 
 /** All types, in the order of the list. */
-const TYPES = CALLOUT_TYPES_BY_ICON
+const TYPES = CALLOUT_TYPES_GROUPED
 
 /**
- * The type that fits what is typed: the first that starts with it, else
- * the first that has it elsewhere. Null for nothing typed or no fit.
+ * The type that fits what is typed: `own`, the box's type, if it starts
+ * with it, else the first that does, else the first that has it elsewhere.
+ * Null for nothing typed or no fit.
  */
-export function typeFor(query: string): string | null {
+export function typeFor(query: string, own = ""): string | null {
   const typed = query.toLowerCase()
   if (!typed) return null
+  if (TYPES.includes(own) && own.startsWith(typed)) return own
   return TYPES.find((type) => type.startsWith(typed)) ?? TYPES.find((type) => type.includes(typed)) ?? null
 }
 
@@ -144,8 +146,8 @@ export function attachTypeList(
     const query = input.value.slice(span.from, caret)
     if (element && query === shownFor) return
     // The type that fits what is typed, else the box's own type, else the first.
-    const fit = typeFor(query) ?? input.value.slice(span.from, span.to).toLowerCase()
-    chosen = Math.max(0, types.indexOf(fit))
+    const own = input.value.slice(span.from, span.to).toLowerCase()
+    chosen = Math.max(0, types.indexOf(typeFor(query, own) ?? own))
     shownFor = query
     if (!element) {
       element = document.createElement("div")

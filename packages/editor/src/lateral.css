@@ -2145,12 +2145,21 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
   cursor: pointer;
 }
 
-.lateral-emoji-option[aria-selected="true"] {
+/* Under the mouse a little lighter than the one chosen with the keys. */
+.lateral-emoji-option:hover {
   background: var(--tt-gray-light-a-100);
 }
 
-.dark .lateral-emoji-option[aria-selected="true"] {
+.dark .lateral-emoji-option:hover {
   background: var(--tt-gray-dark-a-100);
+}
+
+.lateral-emoji-option[aria-selected="true"] {
+  background: var(--tt-gray-light-a-200);
+}
+
+.dark .lateral-emoji-option[aria-selected="true"] {
+  background: var(--tt-gray-dark-a-200);
 }
 
 .lateral-emoji-option-glyph {

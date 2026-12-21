@@ -211,7 +211,8 @@ A card names the cards it is linked to, always on both cards:
 > Built in `callout-type-list.ts`, attached to the marker field in `markdown-marks.ts`. Not on Tiptap's suggestions: they watch the document's text, and the marker is a field.
 >
 > - The list opens while the field's cursor is between `[!` and `]` (or a `|`), and goes when the cursor leaves the type, the field or the editor.
-> - It always shows all 27 names and nothing else, those with the same icon together (`note`, `info`; `tip`, `hint`; …). What is in front of the cursor chooses the type that fits, the first that starts with it, else the first that has it elsewhere, and the list scrolls there. With nothing typed, the box's own type is chosen. (At first it narrowed the list down instead, which hid types when clicking into `[!T|IP]`; changed on request.)
+> - It always shows all 27 names and nothing else, grouped by colour and within a colour by icon (blue: `note`, `info`, `todo`; green: `tip`, `hint`, `success`, …). What is in front of the cursor chooses the type that fits: the box's own type if it starts with it, else the first that does, else the first that has it elsewhere. The list scrolls there.
+> - The option under the mouse is a little lighter than the chosen one, in the emoji list too. With nothing typed, the box's own type is chosen. (At first it narrowed the list down instead, which hid types when clicking into `[!T|IP]`; changed on request.)
 > - Changed on request: Obsidian's other names first showed "like success" and so on beside them, and the list followed the order of `CALLOUT_TYPES`.
 > - Escape closes only the list. Moving the cursor or typing opens it again, and a second Escape leaves the marker as before.
 > - Taking a type keeps capitals (`[!TIP]` → `[!TODO]`), the fold sign and Obsidian's options. The cursor goes behind the `]`.
@@ -275,7 +276,7 @@ A card names the cards it is linked to, always on both cards:
 > | 1 MB                 | 1164 ms | 70 ms |
 > | 60 tables, 3000 rows |         | 45 ms |
 >
-> `markdown-speed.test.ts` reads a document and one four times as long: the ratio must stay under 8 (it is about 4.6; without the fix 13.7). All documents in the tests and the ready-made ones still come back unchanged. Not done: reporting it to Tiptap, which means writing on their GitHub.
+> `markdown-speed.test.ts` read a document and one four times as long: the ratio had to stay under 8 (it was about 4.6; without the fix 13.7). It failed now and then while the other tests ran, so it was removed on 2026-12-21. All documents in the tests and the ready-made ones still come back unchanged. Not done: reporting it to Tiptap, which means writing on their GitHub.
 >
 > Related to LAT-1
 
