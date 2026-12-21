@@ -61,18 +61,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > Enter and Tab with several cursors were only tried in paragraphs, headings, lists and quotes.
 
-> [!todo] LAT-36 Reading big markdown files is slow
-> :white_circle: P3 · S · :robot: · created 2026-12-21
->
-> Reading markdown takes quadratic time: twice the text takes 3.4 times as long, a 1 MB file 1.2 s (found in LAT-1). It slows opening big files, and later the server (LAT-32, LAT-11). The cause is in Tiptap: the task list's reader (`@tiptap/extension-list`) is tried at the start of every block, and each time first splits the whole rest of the document into lines (`parseIndentedBlocks` in `@tiptap/core`).
->
-> - Wrap TaskList's reader in `content-extensions.ts`, as for `<sup>`: hand over to Tiptap's only where a line starts with `- [ ]` or `- [x]`. Tried once: 1 MB in 257 ms instead of 1164, DEVELOPMENT.md still written back unchanged.
-> - A test that fails when reading becomes slow again
-> - What remains is still a little more than linear (1.75 times the text, 2.3 times as long): profile it
-> - Report it to Tiptap
->
-> Related to LAT-1
-
 > [!bug] LAT-37 Undo leaves typed formatting behind in shared documents
 > :orange_circle: P2 · S · :robot: · created 2026-12-21
 >
@@ -222,6 +210,31 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!todo] LAT-36 Reading big markdown files is slow
+> :white_circle: P3 · S · :robot: · created 2026-12-21 · started 2026-12-21
+> Commit `cc9da46`
+>
+> Reading markdown takes quadratic time: twice the text takes 3.4 times as long, a 1 MB file 1.2 s (found in LAT-1). It slows opening big files, and later the server (LAT-32, LAT-11). The cause is in Tiptap: the task list's reader (`@tiptap/extension-list`) is tried at the start of every block, and each time first splits the whole rest of the document into lines (`parseIndentedBlocks` in `@tiptap/core`).
+>
+> - Wrap TaskList's reader in `content-extensions.ts`, as for `<sup>`: hand over to Tiptap's only where a line starts with `- [ ]` or `- [x]`. Tried once: 1 MB in 257 ms instead of 1164, DEVELOPMENT.md still written back unchanged.
+> - A test that fails when reading becomes slow again
+> - What remains is still a little more than linear (1.75 times the text, 2.3 times as long): profile it
+> - Report it to Tiptap
+>
+> ---
+>
+> Built: both of Tiptap's readers that split the whole rest of the document are wrapped in `content-extensions.ts`, without changing Tiptap: the task list's runs only where a block starts like a task list, the table's sees only the text up to the first empty line (profiling showed the table's reader was what remained). Reading is linear now:
+>
+> | Text                 | Before  | After |
+> | -------------------- | ------- | ----- |
+> | 70 KB                | 16 ms   | 6 ms  |
+> | 1 MB                 | 1164 ms | 70 ms |
+> | 60 tables, 3000 rows |         | 45 ms |
+>
+> `markdown-speed.test.ts` reads a document and one four times as long: the ratio must stay under 8 (it is about 4.6; without the fix 13.7). All documents in the tests and the ready-made ones still come back unchanged. Not done: reporting it to Tiptap, which means writing on their GitHub.
+>
+> Related to LAT-1
 
 > [!todo] LAT-1 Measure markdown conversion in a Worker
 > :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
