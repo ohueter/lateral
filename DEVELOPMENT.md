@@ -71,27 +71,6 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog M
 
-> [!todo] LAT-9 Moving blocks on touch screens
-> :white_circle: P3 · M · created 2026-12-12
->
-> The grip on a block appears when the mouse points at it, so it never appears on a phone. The dragging itself uses pointer events, which cover touch, but was not tried.
-> The grip's place is already there: every column keeps 2rem free on its left, on all screen sizes, and one grip is moved next to the block under the pointer. Only when it shows is open. Whether a screen has touch is decided by the input (no hover), not by the screen's width: a narrow window on a desktop has a mouse, an iPad has none.
-> Decided: on touch screens a grip shows next to every block, always. A drag on a touch screen starts only after the grip is held still for a moment (300 ms, as in the list of columns), so a swipe over it still scrolls.
-
-> [!todo] LAT-27 Menu on a column's grip
-> :orange_circle: P2 · M · created 2026-12-21
->
-> A right click on a column's grip opens a menu: Place before column …, Place after column …, Copy, Cut, Delete. The places list the other columns by their heading. Copy and cut give the column as markdown. In shared documents also Copy link, the address with the column's anchor (LAT-24).
->
-> Needed by LAT-28 · Related to LAT-24
-
-> [!todo] LAT-28 Menu on a block's grip
-> :orange_circle: P2 · M · created 2026-12-21
->
-> A right click on the grip of a paragraph or section opens a menu: Move to the start of column …, Append to column …, Copy, Cut, Delete. Built on the same menu as LAT-27.
->
-> - [ ] Needs LAT-27, the menu on a column's grip
-
 > [!todo] LAT-5 Check the editor in Firefox and Edge
 > :orange_circle: P2 · M · created 2026-12-12
 >
@@ -203,6 +182,27 @@ A card names the cards it is linked to, always on both cards:
 ## Ready
 
 ## In progress
+
+> [!todo] LAT-9 Moving blocks on touch screens
+> :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21
+>
+> The grip on a block appears when the mouse points at it, so it never appears on a phone. The dragging itself uses pointer events, which cover touch, but was not tried.
+> The grip's place is already there: every column keeps 2rem free on its left, on all screen sizes, and one grip is moved next to the block under the pointer. Only when it shows is open. Whether a screen has touch is decided by the input (no hover), not by the screen's width: a narrow window on a desktop has a mouse, an iPad has none.
+> Decided: on touch screens a grip shows next to every block, always. A drag on a touch screen starts only after the grip is held still for a moment (300 ms, as in the list of columns), so a swipe over it still scrolls.
+
+> [!todo] LAT-27 Menu on a column's grip
+> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
+>
+> A right click on a column's grip opens a menu: Place before column …, Place after column …, Copy, Cut, Delete. The places list the other columns by their heading. Copy and cut give the column as markdown. In shared documents also Copy link to column, the address with the column's anchor (LAT-24).
+>
+> Needed by LAT-28 · Related to LAT-24
+
+> [!todo] LAT-28 Menu on a block's grip
+> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
+>
+> A right click on the grip of a paragraph or section opens a menu: Move to the start of column …, Append to column …, Copy, Cut, Delete. Built on the same menu as LAT-27.
+>
+> - [ ] Needs LAT-27, the menu on a column's grip
 
 ## Review
 
