@@ -1045,8 +1045,37 @@ body {
   opacity: 0.45;
 }
 
+/* Delete is red, and so is its background under the pointer. */
+.lateral-grip-menu-item.is-danger {
+  color: var(--tt-color-red-dec-1);
+}
+
 .lateral-grip-menu-item.is-danger[data-highlighted] {
-  color: var(--tt-color-red-base);
+  background: var(--tt-color-red-inc-5);
+}
+
+.dark .lateral-grip-menu-item.is-danger {
+  color: var(--tt-color-red-inc-2);
+}
+
+.dark .lateral-grip-menu-item.is-danger[data-highlighted] {
+  background: color-mix(in srgb, var(--tt-color-red-base) 18%, transparent);
+}
+
+/* The hash signs before a column's name, as in the list of columns. */
+.lateral-grip-menu-hashes {
+  flex: none;
+  min-width: 1.1em;
+  font-size: 0.8em;
+  color: var(--tt-gray-light-400);
+}
+
+.dark .lateral-grip-menu-hashes {
+  color: var(--tt-gray-dark-300);
+}
+
+.lateral-grip-menu-item[data-highlighted] .lateral-grip-menu-hashes {
+  color: var(--lateral-accent);
 }
 
 .lateral-grip-menu-icon,
@@ -1057,7 +1086,7 @@ body {
   color: var(--lateral-muted);
 }
 
-.lateral-grip-menu-item.is-danger[data-highlighted] .lateral-grip-menu-icon {
+.lateral-grip-menu-item.is-danger .lateral-grip-menu-icon {
   color: inherit;
 }
 

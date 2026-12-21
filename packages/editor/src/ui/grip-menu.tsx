@@ -33,6 +33,7 @@ import {
   gripMenuRange,
 } from "@lateral/editor/extensions/grip-menu"
 import { moveBlocks, moveColumn } from "@lateral/editor/extensions/moves"
+import { titleText } from "@lateral/editor/extensions/outline"
 import { centerColumn, columnElements, goToBlock, scrollerOf } from "@lateral/editor/extensions/scroll"
 import { lucideIcon } from "@lateral/editor/ui/lucide-icon"
 
@@ -54,6 +55,8 @@ interface Shown {
   second: Choice[]
   /** The address of the column, in a shared document. */
   link: string | null
+  /** The document's title, which names the introduction. */
+  title: string
 }
 
 type Anchor = Element | { getBoundingClientRect: () => DOMRect }
@@ -68,10 +71,11 @@ function show(view: EditorView, request: GripMenuRequest): Shown {
   const { doc } = view.state
   if (request.kind === "column") {
     const { before, after } = columnChoices(doc, request.pos)
-    return { request, first: before, second: after, link: columnLink(doc, request.pos, window.location.href) }
+    const link = columnLink(doc, request.pos, window.location.href)
+    return { request, first: before, second: after, link, title: titleText(doc) }
   }
   const { start, end } = blockChoices(doc, request.pos)
-  return { request, first: start, second: end, link: null }
+  return { request, first: start, second: end, link: null, title: titleText(doc) }
 }
 
 /**
@@ -160,14 +164,15 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
     if (range) remove(view.state.doc, range.from)
   }
 
+  // As in the list of columns: the introduction goes by the title, with
+  // one hash sign; a column by its heading, with two.
   const label = (choice: Choice) => (
     <>
+      <span className="lateral-grip-menu-hashes" aria-hidden="true">
+        {choice.column.introduction ? "#" : "##"}
+      </span>
       <span className="lateral-grip-menu-label">
-        {choice.column.introduction ? (
-          <em>Introduction</em>
-        ) : (
-          choice.column.text || <em>Untitled</em>
-        )}
+        {(choice.column.introduction ? shown.title : choice.column.text) || <em>Untitled</em>}
       </span>
       {choice.own && <span className="lateral-grip-menu-note">this column</span>}
     </>
@@ -234,10 +239,6 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
               </>
             )}
             <Menu.Separator className="lateral-grip-menu-separator" />
-            <Menu.Item className="lateral-grip-menu-item" onClick={() => void copy(false)}>
-              <CopyIcon className="lateral-grip-menu-icon" />
-              <span className="lateral-grip-menu-label">Copy</span>
-            </Menu.Item>
             {shown.link && (
               <Menu.Item
                 className="lateral-grip-menu-item"
@@ -247,10 +248,15 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
                 <span className="lateral-grip-menu-label">Copy link to column</span>
               </Menu.Item>
             )}
+            <Menu.Item className="lateral-grip-menu-item" onClick={() => void copy(false)}>
+              <CopyIcon className="lateral-grip-menu-icon" />
+              <span className="lateral-grip-menu-label">Copy</span>
+            </Menu.Item>
             <Menu.Item className="lateral-grip-menu-item" onClick={() => void copy(true)}>
               <CutIcon className="lateral-grip-menu-icon" />
               <span className="lateral-grip-menu-label">Cut</span>
             </Menu.Item>
+            <Menu.Separator className="lateral-grip-menu-separator" />
             <Menu.Item className="lateral-grip-menu-item is-danger" onClick={onDelete}>
               <DeleteIcon className="lateral-grip-menu-icon" />
               <span className="lateral-grip-menu-label">Delete</span>
