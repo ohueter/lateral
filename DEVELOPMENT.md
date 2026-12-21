@@ -56,11 +56,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
 
-> [!todo] LAT-4 Check several cursors in code blocks, tables and the title
-> :white_circle: P3 · S · created 2026-12-15
->
-> Enter and Tab with several cursors were only tried in paragraphs, headings, lists and quotes.
-
 > [!bug] LAT-39 Undo leaves text behind when markers on both sides of it go
 > :white_circle: P3 · S · :robot: · created 2026-12-21
 >
@@ -71,6 +66,21 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog M
 
+> [!todo] LAT-8 Load the editor only when a document is opened
+> :white_circle: P3 · M · created 2026-12-12
+>
+> The start page loads all of the editor's code, about 370 kB compressed.
+
+> [!todo] LAT-32 Markdown for `Accept: text/markdown`
+> :white_circle: P3 · M · created 2026-12-21
+>
+> A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` is never sent, by any client (browsers, curl, fetch, HTTP libraries), so the column is named another way, for example `?column=a6s6fd`, the column's id from LAT-24. An address copied with an anchor still works, and gives the whole document. Needs markdown on the server (LAT-1).
+>
+> It should be checked if it would be advantageous to refactor the editor code into "headless" (polymorphic server- and client-code) and purely client-side code before adding this feature.
+>
+> - [x] Needs LAT-1, markdown conversion in a Worker
+> - [x] Needs LAT-24, a column's anchor in the address
+
 > [!todo] LAT-5 Check the editor in Firefox and Edge
 > :orange_circle: P2 · M · created 2026-12-12
 >
@@ -80,11 +90,6 @@ A card names the cards it is linked to, always on both cards:
 > - [ ] Dragging columns and blocks
 > - [ ] Several cursors
 > - [ ] Scroll-snap with a trackpad and a mouse wheel
-
-> [!todo] LAT-6 VS Code's own undo in the extension
-> :orange_circle: P2 · M · created 2026-12-18
->
-> Cmd+Z undoes in Lateral today. VS Code's undo would also work after saving and across files.
 
 > [!bug] LAT-26 Momentum scrolling on phones
 > :orange_circle: P2 · M · created 2026-12-21
@@ -97,24 +102,6 @@ A card names the cards it is linked to, always on both cards:
 > Front matter is kept unchanged today, but not shown (FR-21). Show it in a view of its own to the left of the first column, where it can be read and edited, in shared documents too.
 > To decide before **Ready**: edited as YAML text, or as fields.
 
-> [!todo] LAT-7 Very large documents
-> :white_circle: P3 · M · created 2026-12-12
->
-> Never tried. Measure loading, typing and dragging in a long file, and fix what is slow.
-
-> [!todo] LAT-8 Load the editor only when a document is opened
-> :white_circle: P3 · M · created 2026-12-12
->
-> The start page loads all of the editor's code, about 370 kB compressed.
-
-> [!todo] LAT-32 Markdown for `Accept: text/markdown`
-> :white_circle: P3 · M · created 2026-12-21
->
-> A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` is never sent, by any client (browsers, curl, fetch, HTTP libraries), so the column is named another way, for example `?column=a6s6fd`, the column's id from LAT-24. An address copied with an anchor still works, and gives the whole document. Needs markdown on the server (LAT-1).
->
-> - [x] Needs LAT-1, markdown conversion in a Worker
-> - [x] Needs LAT-24, a column's anchor in the address
-
 > [!todo] LAT-38 A design system for the app, and a logo
 > :white_circle: P3 · M · created 2026-12-21
 >
@@ -124,15 +111,15 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog L
 
-> [!todo] LAT-22 Footnotes
-> :white_circle: P3 · L · created 2026-12-21
->
-> Today `[^1]` markers and their text are shown as source text and written back unchanged, not linked to each other. Show markers as numbers, link them to their text, and keep the text in a sensible place: a marker and its text may be in different columns. Writing back only the changed columns must handle that, as it does for link definitions.
-
 > [!todo] LAT-10 Edit documents without a connection
 > :white_circle: P3 · L · created 2026-12-18
 >
 > Keep documents in the browser with `y-indexeddb` and a service worker, so they open and save offline.
+
+> [!todo] LAT-22 Footnotes
+> :white_circle: P3 · L · created 2026-12-21
+>
+> Today `[^1]` markers and their text are shown as source text and written back unchanged, not linked to each other. Show markers as numbers, link them to their text, and keep the text in a sensible place: a marker and its text may be in different columns. Writing back only the changed columns must handle that, as it does for link definitions.
 
 > [!todo] LAT-11 MCP server for the web version
 > :orange_circle: P2 · L · created 2026-12-21
@@ -183,7 +170,32 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
+> [!todo] LAT-6 VS Code's own undo in the extension
+> :orange_circle: P2 · M · created 2026-12-18 · started 2026-12-21
+>
+> Cmd+Z undoes in Lateral today. VS Code's undo would also work after saving and across files.
+
+> [!todo] LAT-7 Very large documents
+> :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21
+>
+> Never tried. Measure loading, typing and dragging in a long file, and fix what is slow.
+
 ## Review
+
+> [!todo] LAT-4 Check several cursors in code blocks, tables and the title
+> :white_circle: P3 · S · created 2026-12-15 · started 2026-12-21
+> Commit `4379ebc`
+>
+> Enter and Tab with several cursors were only tried in paragraphs, headings, lists and quotes.
+>
+> ---
+>
+> Tried with two and three cursors in Chrome, and in tests. What was missing was Tab in a code block: it did nothing with several cursors, and with one it left the editor for the next control on the page. Now Tab puts two spaces at the cursor, or before every line a selection touches, and Shift+Tab takes them away, as in a code editor. With several cursors that happens once for every line of code with a cursor.
+>
+> - Code blocks: Enter makes a new line at each cursor.
+> - Tables: Tab goes to the next cell at each cursor, or adds a row from the last one; Shift+Tab goes back. Enter makes a second line in the cell, as with one cursor; it is written as `<br>` and read back.
+> - Title: Enter goes to the start of the text, also when other cursors are in the text, where Enter splits the paragraph.
+> - One undo takes each of these back.
 
 ## Done
 
