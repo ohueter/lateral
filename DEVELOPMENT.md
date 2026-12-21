@@ -211,8 +211,8 @@ A card names the cards it is linked to, always on both cards:
 > Built in `callout-type-list.ts`, attached to the marker field in `markdown-marks.ts`. Not on Tiptap's suggestions: they watch the document's text, and the marker is a field.
 >
 > - The list opens while the field's cursor is between `[!` and `]` (or a `|`), and goes when the cursor leaves the type, the field or the editor.
-> - It always shows all 27, in the order of `CALLOUT_TYPES` (GitHub's five first). What is in front of the cursor chooses the type that fits, the first that starts with it, else the first that has it elsewhere, and the list scrolls there. With nothing typed, the box's own type is chosen. (At first it narrowed the list down instead, which hid types when clicking into `[!T|IP]`; changed on request.)
-> - Obsidian's other names show "like success" and so on beside them.
+> - It always shows all 27 names and nothing else, those with the same icon together (`note`, `info`; `tip`, `hint`; …). What is in front of the cursor chooses the type that fits, the first that starts with it, else the first that has it elsewhere, and the list scrolls there. With nothing typed, the box's own type is chosen. (At first it narrowed the list down instead, which hid types when clicking into `[!T|IP]`; changed on request.)
+> - Changed on request: Obsidian's other names first showed "like success" and so on beside them, and the list followed the order of `CALLOUT_TYPES`.
 > - Escape closes only the list. Moving the cursor or typing opens it again, and a second Escape leaves the marker as before.
 > - Taking a type keeps capitals (`[!TIP]` → `[!TODO]`), the fold sign and Obsidian's options. The cursor goes behind the `]`.
 > - It is placed under the field, or above it where there is no room below.

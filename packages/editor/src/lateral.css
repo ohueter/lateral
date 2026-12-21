@@ -2186,10 +2186,3 @@ html:not(.dark) .tiptap.ProseMirror.lateral-editor {
   width: 0.9rem;
   height: 0.9rem;
 }
-
-.lateral-callout-type-like {
-  margin-left: auto;
-  padding-left: 1rem;
-  font-size: 0.8em;
-  color: var(--lateral-muted);
-}

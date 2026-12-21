@@ -1,10 +1,11 @@
-import { CALLOUT_TYPES, calloutIcon } from "@lateral/editor/extensions/callout"
+import { CALLOUT_TYPES_BY_ICON, calloutIcon } from "@lateral/editor/extensions/callout"
 
 /**
  * The list of box types that opens under a box's marker while the cursor
  * is in its type (`[!no|te]`), like the list of emoji. It shows every
  * type GitHub and Obsidian know, Obsidian's other names too, each with its
- * icon on its colour, always all of them. What is typed in front of the
+ * icon on its colour, always all of them. Types with the same icon stand
+ * together. What is typed in front of the
  * cursor chooses the type it fits, and the list scrolls there.
  * ↑↓ choose, Enter or Tab take one, Escape closes it; a click takes one too.
  *
@@ -19,8 +20,8 @@ export function typeSpan(text: string): { from: number; to: number } | null {
   return match ? { from: 2, to: 2 + match[1].length } : null
 }
 
-/** All types, in the order of `CALLOUT_TYPES`: GitHub's five first. */
-const TYPES = CALLOUT_TYPES.map((kind) => kind.type)
+/** All types, in the order of the list. */
+const TYPES = CALLOUT_TYPES_BY_ICON
 
 /**
  * The type that fits what is typed: the first that starts with it, else
@@ -105,7 +106,6 @@ export function attachTypeList(
     const colours = getComputedStyle(input)
     element.replaceChildren(
       ...types.map((type, index) => {
-        const like = CALLOUT_TYPES.find((kind) => kind.type === type)?.like
         const option = document.createElement("div")
         option.className = "lateral-emoji-option lateral-callout-type-option"
         option.id = `lateral-callout-type-${index}`
@@ -119,12 +119,6 @@ export function attachTypeList(
         const label = document.createElement("span")
         label.textContent = type
         option.append(swatch, label)
-        if (like) {
-          const same = document.createElement("span")
-          same.className = "lateral-callout-type-like"
-          same.textContent = `like ${like}`
-          option.append(same)
-        }
         // Keep the cursor in the field.
         option.addEventListener("mousedown", (event) => event.preventDefault())
         option.addEventListener("click", () => pick(type))

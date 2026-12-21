@@ -92,6 +92,20 @@ export function calloutIcon(type: string): SVGElement {
   return icon(KINDS[type]?.icon ?? UNKNOWN.icon)
 }
 
+/**
+ * All types, those with the same icon next to each other: each group where
+ * its first type stands in `CALLOUT_TYPES`, so `note` and `info` come first.
+ */
+export const CALLOUT_TYPES_BY_ICON: readonly string[] = (() => {
+  const groups = new Map<IconNode, string[]>()
+  for (const [type, kind] of Object.entries(KINDS)) {
+    const group = groups.get(kind.icon)
+    if (group) group.push(type)
+    else groups.set(kind.icon, [type])
+  }
+  return [...groups.values()].flat()
+})()
+
 /** The look of a type nobody defined: neutral, with a pencil. */
 const UNKNOWN: Kind = { colour: "grey", icon: Pencil }
 

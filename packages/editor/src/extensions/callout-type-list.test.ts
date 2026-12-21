@@ -95,8 +95,9 @@ const list = () => {
 
 describe("the type for what is typed", () => {
   test("the first that starts with it, else the first that has it elsewhere", () => {
-    expect(typeFor("i")).toBe("important")
-    expect(typeFor("I")).toBe("important")
+    expect(typeFor("i")).toBe("info")
+    expect(typeFor("I")).toBe("info")
+    expect(typeFor("im")).toBe("important")
     expect(typeFor("in")).toBe("info")
     expect(typeFor("ark")).toBeNull()
     expect(typeFor("ttent")).toBe("attention")
@@ -128,13 +129,32 @@ describe("the list under a box's marker", () => {
   /** The type chosen in the list. */
   const chosen = () => list()?.find((name) => name.startsWith("["))
 
-  test("opens with the cursor in the type: all 27, GitHub's five first, the box's own type chosen", () => {
+  test("opens with the cursor in the type: all 27, those with one icon together, the box's own type chosen", () => {
     inTitle("> [!tip] Title\n> Text")
     caretBehind("[!")
-    expect(list()).toHaveLength(27)
-    expect(list()!.slice(0, 5)).toEqual(["note", "[tip]", "important", "warning", "caution"])
-    expect(list()).toContain("done")
-    expect(list()).toContain("faq")
+    expect(list()).toEqual([
+      "note", "info",
+      "[tip]", "hint",
+      "important",
+      "warning", "attention",
+      "caution",
+      "abstract", "summary", "tldr",
+      "todo",
+      "success", "check", "done",
+      "question", "help", "faq",
+      "failure", "fail", "missing",
+      "danger", "error",
+      "bug",
+      "example",
+      "quote", "cite",
+    ])
+  })
+
+  test("shows only the names, no other text", () => {
+    inTitle()
+    caretBehind("[!")
+    const option = document.querySelector(".lateral-callout-types [role=option]")!
+    expect(option.textContent).toBe("note")
   })
 
   test("what is in front of the cursor chooses a type, and all stay", () => {
@@ -159,11 +179,11 @@ describe("the list under a box's marker", () => {
     inTitle()
     caretBehind("[!")
     keyInField("ArrowDown")
-    expect(list()![1]).toBe("[tip]")
+    expect(list()![1]).toBe("[info]")
     keyInField("Enter")
     expect(list()).toBeNull()
-    expect(file()).toBe("> [!tip] Title\n> Text")
-    expect(field().value.slice(0, field().selectionStart!)).toBe("[!tip]")
+    expect(file()).toBe("> [!info] Title\n> Text")
+    expect(field().value.slice(0, field().selectionStart!)).toBe("[!info]")
   })
 
   test("typing chooses the type that fits, and Tab takes it", () => {
