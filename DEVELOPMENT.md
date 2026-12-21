@@ -64,12 +64,12 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-37
 
-> [!bug] LAT-43 Wrapped list items lose the indent of their second line
-> :white_circle: P3 · S · :robot: · created 2026-12-21
+> [!bug] LAT-44 A quote at the start of a list item takes the list away
+> :orange_circle: P2 · S · :robot: · created 2026-12-21
 >
-> `- one` with `  two` on the next line is written as `- one` and `two`, without the indent, once something in that column is edited. It means the same in markdown, but it is a needless change in the file.
+> `- > quote` is read right, but once something in that column is edited it is written as `- ` with `  > quote` on the next line. Opened again, that is a paragraph with a hyphen and a quote, no list any more.
 >
-> Related to LAT-41
+> Related to LAT-43
 
 ## Backlog M
 
@@ -180,6 +180,22 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!bug] LAT-43 Wrapped list items lose the indent of their second line
+> :white_circle: P3 · S · :robot: · created 2026-12-21 · started 2026-12-21
+> Commit `c9ac3e7`
+>
+> `- one` with `  two` on the next line is written as `- one` and `two`, without the indent, once something in that column is edited. It means the same in markdown, but it is a needless change in the file.
+>
+> ---
+>
+> The lines now line up with the text behind the item's marker: two spaces for `-`, three for `1.`, four for `10.`.
+>
+> - In numbered lists it was more than a needless change: reading left a space from the indent in the text. That is gone too.
+> - Lines that are indented differently in the file are lined up when their column is edited.
+> - Tried by typing in both kinds of list in Chrome, and in tests, also for tasks, lists in lists and quotes.
+>
+> Related to LAT-41 · LAT-44
 
 > [!bug] LAT-41 Editing a hard-wrapped paragraph adds line breaks to the file
 > :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-21
