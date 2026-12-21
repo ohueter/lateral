@@ -25,9 +25,9 @@ function editing(md: string) {
 }
 
 /** Brings in this markdown as the newer version, as the VS Code extension does. */
-function changedElsewhere(md: string) {
+function changedElsewhere(md: string, atChange = false) {
   const { title, content } = parseMarkdown(md)
-  const tr = replaceContent(editor.state, content, title)
+  const tr = replaceContent(editor.state, content, title, atChange)
   if (tr) editor.view.dispatch(tr)
   return tr
 }
@@ -281,5 +281,25 @@ describe("a newer version from elsewhere", () => {
       if (n.isText && n.marks.some((m) => m.type.name === SYNTAX_MARK)) markers++
     })
     expect(markers).toBe(2)
+  })
+})
+
+describe("an undo from elsewhere", () => {
+  test("puts the cursor at the end of what changed", () => {
+    editing("# T\n\nfirst words\n\n## B\n\nsecond words here")
+    cursorBehind("first words", "first")
+    // Undoing what was typed in the other column.
+    changedElsewhere("# T\n\nfirst words\n\n## B\n\nsecond here", true)
+    expect(cursor()).toBe("second |here")
+    // Redoing it.
+    changedElsewhere("# T\n\nfirst words\n\n## B\n\nsecond words here", true)
+    expect(cursor()).toBe("second words |here")
+  })
+
+  test("other changes leave the cursor where it is", () => {
+    editing("# T\n\nfirst words\n\n## B\n\nsecond words here")
+    cursorBehind("first words", "first")
+    changedElsewhere("# T\n\nfirst words\n\n## B\n\nsecond here")
+    expect(cursor()).toBe("first| words")
   })
 })

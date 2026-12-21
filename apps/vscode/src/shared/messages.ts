@@ -19,6 +19,8 @@ export type ToWebview = {
   folder: string
   /** Where the person was when the file was last open in Lateral, if known. */
   place: Place | null
+  /** The change is an undo or redo: the editor puts the cursor where it is. */
+  undone: boolean
 }
 
 /** From the webview to the extension. */
@@ -32,3 +34,5 @@ export type FromWebview =
   | { type: "place"; place: Place }
   /** A link was opened. `href` is as written in the file. */
   | { type: "openLink"; href: string }
+  /** Undo or redo in the file, after the edits sent before. */
+  | { type: "history"; command: "undo" | "redo" }

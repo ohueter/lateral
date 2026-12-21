@@ -18,6 +18,13 @@ export interface EditorHost {
   imageSource?: (src: string) => string | null
   /** Whether the toolbar has the button for light and dark. Default: true. */
   themeButton?: boolean
+  /**
+   * Undo and redo of the app, in place of the editor's own (see
+   * host-history.ts). The app brings the result back as `newerContent`,
+   * with `atChange`. Both or neither.
+   */
+  undo?: () => void
+  redo?: () => void
 }
 
 export const EditorHostContext = createContext<EditorHost>({})

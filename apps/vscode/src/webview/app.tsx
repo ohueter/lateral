@@ -20,11 +20,18 @@ import { vscode } from "@lateral/vscode/webview/vscode-api"
  * brought into the open editor as one change, so the view and the cursor
  * stay where they are. Opened again, the file opens where the person was
  * (the extension keeps the place per file).
+ *
+ * Undo and redo are VS Code's, so they agree with the Edit menu and with a
+ * text editor on the same file. VS Code makes one step of undo of every
+ * change it gets, so changes are sent in steps as the editor's own undo
+ * would make them: after a pause in typing, or when the cursor jumps.
  */
 export function App() {
   const [loaded, setLoaded] = useState<SourceFile | null>(null)
   const [place, setPlace] = useState<Place | null>(null)
-  const [newer, setNewer] = useState<{ content: JSONContent; title: string } | undefined>(undefined)
+  const [newer, setNewer] = useState<{ content: JSONContent; title: string; atChange: boolean } | undefined>(
+    undefined,
+  )
   const [folder, setFolder] = useState<string | null>(null)
 
   // The newest state of the document, readable without rendering again.
@@ -58,6 +65,13 @@ export function App() {
     }
   }, [])
 
+  // Sends a change that is waiting, if there is one. Not otherwise: right
+  // after a change from VS Code arrives, the editor has not shown it yet,
+  // and writing then would send the older text back.
+  const flush = useCallback(() => {
+    if (timer.current) write()
+  }, [write])
+
   const writeSoon = useCallback(() => {
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(write, WRITE_DELAY_MS)
@@ -83,7 +97,7 @@ export function App() {
         // changed. Its widths stay. Writing back after that change gives
         // the text VS Code has, so nothing is sent back.
         source.current = next
-        setNewer({ content: next.doc.content, title: next.doc.title })
+        setNewer({ content: next.doc.content, title: next.doc.title, atChange: message.undone })
         return
       }
 
@@ -100,21 +114,31 @@ export function App() {
     return () => window.removeEventListener("message", onMessage)
   }, [])
 
-  // Send a change still waiting before VS Code saves, or before the tab goes.
+  // Send a change still waiting before VS Code saves, or before the tab
+  // goes. And when the cursor jumps: what comes next is a new step of undo.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s" && timer.current) write()
+      if (((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") || JUMPS.has(event.key)) flush()
     }
     const onHide = () => {
-      if (document.visibilityState === "hidden" && timer.current) write()
+      if (document.visibilityState === "hidden") flush()
+    }
+    // Undo and redo, after the change still waiting.
+    const onHistory = (event: Event) => {
+      flush()
+      vscode.postMessage({ type: "history", command: (event as CustomEvent<"undo" | "redo">).detail })
     }
     window.addEventListener("keydown", onKey, true)
+    window.addEventListener("pointerdown", flush, true)
+    window.addEventListener(HISTORY, onHistory)
     document.addEventListener("visibilitychange", onHide)
     return () => {
       window.removeEventListener("keydown", onKey, true)
+      window.removeEventListener("pointerdown", flush, true)
+      window.removeEventListener(HISTORY, onHistory)
       document.removeEventListener("visibilitychange", onHide)
     }
-  }, [write])
+  }, [flush])
 
   if (!loaded || folder === null) return null
 
@@ -140,10 +164,19 @@ export function App() {
   )
 }
 
+/** Keys that move the cursor away, which ends a step of undo. */
+const JUMPS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"])
+
+/** The event by which the editor asks for VS Code's undo or redo. */
+const HISTORY = "lateral-history"
+
 /** What VS Code changes about the editor. */
 function vsCodeHost(folder: string): EditorHost {
+  const history = (command: "undo" | "redo") => window.dispatchEvent(new CustomEvent(HISTORY, { detail: command }))
   return {
     themeButton: false,
+    undo: () => history("undo"),
+    redo: () => history("redo"),
     openLink: (href) => vscode.postMessage({ type: "openLink", href }),
     imageSource: (src) => {
       // Only paths next to the file; a path from the root has no meaning here.

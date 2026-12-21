@@ -32,11 +32,16 @@ Column widths are kept by VS Code for the workspace, not in the file.
 
 When the file changes elsewhere, in the text view next to Lateral, by git or on
 disk, Lateral changes only what changed. The view stays where it is, the cursor
-keeps its place, and Cmd+Z still undoes your own earlier changes.
+keeps its place.
+
+Undo and redo are VS Code's: Cmd+Z in Lateral, the Edit menu and the text view
+all undo in the same file, one step at a time, and the cursor goes to what
+changed. A pause in typing, or a jump of the cursor, starts a new step. Column
+widths are not part of the file, so undo leaves them alone.
 
 ## Keys
 
-A key Lateral uses does what Lateral does: Cmd+Z undoes in Lateral, Cmd+B
-makes text bold. Every other key goes to VS Code. Cmd+click on a link (Ctrl+
+A key Lateral uses does what Lateral does: Cmd+B makes text bold, and Cmd+Z
+undoes in the file. Every other key goes to VS Code. Cmd+click on a link (Ctrl+
 click on Windows and Linux) opens it: web addresses in the browser, markdown
 files in Lateral.

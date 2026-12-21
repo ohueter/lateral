@@ -10,7 +10,9 @@ export const VIEW_TYPE = "lateral.editor"
  * Shows a markdown file in Lateral. VS Code keeps the file as a text
  * document; the webview shows it, and hands every change back as new text.
  * VS Code then does saving, the unsaved-changes dot, undo in the file, git
- * and the plain text view as for any text file.
+ * and the plain text view as for any text file. Undo and redo in the
+ * webview are VS Code's too: the webview asks for them, and gets the text
+ * that results like any other change.
  */
 export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
   private readonly context: vscode.ExtensionContext
@@ -43,7 +45,7 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
     // the widths.
     const placeKey = `lateral.place:${document.uri.toString()}`
 
-    const load = () => {
+    const load = (undone = false) => {
       const message: ToWebview = {
         type: "load",
         text: document.getText(),
@@ -51,6 +53,7 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
         widths: this.context.workspaceState.get<(number | null)[]>(widthsKey) ?? [],
         folder: `${webview.asWebviewUri(folder).toString()}/`,
         place: this.context.workspaceState.get<Place>(placeKey) ?? null,
+        undone,
       }
       void webview.postMessage(message)
     }
@@ -89,6 +92,11 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
             return void this.context.workspaceState.update(placeKey, message.place)
           case "openLink":
             return void openLink(folder, message.href)
+          case "history":
+            // After the edits that came before it. Undo acts on the editor
+            // in front, which is this one: the person pressed the key in it.
+            queue = queue.then(() => vscode.commands.executeCommand(message.command))
+            return
         }
       }),
 
@@ -97,8 +105,11 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
       vscode.workspace.onDidChangeTextDocument((event) => {
         if (event.document.uri.toString() !== document.uri.toString()) return
         if (event.contentChanges.length === 0) return
-        if (document.getText() === written) return
-        load()
+        // Undo and redo always count: redo can bring back the very text the
+        // webview wrote last.
+        const undone = event.reason !== undefined
+        if (!undone && document.getText() === written) return
+        load(undone && panel.active)
       }),
     ]
 

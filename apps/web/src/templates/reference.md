@@ -242,7 +242,8 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 
 - **Open a markdown file in Lateral** with "Reopen Editor With…", the command "Open in Lateral" or the button in the editor's title bar.
 - **VS Code keeps the file:** saving, git and the text view work as always.
+- **Undo is VS Code's:** Ctrl+Z, Ctrl+Shift+Z and the buttons undo and redo in the file, as the Edit menu and the text view do. The cursor goes to what changed. Column widths are not part of the file, so undo leaves them alone.
 - Pictures next to the file are shown. Ctrl+click on a link to another markdown file opens it in Lateral.
-- **A change made elsewhere** (in the text view, by git, on disk) comes into Lateral without moving the view or the cursor, and Ctrl+Z still undoes your own changes.
+- **A change made elsewhere** (in the text view, by git, on disk) comes into Lateral without moving the view or the cursor.
 - **A file opened again** opens where you left it, as a text file does in VS Code.
 - Light or dark follows VS Code.

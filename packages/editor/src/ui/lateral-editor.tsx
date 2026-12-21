@@ -24,6 +24,7 @@ import { GripMenu } from "@lateral/editor/ui/grip-menu"
 import { Column, ColumnsDocument, isColumnHeading } from "@lateral/editor/extensions/column"
 import { showEdgeWidths } from "@lateral/editor/extensions/column-resize"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
+import { HostHistory } from "@lateral/editor/extensions/host-history"
 import { ImageSources } from "@lateral/editor/extensions/image"
 import { replaceContent } from "@lateral/editor/extensions/replace-content"
 import { goToColumn, scrollerOf } from "@lateral/editor/extensions/scroll"
@@ -75,9 +76,10 @@ interface LateralEditorProps {
    * changed in a text editor next to Lateral. Each new object is brought
    * into the open document as one change that replaces only what differs,
    * so the view, the cursor and undo stay (see replace-content.ts). Not
-   * used when editing together.
+   * used when editing together. With `atChange` the cursor goes to what
+   * changed, as after undo.
    */
-  newerContent?: { content: JSONContent; title: string }
+  newerContent?: { content: JSONContent; title: string; atChange?: boolean }
   /**
    * A column's anchor, as it follows `#` in a shared document's address
    * (see model/anchors.ts): the editor opens with that column in the middle,
@@ -167,7 +169,12 @@ export function LateralEditor({
       CopyMarkdown,
       MultiCursor,
       MoveLines,
-      ...contentExtensions({ undoRedo: !collaboration }),
+      // Undo is the shared document's when editing together, or the app's
+      // when it has one (VS Code: the file's).
+      ...contentExtensions({ undoRedo: !collaboration && !host.undo }),
+      ...(host.undo && host.redo && !collaboration
+        ? [HostHistory.configure({ undo: host.undo, redo: host.redo })]
+        : []),
       ...(collaboration
         ? [
             Collaboration.configure({ document: collaboration.document, field: SHARED.content }),
@@ -245,7 +252,7 @@ export function LateralEditor({
   // A newer version from elsewhere: only what differs changes.
   useEffect(() => {
     if (!editor || editor.isDestroyed || !newerContent || collaboration) return
-    const tr = replaceContent(editor.state, newerContent.content, newerContent.title)
+    const tr = replaceContent(editor.state, newerContent.content, newerContent.title, newerContent.atChange)
     if (tr) editor.view.dispatch(tr)
   }, [editor, newerContent, collaboration])
   // The canvas element, once it exists. The minimap and the list of columns

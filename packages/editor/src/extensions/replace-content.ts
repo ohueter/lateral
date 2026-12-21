@@ -1,7 +1,7 @@
 import type { JSONContent } from "@tiptap/core"
 import diffSequences from "@jest/diff-sequences"
 import { Mark, type Node as PMNode } from "@tiptap/pm/model"
-import type { EditorState, Transaction } from "@tiptap/pm/state"
+import { type EditorState, Selection, type Transaction } from "@tiptap/pm/state"
 import { FROM_ELSEWHERE } from "@lateral/editor/extensions/shared"
 import { toEditorContent } from "@lateral/editor/extensions/title"
 import { COLUMN } from "@lateral/editor/model/columns"
@@ -22,9 +22,18 @@ import { SYNTAX_MARK } from "@lateral/editor/model/syntax"
  * columns were added or moved before it: widths are not part of the file.
  * New columns have the standard width.
  *
+ * With `atChange` the cursor goes to the end of what changed, and the view
+ * follows: the newer version is an undo or redo of the app's (see
+ * host-history.ts), and those go to the change, as in a text editor.
+ *
  * Returns null if the newer version is what the editor already shows.
  */
-export function replaceContent(state: EditorState, content: JSONContent, title: string): Transaction | null {
+export function replaceContent(
+  state: EditorState,
+  content: JSONContent,
+  title: string,
+  atChange = false,
+): Transaction | null {
   const next = state.schema.nodeFromJSON(toEditorContent(content, title))
 
   // The markdown characters shown next to the cursor are text in the
@@ -35,6 +44,7 @@ export function replaceContent(state: EditorState, content: JSONContent, title: 
   removeMarkers(tr)
   if (same(tr.doc, next)) return null
 
+  const first = tr.steps.length
   patch(tr, tr.doc, next, 0)
   // Patching should give exactly the newer version. If it ever does not,
   // the whole content is replaced, which is still right, only with less of
@@ -42,8 +52,24 @@ export function replaceContent(state: EditorState, content: JSONContent, title: 
   if (!same(tr.doc, next)) {
     const widths = state.schema.nodeFromJSON(toEditorContent(withWidthsOf(state.doc, content), title))
     tr.replaceWith(0, tr.doc.content.size, widths.content)
+  } else if (atChange) {
+    const end = changedEnd(tr, first)
+    if (end !== null) tr.setSelection(Selection.near(tr.doc.resolve(end), -1)).scrollIntoView()
   }
   return tr.setMeta("addToHistory", false).setMeta(FROM_ELSEWHERE, true)
+}
+
+/** Where the last of the changes made by the steps from `first` on ends, in the changed document. */
+function changedEnd(tr: Transaction, first: number): number | null {
+  let end: number | null = null
+  for (let i = first; i < tr.steps.length; i++) {
+    const rest = tr.mapping.slice(i + 1)
+    tr.mapping.maps[i].forEach((_oldStart, _oldEnd, _newStart, newEnd) => {
+      const at = rest.map(newEnd, 1)
+      if (end === null || at > end) end = at
+    })
+  }
+  return end
 }
 
 /**
