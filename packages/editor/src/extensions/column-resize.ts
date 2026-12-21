@@ -74,9 +74,9 @@ export function draggedWidth(width: number, widest: number): number {
 }
 
 /**
- * Gives the column at `pos` a width (null: the standard width), as one
- * change that can be undone. The column in the middle of the window stays
- * there: `keep`, or the one that is closest to the middle now.
+ * Gives the column at `pos` a width (null: the standard width). Undo leaves
+ * widths alone (see keep-widths.ts). The column in the middle of the window
+ * stays there: `keep`, or the one that is closest to the middle now.
  */
 export function setColumnWidth(
   view: EditorView,
@@ -101,7 +101,9 @@ export function setColumnWidth(
 
   // Snapping would move the view while the widths change.
   scroller.classList.add(RESIZING)
-  if (node.attrs.width !== next) view.dispatch(view.state.tr.setNodeAttribute(pos, "width", next))
+  if (node.attrs.width !== next) {
+    view.dispatch(view.state.tr.setNodeAttribute(pos, "width", next).setMeta("addToHistory", false))
+  }
   showEdgeWidths(view)
   if (column?.isConnected) showWidth(column, next)
 

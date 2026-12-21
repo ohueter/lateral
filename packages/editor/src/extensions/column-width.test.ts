@@ -141,15 +141,46 @@ describe("in the document", () => {
     expect(file()).toBe(md)
   })
 
-  test("one undo takes a new width back", () => {
+  test("undo and redo leave widths alone", () => {
     editing()
     setColumnWidth(editor.view, columnAt("A"), 600)
+    expect(editor.can().undo()).toBe(false)
+    editor.commands.insertContentAt(columnAt("B") + 2, "x")
     setColumnWidth(editor.view, columnAt("A"), 900)
     editor.commands.undo()
-    expect(widths()).toEqual([null, 600, null])
-    editor.commands.undo()
-    expect(widths()).toEqual([null, null, null])
+    expect(file()).toBe(md)
+    expect(widths()).toEqual([null, 900, null])
+    // A width in between does not take redo away either.
+    setColumnWidth(editor.view, columnAt("A"), 700)
     editor.commands.redo()
+    expect(file()).toBe(md.replace("## B", "## xB"))
+    expect(widths()).toEqual([null, 700, null])
+  })
+
+  test("undoing a move keeps the width the column was given since", () => {
+    editing()
+    setColumnWidth(editor.view, columnAt("A"), 600)
+    const tr = editor.state.tr
+    moveColumn(tr, 1, 3)
+    editor.view.dispatch(tr)
+    setColumnWidth(editor.view, columnAt("A"), 900)
+    setColumnWidth(editor.view, columnAt("B"), 500)
+    editor.commands.undo()
+    expect(file()).toBe(md)
+    expect(widths()).toEqual([null, 900, 500])
+    setColumnWidth(editor.view, columnAt("A"), 1000)
+    editor.commands.redo()
+    expect(widths()).toEqual([null, 500, 1000])
+    expect(editor.can().redo()).toBe(false)
+  })
+
+  test("undoing the deletion of a column brings back its width", () => {
+    editing()
+    setColumnWidth(editor.view, columnAt("A"), 600)
+    const pos = columnAt("A")
+    editor.view.dispatch(editor.state.tr.delete(pos, pos + editor.state.doc.nodeAt(pos)!.nodeSize))
+    expect(widths()).toEqual([null, null])
+    editor.commands.undo()
     expect(widths()).toEqual([null, 600, null])
   })
 

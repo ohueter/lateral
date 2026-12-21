@@ -5,6 +5,7 @@ import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, STANDARD_COLUMN_WIDTH } from "@late
 import { COLUMN, COLUMN_HEADING_LEVEL, ownColumnWidth } from "@lateral/editor/model/columns"
 import { COLUMN_DRAG } from "@lateral/config/editor"
 import { startColumnDrag } from "@lateral/editor/extensions/column-drag"
+import { keepWidthsInUndo } from "@lateral/editor/extensions/keep-widths"
 import { requestFromEvent } from "@lateral/editor/extensions/grip-menu"
 import { resizeColumnByKey, setColumnWidth, showWidth, startColumnResize } from "@lateral/editor/extensions/column-resize"
 
@@ -65,6 +66,10 @@ export const Column = Node.create({
 
   renderHTML({ HTMLAttributes }) {
     return ["section", mergeAttributes(HTMLAttributes, { "data-type": "column" }), 0]
+  },
+
+  addProseMirrorPlugins() {
+    return [keepWidthsInUndo()]
   },
 
   addNodeView() {

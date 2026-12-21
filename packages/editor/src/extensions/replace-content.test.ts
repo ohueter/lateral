@@ -218,6 +218,26 @@ describe("a newer version from elsewhere", () => {
     ])
   })
 
+  test("a column keeps its width when it moves in the file", () => {
+    editing("## A\n\none\n\n## B\n\ntwo\n\n## C\n\nthree")
+    const widths = () => {
+      const all: [string, unknown][] = []
+      editor.state.doc.forEach((node) => {
+        if (node.type.name === "column") all.push([node.firstChild!.textContent, node.attrs.width])
+      })
+      return all
+    }
+    let at = -1
+    editor.state.doc.forEach((node, pos) => {
+      if (node.type.name === "column" && node.textContent.startsWith("A")) at = pos
+    })
+    editor.view.dispatch(editor.state.tr.setNodeAttribute(at, "width", 1000))
+    changedElsewhere("## B\n\ntwo\n\n## C\n\nthree\n\n## A\n\none")
+    expect(widths()).toEqual([["B", null], ["C", null], ["A", 1000]])
+    changedElsewhere("## A\n\none\n\n## B\n\ntwo\n\n## C\n\nthree")
+    expect(widths()).toEqual([["A", 1000], ["B", null], ["C", null]])
+  })
+
   test("the title", () => {
     editing(before)
     changedElsewhere(before.replace("# Notes", "# Other notes"))

@@ -2,6 +2,7 @@ import type { JSONContent } from "@tiptap/core"
 import diffSequences from "@jest/diff-sequences"
 import { Mark, type Node as PMNode } from "@tiptap/pm/model"
 import { type EditorState, Selection, type Transaction } from "@tiptap/pm/state"
+import { keepWidths } from "@lateral/editor/extensions/keep-widths"
 import { FROM_ELSEWHERE } from "@lateral/editor/extensions/shared"
 import { toEditorContent } from "@lateral/editor/extensions/title"
 import { COLUMN } from "@lateral/editor/model/columns"
@@ -56,6 +57,8 @@ export function replaceContent(
     const end = changedEnd(tr, first)
     if (end !== null) tr.setSelection(Selection.near(tr.doc.resolve(end), -1)).scrollIntoView()
   }
+  // A column that moved in the file was taken out and put in again.
+  keepWidths(state.doc, tr)
   return tr.setMeta("addToHistory", false).setMeta(FROM_ELSEWHERE, true)
 }
 

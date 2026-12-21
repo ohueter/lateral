@@ -6,9 +6,11 @@ import { afterEach, describe, expect, test } from "vitest"
 import * as Y from "yjs"
 import { SHARED } from "@lateral/config/collab"
 import { Column, ColumnsDocument } from "@lateral/editor/extensions/column"
+import { setColumnWidth } from "@lateral/editor/extensions/column-resize"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
 import { InlineSource } from "@lateral/editor/extensions/inline-source-plugin"
 import { MarkdownMarks } from "@lateral/editor/extensions/markdown-marks"
+import { moveColumn } from "@lateral/editor/extensions/moves"
 import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
 import { Title } from "@lateral/editor/extensions/title"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
@@ -184,6 +186,63 @@ describe("editing together", () => {
     await settled()
     expect(paragraphWith(a, "First")).toBe("First")
     expect(paragraphWith(a, "bold")).toBe("The bold word")
+  })
+
+  test("undo and redo leave column widths alone", async () => {
+    const { a, b } = twoPeople("# Plan\n\n## One\n\nFirst\n\n## Two\n\nSecond\n\n## Three\n\nThird")
+    await settled()
+    /** The columns by their heading and width, the same for both people. */
+    const columns = () => {
+      const [mine, theirs] = [a, b].map(({ state }) => {
+        const all: string[] = []
+        state.doc.forEach((node) => {
+          if (node.type.name === "column") all.push(`${node.firstChild!.textContent} ${node.attrs.width}`)
+        })
+        return all.join(", ")
+      })
+      expect(theirs).toBe(mine)
+      return mine
+    }
+    const resize = (editor: Editor, heading: string, width: number) => {
+      editor.state.doc.forEach((node, pos) => {
+        if (node.type.name === "column" && node.firstChild!.textContent === heading) setColumnWidth(editor.view, pos, width)
+      })
+    }
+    resize(a, "One", 600)
+    expect(a.can().undo()).toBe(false)
+
+    cursorAtEndOf(a, "Second")
+    a.commands.insertContent(" more")
+    resize(a, "One", 700)
+    a.commands.undo()
+    await settled()
+    expect(paragraphWith(a, "Second")).toBe("Second")
+    expect(columns()).toBe("One 700, Two null, Three null")
+    resize(a, "One", 850)
+    a.commands.redo()
+    await settled()
+    expect(paragraphWith(a, "Second")).toBe("Second more")
+    expect(columns()).toBe("One 850, Two null, Three null")
+
+    // A move undone brings back the column, but not its old width.
+    const tr = a.state.tr
+    moveColumn(tr, 0, 3)
+    a.view.dispatch(tr)
+    expect(columns()).toBe("Two null, Three null, One 850")
+    resize(a, "One", 900)
+    resize(b, "Two", 500)
+    a.commands.undo()
+    await settled()
+    expect(columns()).toBe("One 900, Two 500, Three null")
+    a.commands.redo()
+    await settled()
+    expect(columns()).toBe("Two 500, Three null, One 900")
+    a.commands.undo()
+    await settled()
+    a.commands.undo()
+    await settled()
+    expect(paragraphWith(a, "Second")).toBe("Second")
+    expect(columns()).toBe("One 900, Two 500, Three null")
   })
 
   describe("the stars of bold text with a cursor in it", () => {

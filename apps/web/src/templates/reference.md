@@ -26,7 +26,7 @@ Lateral reads and writes plain markdown: CommonMark with GitHub's additions (tab
 
 - **Text is written as it was typed.** A backslash goes in only where a character would otherwise be read as markdown.
 - **Blocks are written the uniform way:** `-` for bullets, padded table columns, one empty line between blocks.
-- **Column widths are not in the file.** They are kept with the document online, or per file in VS Code.
+- **Column widths are not in the file.** They are kept with the document online, or per file in VS Code. Undo leaves them alone.
 - In VS Code only the columns you changed are written; the others keep their text exactly as it was.
 
 ## Formatting in a line
@@ -242,7 +242,7 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 
 - **Open a markdown file in Lateral** with "Reopen Editor With…", the command "Open in Lateral" or the button in the editor's title bar.
 - **VS Code keeps the file:** saving, git and the text view work as always.
-- **Undo is VS Code's:** Ctrl+Z, Ctrl+Shift+Z and the buttons undo and redo in the file, as the Edit menu and the text view do. The cursor goes to what changed. Column widths are not part of the file, so undo leaves them alone.
+- **Undo is VS Code's:** Ctrl+Z, Ctrl+Shift+Z and the buttons undo and redo in the file, as the Edit menu and the text view do. The cursor goes to what changed.
 - Pictures next to the file are shown. Ctrl+click on a link to another markdown file opens it in Lateral.
 - **A change made elsewhere** (in the text view, by git, on disk) comes into Lateral without moving the view or the cursor.
 - **A file opened again** opens where you left it, as a text file does in VS Code.
