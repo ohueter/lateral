@@ -61,11 +61,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > Enter and Tab with several cursors were only tried in paragraphs, headings, lists and quotes.
 
-> [!bug] LAT-37 Undo leaves typed formatting behind in shared documents
-> :orange_circle: P2 · S · :robot: · created 2026-12-21
->
-> In a shared document, type `x<sup>2</sup>` (or a key, `<kbd>C</kbd>`), then press Cmd+Z repeatedly: the typing goes, but the superscript "2" stays and undo goes no further. Probably the step that turns the typed tags into formatting is not in the shared undo history. Found while trying LAT-21. Check bold, links and code typed with their markers too, and whether files in VS Code have it.
-
 ## Backlog M
 
 > [!todo] LAT-34 Remove the empty line between blocks as a place for the cursor
@@ -210,6 +205,21 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!bug] LAT-37 Undo leaves typed formatting behind in shared documents
+> :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-21
+> Commit `f8004c8`
+>
+> In a shared document, type `x<sup>2</sup>` (or a key, `<kbd>C</kbd>`), then press Cmd+Z repeatedly: the typing goes, but the superscript "2" stays and undo goes no further. Probably the step that turns the typed tags into formatting is not in the shared undo history. Found while trying LAT-21. Check bold, links and code typed with their markers too, and whether files in VS Code have it.
+>
+> ---
+>
+> Found two causes, both in how `y-tiptap` takes changes into the shared document:
+>
+> 1. **Fixed:** it takes a whole update into undo or leaves it out, as the update's last change says. The markers that follow typing are left out of undo, and when they came last, the typing went out with them. Now, when editing together, they join the typing's undo step (`inline-source-plugin.ts`). Tests in `shared.test.ts`: superscript, a key, bold, code and a link typed and undone; moving the cursor past markers still adds nothing to undo.
+> 2. **Left for now (decided 2026-12-21):** it writes a changed paragraph as one replaced stretch, from the first difference to the last (`updateYText`, with `simpleDiff`). When the cursor moves on and both tags of `<sup>2</sup>` go, the `2` between them is deleted and written anew, in a change undo does not know, so undo leaves it behind. Tried in the browser: `x<sup>2</sup> y` typed in one go undoes completely; typed and then moved away from, the `2` stays. A fix needs a patch to `y-tiptap` (diff each changed place on its own) or sending marker changes one place at a time; neither is done. The same stretch rewriting could also move what someone else types inside it at the same moment.
+>
+> VS Code has neither: its undo is Lateral's own, not the shared document's.
 
 > [!todo] LAT-36 Reading big markdown files is slow
 > :white_circle: P3 · S · :robot: · created 2026-12-21 · started 2026-12-21
