@@ -137,6 +137,13 @@ A card names the cards it is linked to, always on both cards:
 >
 > - [ ] Needs LAT-27, the menu on a column's grip
 
+> [!todo] LAT-34 Remove the empty line between blocks as a place for the cursor
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> Since 2026-12-15, the empty line between two paragraphs or other blocks is a place the cursor can stand on: the arrow keys stop there, a click between two blocks goes there, typing there starts a paragraph, and Backspace or Delete there joins two paragraphs into one. Take it out, so the cursor goes straight from one block to the next.
+> The code is in `blank-line.ts` and `blank-line-cursor.ts`, and six other files use it. Afterwards, check up and down, Backspace, Delete and several cursors again. Section 12 of the requirements describes the feature and needs changing too.
+> To decide before **Ready**: the same line also exists between the blocks of a quote, a box or a list item. Remove it there as well?
+
 > [!todo] LAT-7 Very large documents
 > :white_circle: P3 · M · created 2026-12-12
 >
