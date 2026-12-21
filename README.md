@@ -106,9 +106,10 @@ app can share the editor without depending on each other.
 | `packages/config/` | `@lateral/config`: Lateral's settings in one place, one file per part: `collab.ts` for documents online (document ids, size limits, the limit on new documents, how long unused documents are kept), `editor.ts` for the editor's layout and how dragging feels, `web.ts` and `vscode.ts` for the two apps. Read by the website, the editor, the extension and the server. |
 | `apps/web/` | `@lateral/web`: the website. |
 | `apps/web/src/app.tsx` | Ties it together: which page is open, making new documents from files or from nothing. |
+| `apps/web/src/load-editor.ts`, `editor-code.ts` | Loads the editor's code when a document is opened, and in the background once the start page shows. |
 | `apps/web/src/document-page.tsx` | A document online: the connection, the people there, sharing, downloading. |
 | `apps/web/src/start-page.tsx`, `recent.ts` | The start page, with the documents opened in this browser. |
-| `apps/web/src/files.ts` | Reading dropped files, downloading. |
+| `apps/web/src/files.ts`, `file-check.ts` | Reading dropped files, downloading, and which files can be opened. |
 | `apps/collab/` | `@lateral/collab`: the server. `worker.ts` routes requests, `document.ts` is the Durable Object of one document (with `y-partyserver`), `create-document.ts` makes new ones. |
 | `packages/editor/src/model/shared-document.ts` | A document as shared state (Yjs) and back. |
 | `packages/editor/src/extensions/shared.ts` | Telling one's own changes from those of others, and where the others' cursors are. |

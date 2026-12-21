@@ -1,15 +1,12 @@
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
-import { MAX_FILE_BYTES } from "@lateral/config/collab"
-import { isValidContent } from "@lateral/editor/extensions/schema"
-import { type LateralDocument, newDocument } from "@lateral/editor/model/document"
-import { parseMarkdown } from "@lateral/editor/model/markdown"
-import { DocumentPage } from "@lateral/web/document-page"
-import { isMarkdownFile, readMarkdownFile } from "@lateral/web/files"
+import type { LateralDocument } from "@lateral/editor/model/document"
+import { fileProblem } from "@lateral/web/file-check"
 import { type Identity, loadIdentity, saveIdentity } from "@lateral/web/identity"
+import { type EditorCode, loadEditor, loadEditorSoon, NOT_LOADED, useEditorCode } from "@lateral/web/load-editor"
+import { Notice } from "@lateral/web/notice"
 import { recentDocuments, rememberDocument } from "@lateral/web/recent"
 import { documentPath, navigate, routeOf, usePathname } from "@lateral/web/route"
-import { createDocument, FILE_LIMIT } from "@lateral/web/server"
 import { StartPage } from "@lateral/web/start-page"
 
 export default function App() {
@@ -27,52 +24,63 @@ export default function App() {
   const recent = route.page === "start" ? recentDocuments() : []
   const [isOver, setOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const { code, failed } = useEditorCode(route.page === "document")
+
+  // The start page shows without the editor's code. It follows right after.
+  useEffect(() => {
+    if (route.page === "start") loadEditorSoon()
+  }, [route.page])
 
   const changeIdentity = useCallback((next: Identity) => {
     saveIdentity(next)
     setIdentity(next)
   }, [])
 
-  /** Puts a document online and goes to it. */
+  /** Puts the document that `make` gives online and goes to it. */
   const create = useCallback(
-    async (doc: LateralDocument) => {
-    setBusy(true)
-    setError(null)
-    const created = await createDocument(doc)
-    setBusy(false)
-    if ("problem" in created) {
-      setError(created.problem)
-      return
-    }
-    rememberDocument(created.id, doc.title)
-    navigate(documentPath(created.id))
+    async (make: (code: EditorCode) => LateralDocument | Promise<LateralDocument>, unreadable?: string) => {
+      setBusy(true)
+      setError(null)
+      // What to say if the next step fails.
+      let problem = NOT_LOADED
+      try {
+        const editorCode = await loadEditor()
+        problem = unreadable ?? "The document could not be created."
+        const doc = await make(editorCode)
+        const created = await editorCode.createDocument(doc)
+        if ("problem" in created) {
+          setError(created.problem)
+          return
+        }
+        rememberDocument(created.id, doc.title)
+        navigate(documentPath(created.id))
+      } catch (cause) {
+        console.error(cause)
+        setError(problem)
+      } finally {
+        setBusy(false)
+      }
     },
     [setError],
   )
 
   const openFile = useCallback(
     async (file: File) => {
-      if (!isMarkdownFile(file)) {
-        setError(`"${file.name}" does not look like a markdown file.`)
+      const problem = fileProblem(file)
+      if (problem) {
+        setError(problem)
         return
       }
-      if (file.size > MAX_FILE_BYTES) {
-        setError(`"${file.name}" is bigger than ${FILE_LIMIT}, the most a document can be.`)
-        return
-      }
-      try {
-        const next = await readMarkdownFile(file)
-        if (!isValidContent(next.content)) throw new Error("The file's content is not valid.")
-        await create(next)
-      } catch (cause) {
-        console.error(cause)
-        setError(`"${file.name}" could not be read.`)
-      }
+      await create(async ({ readMarkdownFile, isValidContent }) => {
+        const doc = await readMarkdownFile(file)
+        if (!isValidContent(doc.content)) throw new Error("The file's content is not valid.")
+        return doc
+      }, `"${file.name}" could not be read.`)
     },
     [create, setError],
   )
 
-  const startNew = useCallback(() => void create(newDocument()), [create])
+  const startNew = useCallback(() => void create(({ newDocument }) => newDocument()), [create])
 
   if (route.page === "start") {
     return (
@@ -80,7 +88,7 @@ export default function App() {
         recent={recent}
         onFile={openFile}
         onNew={startNew}
-        onTemplate={(template) => void create(parseMarkdown(template.markdown, template.fileName))}
+        onTemplate={({ markdown, fileName }) => void create(({ parseMarkdown }) => parseMarkdown(markdown, fileName))}
         busy={busy}
         error={error}
       />
@@ -89,15 +97,34 @@ export default function App() {
 
   if (route.page === "missing") {
     return (
-      <main className="flex h-dvh flex-col items-center justify-center gap-4 p-8">
+      <Notice>
         <h1 className="text-2xl font-semibold">Nothing here</h1>
         <a href="/" className="lateral-button">
           Go to the start page
         </a>
-      </main>
+      </Notice>
     )
   }
 
+  if (!code) {
+    return (
+      <Notice>
+        {failed ? (
+          <>
+            <p role="alert">{NOT_LOADED}</p>
+            <button type="button" className="lateral-button" onClick={() => window.location.reload()}>
+              Load the page again
+            </button>
+          </>
+        ) : (
+          // The same words as while the document itself is on its way.
+          <p className="opacity-70">Opening the document…</p>
+        )}
+      </Notice>
+    )
+  }
+
+  const { DocumentPage } = code
   return (
     <div
       className="flex h-dvh flex-col"

@@ -8,6 +8,7 @@ import { People } from "@lateral/web/people"
 import { HeaderMenu } from "@lateral/web/header-menu"
 import { forgetDocument, rememberDocument } from "@lateral/web/recent"
 import { forgetPlace, rememberPlace, savedPlace } from "@lateral/web/places"
+import { Notice } from "@lateral/web/notice"
 import { navigate } from "@lateral/web/route"
 import { Session } from "@lateral/web/session"
 import { ShareButton } from "@lateral/web/share-button"
@@ -168,10 +169,6 @@ function ConnectionDot({ connection }: { connection: Connection }) {
     disconnected: "Offline: changes are not shared yet",
   }[connection]
   return <span className={`lateral-connection is-${connection}`} title={label} role="img" aria-label={label} />
-}
-
-function Notice({ children }: { children: ReactNode }) {
-  return <main className="flex h-dvh flex-col items-center justify-center gap-4 p-8">{children}</main>
 }
 
 function StartLink({ className = "lateral-button", children = "Go to the start page" }: { className?: string; children?: ReactNode }) {

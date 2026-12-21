@@ -1,12 +1,10 @@
 import * as Y from "yjs"
-import { MAX_FILE_BYTES, MAX_STATE_BYTES, PATHS } from "@lateral/config/collab"
+import { MAX_STATE_BYTES, PATHS } from "@lateral/config/collab"
 import type { LateralDocument } from "@lateral/editor/model/document"
 import { toSharedDocument } from "@lateral/editor/model/shared-document"
+import { FILE_LIMIT } from "@lateral/web/file-check"
 
 export type Created = { id: string } | { problem: string }
-
-/** The limit the pages name, in words: "1 MB". */
-export const FILE_LIMIT = `${Math.round(MAX_FILE_BYTES / 1_000_000)} MB`
 
 /**
  * Why a file within FILE_LIMIT can still be too big: online it takes more
