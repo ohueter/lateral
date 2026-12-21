@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Lateral's settings, in one place: shared by the website, the editor and the server.",
   "exports": {
-    "./*": "./src/*"
+    "./*": "./src/*.ts"
   },
   "scripts": {
     "typecheck": "tsc -b",

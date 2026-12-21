@@ -4,7 +4,7 @@ import { cloudflare } from "@cloudflare/vite-plugin"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig, type Plugin } from "vite"
-import { NEW_DOCUMENT_FLOOD_GUARD } from "../../packages/config/src/collab.ts"
+import { NEW_DOCUMENT_FLOOD_GUARD } from "@lateral/config/collab"
 import { lateralAliases } from "../../vite.aliases.ts"
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../..")
@@ -17,7 +17,7 @@ export default defineConfig(({ command }) => ({
     // Runs the Worker and its Durable Objects in Cloudflare's own runtime,
     // inside this development server, and builds them for deploying.
     cloudflare({
-      configPath: "../../wrangler.jsonc",
+      configPath: path.resolve(repositoryRoot, "wrangler.jsonc"),
       config: {
         ratelimits: [
           {
