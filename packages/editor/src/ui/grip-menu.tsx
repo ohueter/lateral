@@ -13,7 +13,7 @@ import {
   Scissors,
   Trash2,
 } from "lucide"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { copyText, markdownOfBlocks } from "@lateral/editor/extensions/clipboard"
 import {
   blockChoices,
@@ -59,12 +59,9 @@ interface Shown {
   title: string
 }
 
-type Anchor = Element | { getBoundingClientRect: () => DOMRect }
-
-function anchorOf(request: GripMenuRequest): Anchor {
-  const { anchor } = request
-  if (anchor instanceof Element) return anchor
-  return { getBoundingClientRect: () => new DOMRect(anchor.x, anchor.y, 0, 0) }
+function anchorOf(request: GripMenuRequest) {
+  const { x, y, width, height } = request.anchor
+  return { getBoundingClientRect: () => new DOMRect(x, y, width, height) }
 }
 
 function show(view: EditorView, request: GripMenuRequest): Shown {
@@ -88,6 +85,19 @@ function show(view: EditorView, request: GripMenuRequest): Shown {
 export function GripMenu({ editor }: { editor: Editor | null }) {
   const [open, setOpen] = useState(false)
   const [shown, setShown] = useState<Shown | null>(null)
+  const popup = useRef<HTMLDivElement>(null)
+
+  // Opened from the keyboard (see grip-menu.ts), the focus would stay in
+  // the text, and the arrow keys would move the cursor instead of going
+  // through the menu. So the menu takes it once it is there.
+  useEffect(() => {
+    if (!open) return
+    const frame = requestAnimationFrame(() => {
+      const menu = popup.current
+      if (menu && !menu.contains(document.activeElement)) menu.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [open, shown])
 
   useEffect(() => {
     if (!editor) return
@@ -227,7 +237,7 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
           align="start"
           sideOffset={4}
         >
-          <Menu.Popup className="lateral-grip-menu" finalFocus={false}>
+          <Menu.Popup ref={popup} className="lateral-grip-menu" finalFocus={false}>
             {isColumn ? (
               <>
                 {submenu("Move before column", BeforeIcon, shown.first)}

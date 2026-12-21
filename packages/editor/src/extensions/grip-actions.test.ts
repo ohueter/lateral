@@ -15,6 +15,7 @@ import {
   deleteBlocks,
   deleteColumn,
   findAgain,
+  menuTarget,
 } from "@lateral/editor/extensions/grip-actions"
 import { moveBlocks, moveColumn } from "@lateral/editor/extensions/moves"
 import { editorSchema } from "@lateral/editor/extensions/schema"
@@ -207,5 +208,24 @@ describe("findAgain", () => {
     const node = state.doc.nodeAt(pos)!
     const tr = state.tr.insertText("x", pos + 1)
     expect(findAgain(tr.doc, node)).toBeNull()
+  })
+})
+
+describe("menuTarget", () => {
+  const { doc } = stateFrom(SAMPLE)
+  const inside = (text: string) => posOf(doc, text) + 2
+
+  test("the block the cursor is in", () => {
+    expect(menuTarget(doc, inside("a2"))).toEqual({ kind: "block", pos: posOf(doc, "a2") })
+    expect(menuTarget(doc, inside("A sub"))).toEqual({ kind: "block", pos: posOf(doc, "A sub") })
+    expect(menuTarget(doc, inside("intro"))).toEqual({ kind: "block", pos: posOf(doc, "intro") })
+  })
+
+  test("the column, when the cursor is in its heading", () => {
+    expect(menuTarget(doc, inside("B"))).toEqual({ kind: "column", pos: columnPos(doc, 2) })
+  })
+
+  test("a block selected as a whole", () => {
+    expect(menuTarget(doc, posOf(doc, "b1"))).toEqual({ kind: "block", pos: posOf(doc, "b1") })
   })
 })

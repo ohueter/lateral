@@ -76,6 +76,8 @@ export const COLUMN_RESIZE = {
 
 /** Dragging a whole column by its heading, to put it somewhere else. */
 export const COLUMN_DRAG = {
+  /** How far the pointer moves before a press on the grip is a drag; less is a click, which opens the menu. */
+  dragStart: 4,
   /** How close to the canvas's edge the canvas starts to scroll. */
   scrollEdge: 96,
   /**

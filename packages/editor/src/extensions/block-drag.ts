@@ -137,7 +137,12 @@ class BlockDragView {
 
     this.handle = document.createElement("div")
     this.handle.className = "lateral-block-handle"
-    this.handle.title = "Drag to move"
+    this.handle.title = "Drag to move, click for options"
+    // It follows the mouse and is not in the order of Tab: the keyboard
+    // opens the same menu with Cmd+/ or Shift+F10 (see grip-menu.ts).
+    this.handle.setAttribute("role", "button")
+    this.handle.setAttribute("aria-label", "Block options, drag to move")
+    this.handle.setAttribute("aria-haspopup", "menu")
     this.handle.innerHTML = GRIP
 
     this.indicator = document.createElement("div")
@@ -418,15 +423,13 @@ class BlockDragView {
 
     if (!this.dragging) {
       this.stop()
-      // A tap opens the menu: a finger has no right click.
-      if (pressed.touch) {
-        requestFromEvent(this.view, "block", pressed.pos, pressed.grip, event, true)
-        return
+      // A tap or a click without dragging opens the menu. A click also
+      // selects the block, as it did before the menu.
+      if (!pressed.touch) {
+        const { state } = this.view
+        this.view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pressed.pos)))
       }
-      // A click without dragging selects the block.
-      const { state } = this.view
-      this.view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pressed.pos)))
-      this.view.focus()
+      requestFromEvent(this.view, "block", pressed.pos, pressed.grip, event, pressed.touch)
       return
     }
 

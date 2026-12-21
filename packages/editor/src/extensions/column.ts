@@ -3,8 +3,9 @@ import type { Node as PMNode } from "@tiptap/pm/model"
 import { TextSelection } from "@tiptap/pm/state"
 import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, STANDARD_COLUMN_WIDTH } from "@lateral/config/editor"
 import { COLUMN, COLUMN_HEADING_LEVEL, ownColumnWidth } from "@lateral/editor/model/columns"
+import { COLUMN_DRAG } from "@lateral/config/editor"
 import { startColumnDrag } from "@lateral/editor/extensions/column-drag"
-import { isTouchScreen, requestFromEvent } from "@lateral/editor/extensions/grip-menu"
+import { requestFromEvent } from "@lateral/editor/extensions/grip-menu"
 import { resizeColumnByKey, setColumnWidth, showWidth, startColumnResize } from "@lateral/editor/extensions/column-resize"
 
 export function isColumnHeading(node: PMNode | null | undefined): boolean {
@@ -79,20 +80,42 @@ export const Column = Node.create({
       const handle = document.createElement("button")
       handle.type = "button"
       handle.className = "lateral-column-handle"
-      handle.title = "Drag to move this column"
-      handle.setAttribute("aria-label", "Drag to move this column")
+      handle.title = "Drag to move, click for options"
+      handle.setAttribute("aria-label", "Column options, drag to move")
+      handle.setAttribute("aria-haspopup", "menu")
       handle.innerHTML =
         '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
         '<circle cx="3" cy="6" r="1.3"/><circle cx="8" cy="6" r="1.3"/><circle cx="13" cy="6" r="1.3"/>' +
         '<circle cx="3" cy="10" r="1.3"/><circle cx="8" cy="10" r="1.3"/><circle cx="13" cy="10" r="1.3"/></svg>'
-      let pressedAt = { x: 0, y: 0 }
+      // Pressing the grip and moving drags the column; a click, a tap or
+      // Enter opens its menu (LAT-27), and so does a right click. The
+      // introduction has no grip, so no menu either.
+      let dragged = false
+      let pointerType = "mouse"
       handle.addEventListener("pointerdown", (event) => {
-        pressedAt = { x: event.clientX, y: event.clientY }
-        const pos = getPos()
-        if (typeof pos === "number") startColumnDrag(editor.view, pos, event)
+        dragged = false
+        pointerType = event.pointerType
+        if (event.button !== 0) return
+        // Keep the focus where it is and the browser from selecting text.
+        event.preventDefault()
+        const start = { x: event.clientX, y: event.clientY }
+        const onMove = (move: PointerEvent) => {
+          if (Math.hypot(move.clientX - start.x, move.clientY - start.y) < COLUMN_DRAG.dragStart) return
+          stop()
+          const pos = getPos()
+          if (typeof pos !== "number") return
+          dragged = true
+          startColumnDrag(editor.view, pos, move)
+        }
+        const stop = () => {
+          window.removeEventListener("pointermove", onMove)
+          window.removeEventListener("pointerup", stop)
+          window.removeEventListener("pointercancel", stop)
+        }
+        window.addEventListener("pointermove", onMove)
+        window.addEventListener("pointerup", stop)
+        window.addEventListener("pointercancel", stop)
       })
-      // The menu (LAT-27): a right click, or a tap where there is no right
-      // click. The introduction has no grip, so no menu either.
       const openMenu = (event: MouseEvent, touch: boolean) => {
         const pos = getPos()
         if (typeof pos !== "number" || dom.dataset.kind === "intro") return
@@ -103,8 +126,9 @@ export const Column = Node.create({
         openMenu(event, false)
       })
       handle.addEventListener("click", (event) => {
-        const moved = Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y)
-        if (isTouchScreen() && moved < 8) openMenu(event, true)
+        if (dragged) return
+        // Enter or Space on the grip comes as a click without a pointer.
+        openMenu(event, event.detail > 0 && pointerType !== "mouse")
       })
       bar.append(handle)
 

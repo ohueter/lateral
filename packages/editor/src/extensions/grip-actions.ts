@@ -105,6 +105,23 @@ export function blockChoices(doc: PMNode, pos: number): { start: Choice[]; end: 
   return { start, end }
 }
 
+/**
+ * What the menu opened from the keyboard is for: the block the cursor is
+ * in, or the column when the cursor is in the column's heading. A block
+ * selected as a whole counts too. Null in the title, and in the heading
+ * of nothing.
+ */
+export function menuTarget(doc: PMNode, pos: number): { kind: "column" | "block"; pos: number } | null {
+  const $pos = doc.resolve(pos)
+  if ($pos.depth < 1 || $pos.node(1).type.name !== COLUMN) return null
+  const column = $pos.node(1)
+  // A whole block selected: the position is right before it, in the column.
+  const index = $pos.index(1)
+  if (index >= column.childCount) return null
+  if (index === 0 && isColumnHeading(column.firstChild)) return { kind: "column", pos: $pos.before(1) }
+  return { kind: "block", pos: $pos.depth === 1 ? pos : $pos.before(2) }
+}
+
 /** What a block's menu acts on: the block, or a heading with its section. */
 export function blockRange(doc: PMNode, pos: number): Range {
   return dragRange(doc, pos)

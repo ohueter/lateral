@@ -188,7 +188,7 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 | Alt+↑, Alt+↓                   | The line with the cursor, past columns too |
 | A heading in the column list   | Its column                                 |
 
-- **A right click on a grip** opens its menu. A column's: move it before or after another column, copy a link to it in a shared document, copy, cut, delete. A block's: move it to the top or the bottom of a column, copy, cut, delete. Copy and cut give markdown.
+- **A click on a grip** opens its menu, and so does a right click; dragging the grip moves instead. A column's: move it before or after another column, copy a link to it in a shared document, copy, cut, delete. A block's: move it to the top or the bottom of a column, copy, cut, delete. Copy and cut give markdown.
 - **On a touch screen** every block shows its grip. Hold it still a moment, then drag; a quick swipe over it scrolls. A tap on a grip opens its menu.
 - **The column list** in the bottom right corner is the table of contents. Click a heading to go there, drag one to move its column.
 - **The minimap** below it shows the whole document. Click or drag in it to move the view.
@@ -207,6 +207,7 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 | Alt+click            | Add a cursor, or take one away                |
 | Escape               | Back to one cursor; leave a heading's `#`     |
 | Alt+↑, Alt+↓         | Move lines                                    |
+| Ctrl+/, Shift+F10    | Menu for the block, or column, at the cursor  |
 | Ctrl+click           | Open a link in a new tab                      |
 | Tab, Shift+Tab       | Move a list item in or out                    |
 | Enter in the title   | Go to the start of the text                   |

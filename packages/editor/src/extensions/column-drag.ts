@@ -88,10 +88,12 @@ function createGhost(column: HTMLElement, maxHeight: number): HTMLElement {
 
 /**
  * Lets the user drag a column to a new place in the row.
- * Started from a pointerdown on the column's handle.
+ * Started once a press on the column's grip has moved a little (see
+ * column.ts): a press that does not move is a click, which opens the menu.
  */
 export function startColumnDrag(view: EditorView, columnPos: number, event: PointerEvent) {
-  if (event.button !== 0) return
+  // Started by a press, or by the move that made the press a drag.
+  if (event.type === "pointerdown" && event.button !== 0) return
   event.preventDefault()
 
   const { doc } = view.state
