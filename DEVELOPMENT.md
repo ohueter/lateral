@@ -242,11 +242,11 @@ A card names the cards it is linked to, always on both cards:
 
 > [!todo] LAT-23 Remember the cursor per document
 > :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
-> Commit `1ce0a85`
+> Commits `1ce0a85`, `cb834f7`
 >
 > Keep the last cursor position and the column in view for each document in the browser's storage, and go back there when the document is opened again.
 > Decided: in the browser's storage, not in the Durable Object. The position is one person's on one device, and the server cannot tell people apart before there are accounts (LAT-29); files opened from disk have no Durable Object. For shared documents keep the position in Yjs's form, so it is still right after others have edited the text.
-> Built: `place.ts` in the editor, `places.ts` on the website. Tried on the website: back to the column and the cursor through the start page and after a reload; an anchor in the address wins. Not in VS Code: there a hidden tab keeps its editor (LAT-33), and a file opened again starts at its beginning.
+> Built: `place.ts` in the editor, `places.ts` on the website. Tried on the website: back to the column and the cursor through the start page and after a reload; an anchor in the address wins. In VS Code too (asked for after review, as VS Code does it for text files): the extension keeps the place per file with the workspace, like the column widths. Tried in VS Code for the Web: closed and opened again, back at the column and the cursor. To try in desktop VS Code: extension 0.1.4.
 
 ## Done
 
