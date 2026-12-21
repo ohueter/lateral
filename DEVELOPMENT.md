@@ -228,6 +228,7 @@ A card names the cards it is linked to, always on both cards:
 > - Paid ($5 a month, 30 million CPU ms included) makes any of it fit, also in the Worker.
 > - Reading markdown is quadratic: twice the text takes 3.4 times as long (1 MB: 0.7 s here, 1.2 s in Node). The cause is in Tiptap: `parseIndentedBlocks` in `@tiptap/core`, used for list items, splits the whole rest of the document into lines each time it is tried. It also slows opening big files in the browser. A fix of its own.
 > - Not measured on Cloudflare itself: locally, CPU time is not limited. The first real request (LAT-32) shows it in the dashboard.
+> - Workers Paid since 2026-12-21: 30 s of CPU per request by default, up to 5 minutes. Converting fits in the Worker itself, so LAT-11 and LAT-32 need not go through the Durable Object for CPU time.
 >
 > Needed by LAT-11, LAT-32 · Related to LAT-36
 
