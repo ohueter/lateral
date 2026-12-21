@@ -100,6 +100,11 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 >
 > Scrolling the canvas on a phone still does not feel right after a flick. Find out where it comes from (scroll-snap, Lateral's own scrolling code, or the browser) before fixing it.
 
+> [!bug] LAT-33 VS Code: the view jumps to the first column when the file changes elsewhere
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> When the file changes outside Lateral (in a text editor next to it, by git, on disk), the webview starts a new editor with the new text (`app.tsx`), and the view goes back to the first column. Keep the column in view and the cursor, or apply only the change to the open editor.
+
 > [!todo] LAT-19 Front matter in a view left of the first column
 > :orange_circle: P2 · M · created 2026-12-21
 >
