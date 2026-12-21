@@ -117,8 +117,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > The grip on a block appears when the mouse points at it, so it never appears on a phone. The dragging itself uses pointer events, which cover touch, but was not tried.
 > The grip's place is already there: every column keeps 2rem free on its left, on all screen sizes, and one grip is moved next to the block under the pointer. Only when it shows is open. Whether a screen has touch is decided by the input (no hover), not by the screen's width: a narrow window on a desktop has a mouse, an iPad has none.
-> To decide before **Ready**: on touch screens, the grip next to the block with the cursor only, or next to every block (perhaps only in the column in view, like a column's grip).
-> Decided: a drag on a touch screen starts only after the grip is held still for a moment (300 ms, as in the list of columns), so a swipe over it still scrolls.
+> Decided: on touch screens a grip shows next to every block, always. A drag on a touch screen starts only after the grip is held still for a moment (300 ms, as in the list of columns), so a swipe over it still scrolls.
 
 > [!todo] LAT-27 Menu on a column's grip
 > :orange_circle: P2 · M · created 2026-12-21
@@ -173,7 +172,7 @@ A card names the cards it is linked to, always on both cards:
 > [!todo] LAT-32 Markdown for `Accept: text/markdown`
 > :white_circle: P3 · M · created 2026-12-21
 >
-> A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` never reaches the server, so the column is named another way, for example `?column=a6s6fd`, the column's id from LAT-24. Needs markdown on the server (LAT-1).
+> A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` is never sent, by any client (browsers, curl, fetch, HTTP libraries), so the column is named another way, for example `?column=a6s6fd`, the column's id from LAT-24. An address copied with an anchor still works, and gives the whole document. Needs markdown on the server (LAT-1).
 >
 > - [ ] Needs LAT-1, markdown conversion in a Worker
 > - [ ] Needs LAT-24, a column's anchor in the address
