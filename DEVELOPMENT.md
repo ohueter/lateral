@@ -51,11 +51,6 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog S
 
-> [!todo] LAT-21 Investigate: show `<kbd>` as a key?
-> :white_circle: P3 · S · created 2026-12-21
->
-> `<kbd>` is shown as source text today and written back unchanged. Find out whether showing it as a key fits the rule that markdown shows where the cursor is, and what it would take. The result goes into this card.
-
 > [!todo] LAT-24 Open a document at a column by its anchor in the address
 > :orange_circle: P2 · S · created 2026-12-21
 >
@@ -234,6 +229,12 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!todo] LAT-21 Investigate: show `<kbd>` as a key?
+> :white_circle: P3 · S · created 2026-12-21 · started 2026-12-21
+>
+> `<kbd>` is shown as source text today and written back unchanged. Find out whether showing it as a key fits the rule that markdown shows where the cursor is, and what it would take. The result goes into this card.
+> Result: it fits, and is small (S). `<u>`, `<sup>` and `<sub>` already work this way: read as formatting, their tags shown as text where the cursor is, written back as they were, and typing them makes the formatting (`TAGS` in `inline-source.ts`). `<kbd>` would be one more: a "key" formatting drawn as a key (a frame and a small shadow, as on GitHub), showing `<kbd>` and `</kbd>` next to the cursor. To build: the formatting with `tagTokenizer`, like `<sup>` (`content-extensions.ts`), `kbd` in `TAGS` and in `KNOWN_TAG` (`raw-inline.ts`), its look in `lateral.css`, tests. Keys inside a key (`<kbd><kbd>Ctrl</kbd>+<kbd>C</kbd></kbd>`, as GitHub's docs write combinations) and `<kbd>` with attributes stay source text as today. No toolbar button.
 
 > [!bug] LAT-25 Box icons not centred vertically in VS Code
 > :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
