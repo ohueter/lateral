@@ -1,14 +1,15 @@
 import type { ResolvedPos } from "@tiptap/pm/model"
 import { Selection, TextSelection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
-import { BlankLine, blankLineBeside, lineBeside } from "@lateral/editor/extensions/blank-line"
+import { COLUMN } from "@lateral/editor/model/columns"
 import { indexInField, throughMarkers, xInField } from "@lateral/editor/extensions/goal-column"
 
 /**
  * Steps of the cursor from one line to the line above or below, for the
- * places where the browser's own step cannot be used: across the empty
- * line between two blocks, next to the markdown shown in front of a block,
- * and out of that markdown.
+ * places where the browser's own step cannot be used: from one block into
+ * the next at the same place on the page, into a code block's line of
+ * backticks, next to the markdown shown in front of a block, and out of
+ * that markdown.
  *
  * A place on the page is given as `x`, the distance from the left that the
  * cursor keeps to (see goal-column.ts).
@@ -92,12 +93,11 @@ export function inEdgeLine(view: EditorView, $pos: ResolvedPos, dir: -1 | 1): bo
 
 /**
  * Moves the cursor one line up or down from a place in a block of text, to
- * `x`: to another line of the same block, onto the empty line beside the
- * block, or into the line beside it. Returns false if there is no line to
- * go to.
+ * `x`: to another line of the same block, or into the line beside it.
+ * Returns false if there is no line to go to.
  *
  * With `anchor`, a selection that starts there is stretched to the line
- * instead. It does not stop on an empty line.
+ * instead.
  */
 export function stepLine(
   view: EditorView,
@@ -122,12 +122,7 @@ export function stepLine(
     view.focus()
     return true
   }
-  const blank = anchor === null ? blankLineBeside($pos, dir, true) : null
-  if (blank !== null) {
-    view.dispatch(view.state.tr.setSelection(new BlankLine(doc.resolve(blank))).scrollIntoView())
-    view.focus()
-    return true
-  }
+  if (anchor === null && enterFence(view, edgeBeside($pos, dir, true), dir, x)) return true
   const line = lineBeside($pos, dir)
   if (!line) return false
   arrive(view, line, x, anchor)
@@ -185,4 +180,76 @@ export function stretchByPlace(
     return true
   }
   return false
+}
+
+/**
+ * The place between the block the cursor is in and the block it reaches
+ * when it leaves it: upwards or backwards (`dir` -1), downwards or forwards
+ * (1). Where the block is the first or last in what holds it, the place is
+ * further out: below the last paragraph of a list item, it is below the
+ * item. Null at the start or end of a column: the place stays in it.
+ *
+ * `vertical` is for the up and down arrows. In a table they move along a
+ * column of cells, so it is the last row that counts, not the last cell.
+ */
+export function edgeBeside($head: ResolvedPos, dir: -1 | 1, vertical: boolean): number | null {
+  // Depth 1 is the column, whose blocks stand at depth 2.
+  for (let depth = $head.depth; depth > 1; depth--) {
+    const parent = $head.node(depth - 1)
+    const index = $head.index(depth - 1)
+    const outermost = dir > 0 ? index === parent.childCount - 1 : index === 0
+    if (outermost) continue
+    if (vertical && parent.type.name === "tableRow") continue
+    return dir > 0 ? $head.after(depth) : $head.before(depth)
+  }
+  return null
+}
+
+/**
+ * The line of text above or below the block the cursor is in: the next
+ * paragraph, the next item of a list, or the list inside an item. Null if
+ * there is none in the same column.
+ *
+ * A table and a code block are left out. They have their own ways of
+ * moving up and down (for a code block's line of backticks, see
+ * `enterFence`).
+ */
+export function lineBeside($head: ResolvedPos, dir: -1 | 1): TextSelection | null {
+  for (let depth = $head.depth; depth > 0; depth--) {
+    if ($head.node(depth).type.name === "table") return null
+  }
+  const edge = dir < 0 ? $head.before() : $head.after()
+  const found = Selection.findFrom($head.doc.resolve(edge), dir)
+  if (!(found instanceof TextSelection)) return null
+  const $found = found.$head
+  if ($found.depth < 1 || $found.index(0) !== $head.index(0) || $found.node(1).type.name !== COLUMN) return null
+  if ($found.parent.type.spec.code) return null
+  for (let depth = $found.depth; depth > 0; depth--) {
+    if ($found.node(depth).type.name === "table") return null
+  }
+  return found
+}
+
+/**
+ * Goes into the line of backticks of a code block that stands right after
+ * (`dir` 1) or before (-1) the place `pos` between two blocks: its opening
+ * line from above, its closing line from below. A code block begins and
+ * ends with those lines (see code-block.ts). With `x`, at that place on the
+ * page; without, at the end that faces where the cursor came from. Returns
+ * false if no code block is there.
+ */
+export function enterFence(view: EditorView, pos: number | null, dir: -1 | 1, x: number | null): boolean {
+  if (pos === null) return false
+  const $pos = view.state.doc.resolve(pos)
+  const block = dir < 0 ? $pos.nodeBefore : $pos.nodeAfter
+  if (block?.type.name !== "codeBlock") return false
+  const dom = view.nodeDOM(dir < 0 ? pos - block.nodeSize : pos)
+  if (!(dom instanceof HTMLElement)) return false
+  const field = dom.querySelector<HTMLInputElement>(`input[data-line="${dir < 0 ? "closing" : "opening"}"]`)
+  if (!field) return false
+  field.focus({ preventScroll: true })
+  const caret = x === null ? (dir < 0 ? field.value.length : 0) : indexInField(field, x)
+  field.setSelectionRange(caret, caret)
+  field.scrollIntoView({ block: "nearest", inline: "nearest" })
+  return true
 }

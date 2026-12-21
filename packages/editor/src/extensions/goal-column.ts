@@ -6,8 +6,8 @@ import type { EditorView } from "@tiptap/pm/view"
  * empty lines.
  *
  * The browser does this by itself inside a block of text. It is needed
- * here for the places the browser does not know as lines: the empty line
- * between two blocks, and the two lines of backticks of a code block.
+ * here for the places the browser does not know as lines: the step from one
+ * block into the next, and the two lines of backticks of a code block.
  *
  * A run of up and down arrows is in one of two modes. Normally the cursor
  * moves through the text, and lands behind the marker of a heading. A run

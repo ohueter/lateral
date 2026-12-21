@@ -2,7 +2,7 @@
 import { Editor } from "@tiptap/core"
 import { TextSelection } from "@tiptap/pm/state"
 import { afterEach, describe, expect, test } from "vitest"
-import { BlankLineCursor } from "@lateral/editor/extensions/blank-line-cursor"
+import { BlockSteps } from "@lateral/editor/extensions/block-steps"
 import { CalloutEditing } from "@lateral/editor/extensions/callout"
 import { Column, ColumnsDocument } from "@lateral/editor/extensions/column"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
@@ -29,7 +29,7 @@ function editing(md: string) {
       MarkdownMarks,
       CalloutEditing,
       InlineSource,
-      BlankLineCursor,
+      BlockSteps,
       MultiCursor,
       MoveLines,
       ...contentExtensions(),

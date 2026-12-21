@@ -205,8 +205,8 @@ export function atEachCursor<T>(editor: Editor, action: () => T, each: "cursor" 
       const here = TextSelection.create(view.state.doc, range.anchor, range.head)
       view.dispatch(view.state.tr.setSelection(here).setMeta(multiKey, NONE))
       if (!blockDone) result = action()
-      // Where the action left the cursor. If that is not in a text (the
-      // empty line between two blocks), the text beside it.
+      // Where the action left the cursor. If that is not in a text, the
+      // text beside it.
       const { selection } = view.state
       const text =
         selection instanceof TextSelection

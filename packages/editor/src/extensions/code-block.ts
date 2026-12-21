@@ -4,7 +4,6 @@ import { Selection, TextSelection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { common, createLowlight } from "lowlight"
 import { Check, Copy, createElement, type IconNode } from "lucide"
-import { BlankLine, isBlankLine } from "@lateral/editor/extensions/blank-line"
 import { aimFor, indexInField, LINE_START, xInField } from "@lateral/editor/extensions/goal-column"
 import { fenceFor, isClosingFence, readOpeningFence, unfence } from "@lateral/editor/extensions/markers"
 
@@ -306,11 +305,7 @@ export const CodeBlock = CodeBlockLowlight.extend({
             const pos = getPos()
             if (pos === undefined) return
             const edge = line === "opening" ? pos : pos + current.nodeSize
-            // The empty line beside the block, if there is one.
-            const $edge = editor.state.doc.resolve(edge)
-            const found = isBlankLine($edge)
-              ? new BlankLine($edge)
-              : Selection.findFrom($edge, line === "opening" ? -1 : 1, true)
+            const found = Selection.findFrom(editor.state.doc.resolve(edge), line === "opening" ? -1 : 1, true)
             if (found) toDocument(() => found)
             // Nothing below the block: make a line to go to.
             else if (line === "closing") editor.chain().focus().exitCode().run()

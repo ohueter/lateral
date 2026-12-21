@@ -2,11 +2,10 @@ import { Extension } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
-import { BlankLine, blankLineBeside } from "@lateral/editor/extensions/blank-line"
 import { aimFor, LINE_START, xInField } from "@lateral/editor/extensions/goal-column"
 import { readCalloutMarker } from "@lateral/editor/extensions/callout"
 import { healCallout, healFence, healMarker, typedAt, type HealFocus } from "@lateral/editor/extensions/heal"
-import { stepLine } from "@lateral/editor/extensions/line-step"
+import { edgeBeside, enterFence, stepLine } from "@lateral/editor/extensions/line-step"
 import {
   calloutToQuote,
   headingToText,
@@ -268,13 +267,11 @@ export const MarkdownMarks = Extension.create({
           if (!collapsed || caret > 0) return
           done()
           if (settle(0)) return
-          toDocument((doc) => {
-            // The empty line above the block, if there is one.
-            const line = blankLineBeside(doc.resolve(block.from + 1), -1, false)
-            return line === null
-              ? Selection.findFrom(doc.resolve(block.from), -1, true)
-              : new BlankLine(doc.resolve(line))
-          })
+          // Into the block before: a code block's closing line of backticks,
+          // or the end of the text.
+          const { view } = editor
+          if (enterFence(view, edgeBeside(view.state.doc.resolve(block.from + 1), -1, false), -1, null)) return
+          toDocument((doc) => Selection.findFrom(doc.resolve(block.from), -1, true))
           return
         }
         case "Backspace":

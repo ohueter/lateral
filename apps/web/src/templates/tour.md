@@ -76,8 +76,6 @@ Put the cursor into a heading: its `#` signs show, and you can edit them. One `#
 
 Formatted text shows its markdown too while the cursor is in it: the stars around **bold** and *italic*, and the address of [a link](https://example.org). These characters are text like any other. The arrow keys go through them, and you can type and delete them: one star less, and bold is italic.
 
-The empty line between two paragraphs is there as well. The arrow keys stop on it, typing there starts a new paragraph, and Backspace takes the line away.
-
 ## Boxes and emoji
 
 A quote that starts with a type in brackets is a box, as on GitHub and in Obsidian.

@@ -2,7 +2,7 @@
 import { Editor } from "@tiptap/core"
 import { TextSelection } from "@tiptap/pm/state"
 import { afterEach, beforeAll, describe, expect, test } from "vitest"
-import { BlankLineCursor } from "@lateral/editor/extensions/blank-line-cursor"
+import { BlockSteps } from "@lateral/editor/extensions/block-steps"
 import { markdownOfSelection } from "@lateral/editor/extensions/clipboard"
 import { Column, ColumnsDocument } from "@lateral/editor/extensions/column"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
@@ -38,7 +38,7 @@ function editing(md: string) {
       MarkdownMarks,
       EmojiPicker,
       InlineSource,
-      BlankLineCursor,
+      BlockSteps,
       MultiCursor,
       ...contentExtensions(),
     ],

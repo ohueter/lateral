@@ -97,9 +97,9 @@ About 37 languages are coloured, by name or short name: `js`, `ts`, `py`, `sh` a
 
 Pictures with a web address are shown. A picture that points to a file next to the document is shown in VS Code; on the website it shows a placeholder and keeps its path.
 
-### The empty line
+### From block to block
 
-The empty line between two blocks is a place for the cursor, as in the file. Typing there starts a new paragraph; Backspace takes the line away.
+The arrow keys go from one block straight into the next, and up and down keep their place on the line. Backspace at the start of a paragraph joins it to the one above; Enter splits it again.
 
 ## Boxes
 

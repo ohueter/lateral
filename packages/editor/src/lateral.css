@@ -1496,27 +1496,9 @@ body {
   }
 }
 
-/* The cursor on the empty line between two blocks, see
-   blank-line-cursor.ts. The browser cannot draw its own there, so this is
-   one laid over the page. Its place and height are set by that code. */
-.lateral-blank-line-cursor {
-  position: absolute;
-  z-index: 1;
-  width: 1px;
-  background: var(--tt-cursor-color);
-  pointer-events: none;
-  animation: lateral-cursor-blink 1.1s steps(1) infinite;
-}
-
 @keyframes lateral-cursor-blink {
   50% {
     opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lateral-blank-line-cursor {
-    animation: none;
   }
 }
 

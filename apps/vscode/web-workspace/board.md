@@ -65,7 +65,7 @@ The first line of a card says, in this order:
 >
 > Only Chrome and Safari have been tried.
 >
-> - [ ] Typing, markers and the empty line between blocks
+> - [ ] Typing, markers and moving between blocks
 > - [ ] Dragging columns and blocks
 > - [ ] Several cursors
 

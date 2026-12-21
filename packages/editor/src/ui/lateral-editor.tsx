@@ -36,7 +36,7 @@ import { MultiCursor } from "@lateral/editor/extensions/multi-cursor-plugin"
 import { FollowCursor } from "@lateral/editor/extensions/follow-cursor"
 import { ALONE, InlineSource } from "@lateral/editor/extensions/inline-source-plugin"
 import { CalloutEditing } from "@lateral/editor/extensions/callout"
-import { BlankLineCursor } from "@lateral/editor/extensions/blank-line-cursor"
+import { BlockSteps } from "@lateral/editor/extensions/block-steps"
 import { MarkdownMarks } from "@lateral/editor/extensions/markdown-marks"
 import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
 import { otherCursors } from "@lateral/editor/extensions/shared"
@@ -160,7 +160,7 @@ export function LateralEditor({
             }
           : ALONE,
       }),
-      BlankLineCursor,
+      BlockSteps,
       CopyMarkdown,
       MultiCursor,
       MoveLines,
