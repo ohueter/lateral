@@ -51,12 +51,6 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog S
 
-> [!todo] LAT-23 Remember the cursor per document
-> :orange_circle: P2 · S · created 2026-12-21
->
-> Keep the last cursor position and the column in view for each document in the browser's storage, and go back there when the document is opened again.
-> Decided: in the browser's storage, not in the Durable Object. The position is one person's on one device, and the server cannot tell people apart before there are accounts (LAT-29); files opened from disk have no Durable Object. For shared documents keep the position in Yjs's form, so it is still right after others have edited the text.
-
 > [!todo] LAT-1 Measure markdown conversion in a Worker
 > :orange_circle: P2 · S · created 2026-12-21
 >
@@ -220,6 +214,14 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!todo] LAT-23 Remember the cursor per document
+> :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
+> Commit `1ce0a85`
+>
+> Keep the last cursor position and the column in view for each document in the browser's storage, and go back there when the document is opened again.
+> Decided: in the browser's storage, not in the Durable Object. The position is one person's on one device, and the server cannot tell people apart before there are accounts (LAT-29); files opened from disk have no Durable Object. For shared documents keep the position in Yjs's form, so it is still right after others have edited the text.
+> Built: `place.ts` in the editor, `places.ts` on the website. Tried on the website: back to the column and the cursor through the start page and after a reload; an anchor in the address wins. Not in VS Code: there a hidden tab keeps its editor (LAT-33), and a file opened again starts at its beginning.
 
 > [!todo] LAT-24 Open a document at a column by its anchor in the address
 > :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
