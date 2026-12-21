@@ -22,11 +22,11 @@ The first line of a card says, in this order:
 
 A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M** or **Backlog L**. A new card gets the next number after the highest one in this file.
 
-Below its first line, a card names the cards it is linked to, always on both cards:
+A card names the cards it is linked to, always on both cards:
 
-- `- [ ] Needs LAT-1 …`: this card waits for LAT-1. The box is ticked when LAT-1 is in **Done**.
-- `Needed by LAT-32`: the other side, so a card shows what waits for it.
-- `Related to LAT-12`: linked, but neither waits for the other.
+- `- [ ] Needs LAT-1 …`: this card waits for LAT-1. The box is ticked when LAT-1 is in **Done**. These boxes always come after the card's text; if the card has a list of its own, they are its first items.
+- `Needed by LAT-32`: the other side, so a card shows what waits for it. Below the card's first line.
+- `Related to LAT-12`: linked, but neither waits for the other. Below the card's first line, with **Needed by**.
 
 ### For agents
 
@@ -131,9 +131,9 @@ Below its first line, a card names the cards it is linked to, always on both car
 > [!todo] LAT-28 Menu on a block's grip
 > :orange_circle: P2 · M · created 2026-12-21
 >
-> - [ ] Needs LAT-27, the menu on a column's grip
->
 > A right click on the grip of a paragraph or section opens a menu: Move to the start of column …, Append to column …, Copy, Cut, Delete. Built on the same menu as LAT-27.
+>
+> - [ ] Needs LAT-27, the menu on a column's grip
 
 > [!todo] LAT-7 Very large documents
 > :white_circle: P3 · M · created 2026-12-12
@@ -153,10 +153,10 @@ Below its first line, a card names the cards it is linked to, always on both car
 > [!todo] LAT-32 Markdown for `Accept: text/markdown`
 > :white_circle: P3 · M · created 2026-12-21
 >
+> A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` never reaches the server, so the column is named another way, for example `?column=a-column-heading`. Needs markdown on the server (LAT-1).
+>
 > - [ ] Needs LAT-1, markdown conversion in a Worker
 > - [ ] Needs LAT-24, a column's anchor in the address
->
-> A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` never reaches the server, so the column is named another way, for example `?column=a-column-heading`. Needs markdown on the server (LAT-1).
 
 ## Backlog L
 
@@ -168,9 +168,9 @@ Below its first line, a card names the cards it is linked to, always on both car
 > [!todo] LAT-11 MCP server for the web version
 > :orange_circle: P2 · L · created 2026-12-21
 >
-> - [ ] Needs LAT-1, markdown conversion in a Worker
->
 > Agents read and edit a shared document and show up in it with a name. See section 3 of `IDEAS.md` for the parts and the estimate. Starts with LAT-1.
+>
+> - [ ] Needs LAT-1, markdown conversion in a Worker
 
 > [!todo] LAT-20 Drag smaller parts, and drop them at other levels
 > :orange_circle: P2 · L · created 2026-12-21
@@ -206,9 +206,9 @@ Below its first line, a card names the cards it is linked to, always on both car
 > [!todo] LAT-30 Storage with other services
 > :white_circle: P3 · L · created 2026-12-21
 >
-> - [ ] Needs LAT-29, sign-up and login
->
 > Open and save documents in Dropbox, OneDrive and similar services. Needs accounts (LAT-29); each service has its own sign-in.
+>
+> - [ ] Needs LAT-29, sign-up and login
 
 > [!todo] LAT-31 Version history
 > :white_circle: P3 · L · created 2026-12-21
