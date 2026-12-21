@@ -31,13 +31,13 @@ Everything can be rearranged with the mouse, or with a finger.
 
 Point at a column. A grip appears at its top edge. Drag it left or right to put the column somewhere else.
 
-Right-click the grip for a menu: put the column before or after another one, copy it, cut it, delete it. In a shared document it also copies a link to the column.
+Right-click the grip for a menu: move the column before or after another one, copy it, cut it, delete it. In a shared document it also copies a link to the column.
 
 A second grip appears at its right edge. Drag it to make the column wider or narrower. A double-click gives the column its usual width again.
 
 ### Paragraphs
 
-Point at a paragraph, list, quote or table. A grip appears on its left. Drag it up or down, or into another column. Its right-click menu sends it to the start or the end of any column.
+Point at a paragraph, list, quote or table. A grip appears on its left. Drag it up or down, or into another column. Its right-click menu moves it to the top or the bottom of any column.
 
 On a phone or a tablet, every block shows its grip. Hold it still for a moment, then drag. Tap it for the menu.
 

@@ -27,13 +27,19 @@ export interface ColumnEntry {
   introduction: boolean
 }
 
-/** One place a menu offers to move something to. */
+/**
+ * One place a menu offers to move something to. Every column is offered,
+ * as in the list of columns; a place where nothing would change is there,
+ * but disabled.
+ */
 export interface Choice {
   column: ColumnEntry
   /** For a column, moveColumn's `to`; for blocks, moveBlocks's `target`. */
   to: number
-  /** The column the blocks are in now. */
-  own?: boolean
+  /** The column itself, or the column the blocks are in now. */
+  own: boolean
+  /** Moving there would change nothing, or is not allowed. */
+  disabled: boolean
 }
 
 /** All columns, in the order of the row. */
@@ -53,29 +59,34 @@ export function columnEntries(doc: PMNode): ColumnEntry[] {
 }
 
 /**
- * The columns the column at `pos` can be placed before and after. A place
- * where it already is, is left out, and so is the place in front of the
- * introduction, which always stays first.
+ * The columns the column at `pos` can be moved before and after. Disabled:
+ * the column itself, the places where it already is, and the place in
+ * front of the introduction, which always stays first.
  */
 export function columnChoices(doc: PMNode, pos: number): { before: Choice[]; after: Choice[] } {
   const columns = columnEntries(doc)
   const from = columns.findIndex((column) => column.pos === pos)
-  const others = columns.filter((column) => column.index !== from)
   return {
-    before: others
-      .filter((column) => !column.introduction && column.index !== from + 1)
-      .map((column) => ({ column, to: column.index })),
-    after: others
-      .filter((column) => column.index !== from - 1)
-      .map((column) => ({ column, to: column.index + 1 })),
+    before: columns.map((column) => ({
+      column,
+      to: column.index,
+      own: column.index === from,
+      disabled: column.index === from || column.index === from + 1 || column.introduction,
+    })),
+    after: columns.map((column) => ({
+      column,
+      to: column.index + 1,
+      own: column.index === from,
+      disabled: column.index === from || column.index === from - 1,
+    })),
   }
 }
 
 /**
- * The columns the block at `pos` can be moved to the start or the end of.
- * A heading takes its section along, as when it is dragged. The start of a
+ * The columns the block at `pos` can be moved to the top or the bottom of.
+ * A heading takes its section along, as when it is dragged. The top of a
  * column is right after its heading. A place where the blocks already are
- * is left out.
+ * is disabled.
  */
 export function blockChoices(doc: PMNode, pos: number): { start: Choice[]; end: Choice[] } {
   const range = dragRange(doc, pos)
@@ -88,8 +99,8 @@ export function blockChoices(doc: PMNode, pos: number): { start: Choice[]; end: 
     const first = column.pos + 1 + (column.introduction ? 0 : node.firstChild!.nodeSize)
     const last = column.pos + node.nodeSize - 1
     const isOwn = column.pos === own
-    if (!inRange(first)) start.push({ column, to: first, own: isOwn })
-    if (!inRange(last)) end.push({ column, to: last, own: isOwn })
+    start.push({ column, to: first, own: isOwn, disabled: inRange(first) })
+    end.push({ column, to: last, own: isOwn, disabled: inRange(last) })
   }
   return { start, end }
 }

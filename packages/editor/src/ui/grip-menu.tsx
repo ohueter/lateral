@@ -115,7 +115,7 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
     if (isColumn) {
       const now = columnChoices(doc, range.from)
       const to = [...now.before, ...now.after].find(
-        (c) => c.column.index === choice.column.index && c.to === choice.to,
+        (c) => c.column.index === choice.column.index && c.to === choice.to && !c.disabled,
       )
       const from = columnEntries(doc).findIndex((c) => c.pos === range.from)
       const tr = view.state.tr
@@ -129,7 +129,7 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
     } else {
       const now = blockChoices(doc, range.from)
       const list = shown.first.includes(choice) ? now.start : now.end
-      const to = list.find((c) => c.column.index === choice.column.index)
+      const to = list.find((c) => c.column.index === choice.column.index && !c.disabled)
       const tr = view.state.tr
       if (!to || !moveBlocks(tr, blockRange(doc, range.from), to.to)) return
       view.dispatch(tr)
@@ -180,7 +180,7 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
 
   const submenu = (title: string, Icon: typeof CopyIcon, choices: Choice[]) => (
     <Menu.SubmenuRoot>
-      <Menu.SubmenuTrigger className="lateral-grip-menu-item" disabled={choices.length === 0}>
+      <Menu.SubmenuTrigger className="lateral-grip-menu-item" disabled={choices.every((choice) => choice.disabled)}>
         <Icon className="lateral-grip-menu-icon" />
         <span className="lateral-grip-menu-label">{title}</span>
         <SubmenuIcon className="lateral-grip-menu-chevron" />
@@ -192,6 +192,7 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
               <Menu.Item
                 key={choice.column.pos}
                 className="lateral-grip-menu-item"
+                disabled={choice.disabled}
                 onClick={() => moveTo(choice)}
               >
                 {label(choice)}
@@ -229,13 +230,13 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
           <Menu.Popup className="lateral-grip-menu" finalFocus={false}>
             {isColumn ? (
               <>
-                {submenu("Place before column", BeforeIcon, shown.first)}
-                {submenu("Place after column", AfterIcon, shown.second)}
+                {submenu("Move before column", BeforeIcon, shown.first)}
+                {submenu("Move after column", AfterIcon, shown.second)}
               </>
             ) : (
               <>
-                {submenu("Move to the start of column", StartIcon, shown.first)}
-                {submenu("Append to column", EndIcon, shown.second)}
+                {submenu("Move to top of column", StartIcon, shown.first)}
+                {submenu("Move to bottom of column", EndIcon, shown.second)}
               </>
             )}
             <Menu.Separator className="lateral-grip-menu-separator" />
