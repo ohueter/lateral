@@ -185,8 +185,10 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
-> [!todo] LAT-9 Moving blocks on touch screens
-> :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21
+## Done
+
+> [!done]- LAT-9 Moving blocks on touch screens
+> :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21 · done 2026-12-21
 > Commit `b722bdb`
 >
 > The grip on a block appears when the mouse points at it, so it never appears on a phone. The dragging itself uses pointer events, which cover touch, but was not tried.
@@ -204,8 +206,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Tried in Chrome with a phone's screen size and touch, and with finger events sent by script: a tap, a swipe, and a hold and drag to the end of a column. Not yet on a real phone or tablet, where iOS's own long-press menu is the thing to watch.
 
-> [!todo] LAT-27 Menu on a column's grip
-> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
+> [!done]- LAT-27 Menu on a column's grip
+> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
 > Commits `b722bdb`, `ad1a521`, `1ea663b`
 >
 > A right click on a column's grip opens a menu: Place before column …, Place after column …, Copy, Cut, Delete. The places list the other columns by their heading. Copy and cut give the column as markdown. In shared documents also Copy link to column, the address with the column's anchor (LAT-24).
@@ -222,8 +224,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Needed by LAT-28 · Related to LAT-24
 
-> [!todo] LAT-28 Menu on a block's grip
-> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
+> [!done]- LAT-28 Menu on a block's grip
+> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
 > Commits `b722bdb`, `ad1a521`, `1ea663b`
 >
 > A right click on the grip of a paragraph or section opens a menu: Move to the start of column …, Append to column …, Copy, Cut, Delete. Built on the same menu as LAT-27.
@@ -234,9 +236,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > After a move the view goes to the blocks in their new column, with the cursor at their start. Tried in Chrome: moving a section to the start of another column, cut, and on a phone's screen size the menu from a tap, with the list of columns below its entry where there is no room beside it.
 >
-> - [ ] Needs LAT-27, the menu on a column's grip
-
-## Done
+> - [x] Needs LAT-27, the menu on a column's grip
 
 > [!done]- LAT-1 Measure markdown conversion in a Worker
 > :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
