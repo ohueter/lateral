@@ -30,6 +30,11 @@ export function isUndoOrRemote(tr: Transaction): boolean {
   return Boolean(tr.getMeta("history$")) || isFromSharedDocument(tr) || Boolean(tr.getMeta(FROM_ELSEWHERE))
 }
 
+/** Whether this editor edits a shared document (its undo is then the shared document's). */
+export function isShared(state: EditorState): boolean {
+  return Boolean((ySyncPluginKey.getState(state) as SyncPluginState | undefined)?.binding)
+}
+
 /** Where the other people's cursors are in this editor's document. */
 export function otherCursors(state: EditorState, awareness: Awareness): number[] {
   const sync = ySyncPluginKey.getState(state) as SyncPluginState | undefined

@@ -133,6 +133,59 @@ describe("editing together", () => {
     expect(b.getJSON()).toEqual(a.getJSON())
   })
 
+  test.each([
+    ["superscript", "x<sup>2</sup> y"],
+    ["a key", "<kbd>C</kbd> y"],
+    ["bold", "**b** y"],
+    ["code", "`c` y"],
+    ["a link", "[l](https://e.org) y"],
+  ])("undo takes back typed %s completely (LAT-37)", async (_name, typed) => {
+    const { a, b } = twoPeople("# Plan\n\n## One\n\nFirst")
+    await settled()
+    cursorAtEndOf(a, "First")
+    for (const character of ` ${typed}`) a.commands.insertContent(character)
+    expect(paragraphWith(a, "First")).not.toBe("First")
+    while (a.can().undo()) a.commands.undo()
+    await settled()
+    expect(paragraphWith(a, "First")).toBe("First")
+    expect(b.getJSON()).toEqual(a.getJSON())
+  })
+
+  test("undo takes back typed formatting also when markers elsewhere go at the same time (LAT-37)", async () => {
+    const { a } = twoPeople("# Plan\n\nThe **bold** word\n\n## One\n\nFirst")
+    await settled()
+    // The cursor in the bold word: its stars show.
+    cursorIn(a, "bold", 2)
+    expect(aroundCursor(a)).toBe("The **bo|ld** word")
+    // One change types a whole superscript elsewhere, as pasting or a fast
+    // keyboard does: the tags are read, and the stars of bold go.
+    let end = -1
+    a.state.doc.descendants((node, pos) => {
+      if (end === -1 && node.isTextblock && node.textContent === "First") end = pos + 1 + node.content.size
+    })
+    const tr = a.state.tr.insertText(" x<sup>2</sup>", end)
+    a.view.dispatch(tr.setSelection(TextSelection.create(tr.doc, end + " x<sup>2</sup>".length)))
+    expect(paragraphWith(a, "bold")).toBe("The bold word")
+    while (a.can().undo()) a.commands.undo()
+    await settled()
+    expect(paragraphWith(a, "First")).toBe("First")
+  })
+
+  test("moving the cursor past markers adds nothing to undo", async () => {
+    const { a } = twoPeople("# Plan\n\nThe **bold** word\n\n## One\n\nFirst")
+    await settled()
+    cursorAtEndOf(a, "First")
+    a.commands.insertContent(" more")
+    // In and out of the bold word: its stars come and go.
+    cursorIn(a, "bold", 2)
+    expect(aroundCursor(a)).toBe("The **bo|ld** word")
+    cursorAtEndOf(a, "First more")
+    a.commands.undo()
+    await settled()
+    expect(paragraphWith(a, "First")).toBe("First")
+    expect(paragraphWith(a, "bold")).toBe("The bold word")
+  })
+
   describe("the stars of bold text with a cursor in it", () => {
     const md = "# Plan\n\nThe **bold** word\n\n## One\n\nFirst"
 

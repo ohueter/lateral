@@ -17,7 +17,7 @@ import {
 } from "@lateral/editor/extensions/inline-source"
 import { REPLAYED } from "@lateral/editor/extensions/multi-cursor"
 import { SYNTAX_MARK } from "@lateral/editor/model/syntax"
-import { isUndoOrRemote } from "@lateral/editor/extensions/shared"
+import { isShared, isUndoOrRemote } from "@lateral/editor/extensions/shared"
 
 const isKind = (name: string): name is Kind => (KINDS as readonly string[]).includes(name)
 
@@ -675,7 +675,16 @@ export const InlineSource = TiptapMark.create<{ owners: MarkerOwners }>({
               return read
             }
           }
-          return settleMarkers(state, since, who)
+          const settled = settleMarkers(state, since, who)
+          // In a shared document undo is the shared document's, and it
+          // takes in or leaves out the changes of one dispatch as a whole,
+          // as the last of them says. Left out, the markers that follow the
+          // person's typing would take that typing out of undo with them
+          // (LAT-37). There they join the typing's undo step; undo then
+          // brings back the markers as they were before it, which are put
+          // right afterwards as after any undo.
+          if (settled && since.text && isShared(state)) settled.setMeta("addToHistory", true)
+          return settled
         },
 
         props: {
