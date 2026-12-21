@@ -22,22 +22,28 @@ The first line of a card says, in this order:
 
 A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M** or **Backlog L**. A new card gets the next number after the highest one in this file.
 
+Below its first line, a card names the cards it is linked to, always on both cards:
+
+- `- [ ] Needs LAT-1 …`: this card waits for LAT-1. The box is ticked when LAT-1 is in **Done**.
+- `Needed by LAT-32`: the other side, so a card shows what waits for it.
+- `Related to LAT-12`: linked, but neither waits for the other.
+
 ### For agents
 
 1. Work on a card only when a person asks you to, by its number. Nothing is picked up by itself, not even from **Ready**: **Ready** means the card is prepared to be handed over, not that it is waiting for whoever comes along.
-2. Read the card before you start. What it says is what the person wants.
+2. Read the card before you start. What it says is what the person wants. If a **Needs** box is not ticked, say so before you start.
 3. Move it to the top of **In progress**. Add the date you started, and the branch if there is one.
 4. Tick its list as you go. Keep the card's text short; details go in the commits.
 5. Need a decision? Don't guess, and don't write the question into this file: ask the person in your conversation. Put the answer into the card in one line.
 6. Done: move the card to the top of **Review** with the commits. Only people move cards to **Done** or **Rejected**.
-7. Found a bug or an idea on the way? Add a card to the backlog of its size and leave it for later.
+7. Found a bug or an idea on the way? Add a card to the backlog of its size and leave it for later. If it is linked to another card, write the link on both.
 
 ### For people
 
 - This file is for handing work over, not for doing it. Questions are answered and work is discussed in the conversation with the agent.
 - Move cards: drag a card by the grip on its left, or press Alt+↑ or Alt+↓ on its title line until it lands in the next column.
 - Say what you want in the card's text before you hand it over. Then ask an agent to work on it, by its number.
-- After trying a card in **Review**, move it to **Done** and fold it.
+- After trying a card in **Review**, move it to **Done** and fold it. Tick its box in the cards its **Needed by** line names.
 - An idea from the backlog that will not be done goes to **Rejected**, folded, with a line saying why.
 - Clear out **Done** and **Rejected** now and then. Git still has the cards.
 
@@ -45,6 +51,8 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 
 > [!todo] LAT-1 Measure markdown conversion in a Worker
 > :orange_circle: P2 · S · created 2026-12-21
+>
+> Needed by LAT-11, LAT-32
 >
 > The first step towards the MCP server (LAT-11). The Free plan gives a Worker only a few milliseconds of CPU time per request. Convert a long document to markdown and back inside the Worker and measure whether it fits.
 
@@ -65,6 +73,8 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 
 > [!todo] LAT-24 Open a document at a column by its anchor in the address
 > :orange_circle: P2 · S · created 2026-12-21
+>
+> Needed by LAT-32
 >
 > An address ending in `#a-column-heading` opens the document with that column centred. The anchor is made from the column's heading, the way GitHub makes them. LAT-32 uses the same names.
 
@@ -114,10 +124,14 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 > [!todo] LAT-27 Menu on a column's grip
 > :orange_circle: P2 · M · created 2026-12-21
 >
+> Needed by LAT-28
+>
 > A right click on a column's grip opens a menu: Place before column …, Place after column …, Copy, Cut, Delete. The places list the other columns by their heading. Copy and cut give the column as markdown.
 
 > [!todo] LAT-28 Menu on a block's grip
 > :orange_circle: P2 · M · created 2026-12-21
+>
+> - [ ] Needs LAT-27, the menu on a column's grip
 >
 > A right click on the grip of a paragraph or section opens a menu: Move to the start of column …, Append to column …, Copy, Cut, Delete. Built on the same menu as LAT-27.
 
@@ -139,6 +153,9 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 > [!todo] LAT-32 Markdown for `Accept: text/markdown`
 > :white_circle: P3 · M · created 2026-12-21
 >
+> - [ ] Needs LAT-1, markdown conversion in a Worker
+> - [ ] Needs LAT-24, a column's anchor in the address
+>
 > A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` never reaches the server, so the column is named another way, for example `?column=a-column-heading`. Needs markdown on the server (LAT-1).
 
 ## Backlog L
@@ -151,6 +168,8 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 > [!todo] LAT-11 MCP server for the web version
 > :orange_circle: P2 · L · created 2026-12-21
 >
+> - [ ] Needs LAT-1, markdown conversion in a Worker
+>
 > Agents read and edit a shared document and show up in it with a name. See section 3 of `IDEAS.md` for the parts and the estimate. Starts with LAT-1.
 
 > [!todo] LAT-20 Drag smaller parts, and drop them at other levels
@@ -161,6 +180,8 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 
 > [!todo] LAT-12 Edit files from a GitHub repository
 > :white_circle: P3 · L · created 2026-12-18
+>
+> Related to LAT-29
 >
 > Sign in with GitHub, pick files, commit them back. See section 1 of `IDEAS.md`, with three decisions to make first.
 
@@ -177,11 +198,15 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 > [!todo] LAT-29 Sign-up and login
 > :white_circle: P3 · L · created 2026-12-21
 >
+> Needed by LAT-30 · Related to LAT-12
+>
 > Accounts, the first of the later steps in the requirements, needed for private documents and storage of one's own. To decide first: whether GitHub is the account (LAT-12) or one way to sign in among several.
 > Split before **Ready**.
 
 > [!todo] LAT-30 Storage with other services
 > :white_circle: P3 · L · created 2026-12-21
+>
+> - [ ] Needs LAT-29, sign-up and login
 >
 > Open and save documents in Dropbox, OneDrive and similar services. Needs accounts (LAT-29); each service has its own sign-in.
 
