@@ -185,8 +185,10 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
-> [!todo] LAT-8 Load the editor only when a document is opened
-> :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21
+## Done
+
+> [!done]- LAT-8 Load the editor only when a document is opened
+> :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21 · done 2026-12-21
 > Commit `943ad8a`
 >
 > The start page loads all of the editor's code, about 370 kB compressed.
@@ -201,8 +203,8 @@ A card names the cards it is linked to, always on both cards:
 > - Tried with the built site: new document, ready-made document, file, wrong file, recent list, back button. Start page and document look as before, in light, dark and on a phone's width.
 > - A test fails if the start page imports the editor again.
 
-> [!todo] LAT-7 Very large documents
-> :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21
+> [!done]- LAT-7 Very large documents
+> :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21 · done 2026-12-21
 > Commit `8d62855`
 >
 > Never tried. Measure loading, typing and dragging in a long file, and fix what is slow.
@@ -226,8 +228,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-42
 
-> [!todo] LAT-6 VS Code's own undo in the extension
-> :orange_circle: P2 · M · created 2026-12-18 · started 2026-12-21
+> [!done]- LAT-6 VS Code's own undo in the extension
+> :orange_circle: P2 · M · created 2026-12-18 · started 2026-12-21 · done 2026-12-21
 > Commits `7baec94`, `a0052e8`
 >
 > Cmd+Z undoes in Lateral today. VS Code's undo would also work after saving and across files.
@@ -241,8 +243,8 @@ A card names the cards it is linked to, always on both cards:
 > - Fixed on the way: two quick redos brought back only one step. Lateral sent its text before asking for the second redo, while the first one had not arrived in the editor yet; the older text overwrote it.
 > - Tried in VS Code for the Web: keys and buttons, two steps of typing undone and redone one at a time, quick presses, the text view next to it following. Not yet in desktop VS Code.
 
-> [!todo] LAT-4 Check several cursors in code blocks, tables and the title
-> :white_circle: P3 · S · created 2026-12-15 · started 2026-12-21
+> [!done]- LAT-4 Check several cursors in code blocks, tables and the title
+> :white_circle: P3 · S · created 2026-12-15 · started 2026-12-21 · done 2026-12-21
 > Commit `4379ebc`
 >
 > Enter and Tab with several cursors were only tried in paragraphs, headings, lists and quotes.
@@ -255,8 +257,6 @@ A card names the cards it is linked to, always on both cards:
 > - Tables: Tab goes to the next cell at each cursor, or adds a row from the last one; Shift+Tab goes back. Enter makes a second line in the cell, as with one cursor; it is written as `<br>` and read back.
 > - Title: Enter goes to the start of the text, also when other cursors are in the text, where Enter splits the paragraph.
 > - One undo takes each of these back.
-
-## Done
 
 > [!done]- LAT-9 Moving blocks on touch screens
 > :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21 · done 2026-12-21
