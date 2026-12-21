@@ -51,11 +51,6 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog S
 
-> [!bug] LAT-25 Box icons not centred vertically in VS Code
-> :orange_circle: P2 · S · created 2026-12-21
->
-> In the VS Code extension, the icon of an alert or callout is not centred on its title line. Check the website as well.
-
 > [!todo] LAT-21 Investigate: show `<kbd>` as a key?
 > :white_circle: P3 · S · created 2026-12-21
 >
@@ -239,6 +234,13 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!bug] LAT-25 Box icons not centred vertically in VS Code
+> :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
+> Commit `c48eb50`
+>
+> In the VS Code extension, the icon of an alert or callout is not centred on its title line. Check the website as well.
+> Built: VS Code gave the page its own font size, 13px, so headings, lists, boxes and the toolbar were smaller than on the website, and the icon sat about 3px high. The page now has the website's size; icon and fold arrow take the title's line height, which also fixes 0.8px on the website. Headings in VS Code are bigger now, as on the website. To try in desktop VS Code: extension 0.1.3.
 
 ## Done
 
