@@ -163,6 +163,61 @@ describe("a newer version from elsewhere", () => {
     expect(cursor()).toBe("Sta|rt of the line, and the end of it.")
   })
 
+  test("as after a merge: a column added near the start, another changed near the end", () => {
+    editing(before)
+    cursorBehind("Second column.", "Second")
+    const old = editor.state.doc
+    const after = before
+      .replace("## One", "## New\n\nNew column.\n\n## One")
+      .replace("Third column.", "Third column, changed.")
+    changedElsewhere(after)
+    expect(file()).toBe(after)
+    // One and Two, between the changes, are the same nodes: nothing about them moved.
+    expect(editor.state.doc.child(3)).toBe(old.child(2))
+    expect(editor.state.doc.child(4)).toBe(old.child(3))
+    expect(cursor()).toBe("Second| column.")
+  })
+
+  test("the cursor in a column that changed while another was added", () => {
+    editing(before)
+    cursorBehind("Third column.", "Thi")
+    changedElsewhere(before.replace("## One", "## New\n\nNew column.\n\n## One").replace("Third column.", "Third column, changed."))
+    expect(cursor()).toBe("Thi|rd column, changed.")
+  })
+
+  test("a block added and another changed in one column; the cursor in a block between stays", () => {
+    const long = "## A\n\nFirst paragraph.\n\nSecond paragraph.\n\nThird paragraph.\n\nFourth paragraph."
+    editing(long)
+    cursorBehind("Third paragraph.", "Thi")
+    const after = long
+      .replace("First paragraph.", "Inserted.\n\nFirst paragraph.")
+      .replace("Fourth paragraph.", "Fourth paragraph, changed.")
+    changedElsewhere(after)
+    expect(file()).toBe(after)
+    expect(cursor()).toBe("Thi|rd paragraph.")
+  })
+
+  test("a column's width stays with it when a column is added before it", () => {
+    editing(before)
+    let at = -1
+    editor.state.doc.forEach((node, pos) => {
+      if (at === -1 && node.type.name === "column" && node.textContent.startsWith("Two")) at = pos
+    })
+    editor.view.dispatch(editor.state.tr.setNodeAttribute(at, "width", 1000))
+    changedElsewhere(before.replace("## One", "## New\n\nNew column.\n\n## One").replace("Second column.", "Second, changed."))
+    const widths: [string, unknown][] = []
+    editor.state.doc.forEach((node) => {
+      if (node.type.name === "column") widths.push([node.firstChild!.textContent, node.attrs.width])
+    })
+    expect(widths).toEqual([
+      ["Intro.", null],
+      ["New", null],
+      ["One", null],
+      ["Two", 1000],
+      ["Three", null],
+    ])
+  })
+
   test("the title", () => {
     editing(before)
     changedElsewhere(before.replace("# Notes", "# Other notes"))

@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/core"
-import type { Node as PMNode } from "@tiptap/pm/model"
+import diffSequences from "@jest/diff-sequences"
+import { Mark, type Node as PMNode } from "@tiptap/pm/model"
 import type { EditorState, Transaction } from "@tiptap/pm/state"
 import { FROM_ELSEWHERE } from "@lateral/editor/extensions/shared"
 import { toEditorContent } from "@lateral/editor/extensions/title"
@@ -17,13 +18,14 @@ import { SYNTAX_MARK } from "@lateral/editor/model/syntax"
  * The change is not part of undo: the person did not make it. Earlier steps
  * of undo are moved along with it, as for a change from someone else.
  *
- * The columns keep the widths they have in the open document, in order:
- * widths are not part of the file.
+ * Every column keeps the width it has in the open document, also when
+ * columns were added or moved before it: widths are not part of the file.
+ * New columns have the standard width.
  *
  * Returns null if the newer version is what the editor already shows.
  */
 export function replaceContent(state: EditorState, content: JSONContent, title: string): Transaction | null {
-  const next = state.schema.nodeFromJSON(toEditorContent(withWidthsOf(state.doc, content), title))
+  const next = state.schema.nodeFromJSON(toEditorContent(content, title))
 
   // The markdown characters shown next to the cursor are text in the
   // document but not part of the file (see inline-source-plugin.ts). They
@@ -31,63 +33,152 @@ export function replaceContent(state: EditorState, content: JSONContent, title: 
   // back around the cursor afterwards.
   const tr = state.tr
   removeMarkers(tr)
-  if (tr.doc.eq(next)) return null
+  if (same(tr.doc, next)) return null
 
   patch(tr, tr.doc, next, 0)
   // Patching should give exactly the newer version. If it ever does not,
   // the whole content is replaced, which is still right, only with less of
   // the view and the cursor kept.
-  if (!tr.doc.eq(next)) tr.replaceWith(0, tr.doc.content.size, next.content)
+  if (!same(tr.doc, next)) {
+    const widths = state.schema.nodeFromJSON(toEditorContent(withWidthsOf(state.doc, content), title))
+    tr.replaceWith(0, tr.doc.content.size, widths.content)
+  }
   return tr.setMeta("addToHistory", false).setMeta(FROM_ELSEWHERE, true)
 }
 
 /**
  * Changes the content of `a`, which begins at `start`, into that of `b`,
- * going down the tree: children that are the same stay, a child that
- * changed but is still the same kind of node is patched in turn, and
- * inside a paragraph or heading only the characters that differ change.
- * So a word fixed in one column leaves every other column, every other
- * block and the rest of the line as they are.
+ * going down the tree, so a word fixed in one column leaves every other
+ * column, every other block and the rest of the line as they are.
  *
- * Works from the end, so the positions further up stay right.
+ * The children are lined up as git lines up the lines of a file (Myers'
+ * diff): those that are the same in both stay. Between them, a child that
+ * changed but is still recognisably the same (see `related`) is patched in
+ * turn; the rest are replaced. Inside a paragraph or heading only the
+ * characters that differ change.
  */
 function patch(tr: Transaction, a: PMNode, b: PMNode, start: number) {
   if (a.isTextblock) {
     patchText(tr, a, b, start)
     return
   }
-  const offsets = (node: PMNode) => {
-    const found = [0]
-    node.forEach((child) => found.push(found[found.length - 1] + child.nodeSize))
-    return found
-  }
-  const at = offsets(a)
+  const at = [0]
+  a.forEach((child) => at.push(at[at.length - 1] + child.nodeSize))
 
-  // The same number of children: each is compared with its counterpart.
-  if (a.childCount === b.childCount) {
-    for (let i = a.childCount - 1; i >= 0; i--) {
-      const x = a.child(i)
-      const y = b.child(i)
-      if (x.eq(y)) continue
-      if (x.sameMarkup(y) && !x.isLeaf) patch(tr, x, y, start + at[i] + 1)
-      else tr.replaceWith(start + at[i], start + at[i + 1], y)
+  // In the order of `a`; done from the end, so the positions further up
+  // stay right.
+  const changes: (() => void)[] = []
+  const pair = (i: number, j: number) => {
+    const x = a.child(i)
+    const y = b.child(j)
+    if (same(x, y)) return
+    const pos = start + at[i]
+    if (x.type !== y.type || x.isLeaf) {
+      changes.push(() => tr.replaceWith(pos, pos + x.nodeSize, y))
+      return
     }
-    return
+    changes.push(() => {
+      const attrs = x.type.name === COLUMN ? { ...y.attrs, width: x.attrs.width } : y.attrs
+      if (!x.hasMarkup(y.type, attrs, y.marks)) tr.setNodeMarkup(pos, undefined, attrs, y.marks)
+      patch(tr, x, y, pos + 1)
+    })
   }
 
-  // Children added or taken away: what is the same at both ends stays, the
-  // children between are replaced.
-  let first = 0
-  while (first < a.childCount && first < b.childCount && a.child(first).eq(b.child(first))) first++
-  let endA = a.childCount
-  let endB = b.childCount
-  while (endA > first && endB > first && a.child(endA - 1).eq(b.child(endB - 1))) {
-    endA--
-    endB--
+  align(a, b, 0, a.childCount, 0, b.childCount, same, (aFrom, aTo, bFrom, bTo) => {
+    align(
+      a,
+      b,
+      aFrom,
+      aTo,
+      bFrom,
+      bTo,
+      related,
+      (aStart, aEnd, bStart, bEnd) => {
+        // As many before as after: each one became the one in its place.
+        if (aEnd - aStart === bEnd - bStart) {
+          for (let k = 0; aStart + k < aEnd; k++) pair(aStart + k, bStart + k)
+          return
+        }
+        const children: PMNode[] = []
+        for (let j = bStart; j < bEnd; j++) children.push(b.child(j))
+        changes.push(() => tr.replaceWith(start + at[aStart], start + at[aEnd], children))
+      },
+      pair,
+    )
+  })
+  for (const change of changes.reverse()) change()
+}
+
+/**
+ * Lines up the children `aFrom` to `aTo` of `a` with `bFrom` to `bTo` of `b`:
+ * `onCommon` for each pair that `isCommon` matches, in order, and `onGap`
+ * for each stretch between them that has no match.
+ */
+function align(
+  a: PMNode,
+  b: PMNode,
+  aFrom: number,
+  aTo: number,
+  bFrom: number,
+  bTo: number,
+  isCommon: (x: PMNode, y: PMNode) => boolean,
+  onGap: (aFrom: number, aTo: number, bFrom: number, bTo: number) => void,
+  onCommon?: (i: number, j: number) => void,
+) {
+  let i = aFrom
+  let j = bFrom
+  if (aTo > aFrom && bTo > bFrom) {
+    diffSequences(
+      aTo - aFrom,
+      bTo - bFrom,
+      (x, y) => isCommon(a.child(aFrom + x), b.child(bFrom + y)),
+      (count, x, y) => {
+        const ca = aFrom + x
+        const cb = bFrom + y
+        if (ca > i || cb > j) onGap(i, ca, j, cb)
+        for (let k = 0; k < count; k++) onCommon?.(ca + k, cb + k)
+        i = ca + count
+        j = cb + count
+      },
+    )
   }
-  const children: PMNode[] = []
-  for (let i = first; i < endB; i++) children.push(b.child(i))
-  tr.replaceWith(start + at[first], start + at[endA], children)
+  if (i < aTo || j < bTo) onGap(i, aTo, j, bTo)
+}
+
+/** Whether two nodes are the same, but for a column's width, which is not in the file. */
+function same(x: PMNode, y: PMNode): boolean {
+  if (x === y) return true
+  if (x.type !== y.type || !Mark.sameSet(x.marks, y.marks)) return false
+  if (x.type.name === COLUMN) return x.content.eq(y.content)
+  if (x.type !== x.type.schema.topNodeType) return x.eq(y)
+  if (x.childCount !== y.childCount) return false
+  for (let i = 0; i < x.childCount; i++) if (!same(x.child(i), y.child(i))) return false
+  return true
+}
+
+/**
+ * Whether `y` is `x` changed, rather than another block: the same kind,
+ * and a paragraph or heading that kept at least half of its text at its
+ * start and end, or anything else that kept its first or last part (a
+ * column its heading, a list its first item).
+ */
+function related(x: PMNode, y: PMNode): boolean {
+  if (x.type !== y.type || x.isLeaf) return false
+  if (x.isTextblock) {
+    const s = x.textContent
+    const t = y.textContent
+    const shorter = Math.min(s.length, t.length)
+    if (shorter === 0) return false
+    let kept = 0
+    while (kept < shorter && s[kept] === t[kept]) kept++
+    let end = 0
+    while (kept + end < shorter && s[s.length - 1 - end] === t[t.length - 1 - end]) end++
+    return (kept + end) * 2 >= Math.max(s.length, t.length)
+  }
+  const { firstChild: first, lastChild: last } = x
+  return Boolean(
+    (first && y.firstChild && same(first, y.firstChild)) || (last && y.lastChild && same(last, y.lastChild)),
+  )
 }
 
 /** Changes the text of one paragraph or heading: only the characters that differ. */
@@ -121,7 +212,10 @@ function removeMarkers(tr: Transaction) {
   for (const { from, to } of ranges.reverse()) tr.delete(from, to)
 }
 
-/** The content with the widths of the open document's columns, in order. */
+/**
+ * The content with the widths of the open document's columns, in order:
+ * for replacing everything, where columns are not lined up.
+ */
 function withWidthsOf(doc: PMNode, content: JSONContent): JSONContent {
   const widths: unknown[] = []
   doc.forEach((node) => {
