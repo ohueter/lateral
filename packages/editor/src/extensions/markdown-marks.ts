@@ -4,6 +4,7 @@ import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
 import { aimFor, LINE_START, xInField } from "@lateral/editor/extensions/goal-column"
 import { readCalloutMarker } from "@lateral/editor/extensions/callout"
+import { attachTypeList } from "@lateral/editor/extensions/callout-type-list"
 import { healCallout, healFence, healMarker, typedAt, type HealFocus } from "@lateral/editor/extensions/heal"
 import { edgeBeside, enterFence, stepLine } from "@lateral/editor/extensions/line-step"
 import {
@@ -71,6 +72,17 @@ export const MarkdownMarks = Extension.create({
     input.autocomplete = "off"
     input.setAttribute("aria-label", "Markdown in front of this block")
     wrapper.append(input)
+    // The list of box types, while the cursor is in a box's type. Its keys
+    // come before the field's own below.
+    const closeTypeList = attachTypeList(
+      input,
+      () => current()?.kind === "callout",
+      (text, caret) => {
+        input.value = text
+        input.setSelectionRange(caret, caret)
+        input.dispatchEvent(new Event("input"))
+      },
+    )
 
     // True while this code changes the document. The field loses the focus
     // for a moment then, which must not count as leaving it.
@@ -455,7 +467,13 @@ export const MarkdownMarks = Extension.create({
             }
           }
           sync()
-          return { update: sync, destroy: () => wrapper.remove() }
+          return {
+            update: sync,
+            destroy: () => {
+              closeTypeList()
+              wrapper.remove()
+            },
+          }
         },
       }),
     ]

@@ -81,7 +81,7 @@ Formatted text shows its markdown too while the cursor is in it: the stars aroun
 A quote that starts with a type in brackets is a box, as on GitHub and in Obsidian.
 
 > [!TIP]
-> Type `> [!NOTE]` and a space to make one. With the cursor in the first line, its type shows and can be changed: try `[!WARNING]`.
+> Type `> [!NOTE]` and a space to make one. With the cursor in the first line, its type shows: click into it to pick another from a list, or type one, such as `[!WARNING]`.
 
 > [!example] A box with a title
 > Words after the type are the box's title. Boxes can hold lists, code and other boxes.

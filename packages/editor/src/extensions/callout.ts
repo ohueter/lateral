@@ -87,6 +87,11 @@ const KINDS: Record<string, Kind> = {
 export const CALLOUT_TYPES: ReadonlyArray<{ type: string; colour: Colour; like: string | null }> =
   Object.entries(KINDS).map(([type, kind]) => ({ type, colour: kind.colour, like: kind.like ?? null }))
 
+/** The icon a box of this known type shows (see `knownType`), drawn anew for each use. */
+export function calloutIcon(type: string): SVGElement {
+  return icon(KINDS[type]?.icon ?? UNKNOWN.icon)
+}
+
 /** The look of a type nobody defined: neutral, with a pencil. */
 const UNKNOWN: Kind = { colour: "grey", icon: Pencil }
 
