@@ -1,5 +1,5 @@
 import { defineConfig } from "vite"
-import { lateralAliases } from "../../vite.aliases.ts"
+import { lateralAliases } from "@lateral/config/vite-aliases"
 
 /**
  * Builds the extension itself: one CommonJS file with everything in it

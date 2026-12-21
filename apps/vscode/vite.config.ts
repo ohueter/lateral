@@ -1,7 +1,7 @@
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
-import { lateralAliases } from "../../vite.aliases.ts"
+import { lateralAliases } from "@lateral/config/vite-aliases"
 
 /**
  * Builds the webview: the editor as one script and one stylesheet with fixed

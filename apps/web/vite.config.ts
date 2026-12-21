@@ -5,7 +5,7 @@ import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig, type Plugin } from "vite"
 import { NEW_DOCUMENT_FLOOD_GUARD } from "@lateral/config/collab"
-import { lateralAliases } from "../../vite.aliases.ts"
+import { lateralAliases } from "@lateral/config/vite-aliases"
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../..")
 

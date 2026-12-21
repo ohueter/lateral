@@ -3,5 +3,7 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo"
   },
-  "include": ["src"]
+  "include": ["src"],
+  // Runs in Node, for the Vite configs; checked with them (tsconfig.node.json).
+  "exclude": ["src/vite-aliases.ts"]
 }

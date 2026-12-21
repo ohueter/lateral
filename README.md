@@ -129,7 +129,8 @@ are refused by the linter. The packages are used as source, nothing is built
 in between. Two places tell the tools where `@lateral/<package>/` is:
 
 - `paths` in `tsconfig.base.json`, for TypeScript,
-- `vite.aliases.ts`, for Vite and the tests.
+- `packages/config/src/vite-aliases.ts`, for Vite and the tests. The Vite
+  and Vitest configs import it as `@lateral/config/vite-aliases`.
 
 A new package needs a line in both, and its own `package.json` and
 `tsconfig.json` like the existing ones.
