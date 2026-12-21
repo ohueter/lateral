@@ -49,7 +49,7 @@ files itself and sends only `/api/…` and `/collab/…` to the Worker
 (`apps/collab`). Each document is a Durable Object: a small server with its
 own storage, which passes every change on to everyone else connected and
 stores it. It sleeps while nobody types, and removes itself when nobody has
-opened it for 90 days. Creating documents is limited per IP address.
+opened it for 30 days. Creating documents is limited per IP address.
 
 `wrangler.jsonc` describes the Worker for both the development server and
 Cloudflare. The development server reads it through Cloudflare's Vite plugin

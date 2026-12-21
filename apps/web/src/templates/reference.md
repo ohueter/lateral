@@ -226,7 +226,7 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 - **Whoever has the address can read and edit.** Other people's cursors show with their names and colours. Click your own name at the top to change it.
 - **New**, **Open…** (or drop a markdown file on the page) and **Download** are at the top right.
 - **The start page** lists the documents opened in this browser, and ready-made documents to start from.
-- A document can be up to 1 MB. One that nobody opens for 90 days is removed.
+- A document can be up to 1 MB. One that nobody opens for 30 days is removed.
 - The theme button switches between the system's choice, light and dark.
 
 ### In VS Code

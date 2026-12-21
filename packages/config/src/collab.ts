@@ -50,7 +50,7 @@ export const MAX_STATE_BYTES = 3_000_000
 export const NEW_DOCUMENT_LIMIT = { limit: 1, periodSeconds: 60 as 10 | 60 }
 
 /** A document nobody has opened for this many days is removed. */
-export const KEEP_UNUSED_DAYS = 90
+export const KEEP_UNUSED_DAYS = 30
 
 /**
  * When the server stores a document after a change: once nothing has changed
