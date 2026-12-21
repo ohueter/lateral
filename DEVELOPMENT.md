@@ -25,8 +25,10 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 A card names the cards it is linked to, always on both cards:
 
 - `- [ ] Needs LAT-1 …`: this card waits for LAT-1. The box is ticked when LAT-1 is in **Done**. These boxes always come after the card's text; if the card has a list of its own, they are its first items.
-- `Needed by LAT-32`: the other side, so a card shows what waits for it. Below the card's first line.
-- `Related to LAT-12`: linked, but neither waits for the other. Below the card's first line, with **Needed by**.
+- `Needed by LAT-32`: the other side, so a card shows what waits for it.
+- `Related to LAT-12`: linked, but neither waits for the other.
+
+**Needed by** and **Related to** share one line, which is the last line of the card, after any list.
 
 ### For agents
 
@@ -52,9 +54,9 @@ A card names the cards it is linked to, always on both cards:
 > [!todo] LAT-1 Measure markdown conversion in a Worker
 > :orange_circle: P2 · S · created 2026-12-21
 >
-> Needed by LAT-11, LAT-32
->
 > The first step towards the MCP server (LAT-11). The Free plan gives a Worker only a few milliseconds of CPU time per request. Convert a long document to markdown and back inside the Worker and measure whether it fits.
+>
+> Needed by LAT-11, LAT-32
 
 > [!warning] LAT-2 Publish the VS Code extension on the Marketplace
 > :orange_circle: P2 · S · created 2026-12-18
@@ -74,9 +76,9 @@ A card names the cards it is linked to, always on both cards:
 > [!todo] LAT-24 Open a document at a column by its anchor in the address
 > :orange_circle: P2 · S · created 2026-12-21
 >
-> Needed by LAT-32
->
 > An address ending in `#a-column-heading` opens the document with that column centred. The anchor is made from the column's heading, the way GitHub makes them. LAT-32 uses the same names.
+>
+> Needed by LAT-32
 
 > [!todo] LAT-4 Check several cursors in code blocks, tables and the title
 > :white_circle: P3 · S · created 2026-12-15
@@ -124,9 +126,9 @@ A card names the cards it is linked to, always on both cards:
 > [!todo] LAT-27 Menu on a column's grip
 > :orange_circle: P2 · M · created 2026-12-21
 >
-> Needed by LAT-28
->
 > A right click on a column's grip opens a menu: Place before column …, Place after column …, Copy, Cut, Delete. The places list the other columns by their heading. Copy and cut give the column as markdown.
+>
+> Needed by LAT-28
 
 > [!todo] LAT-28 Menu on a block's grip
 > :orange_circle: P2 · M · created 2026-12-21
@@ -181,9 +183,9 @@ A card names the cards it is linked to, always on both cards:
 > [!todo] LAT-12 Edit files from a GitHub repository
 > :white_circle: P3 · L · created 2026-12-18
 >
-> Related to LAT-29
->
 > Sign in with GitHub, pick files, commit them back. See section 1 of `IDEAS.md`, with three decisions to make first.
+>
+> Related to LAT-29
 
 > [!todo] LAT-13 Lateral for files on disk, outside VS Code
 > :white_circle: P3 · L · created 2026-12-21
@@ -198,10 +200,10 @@ A card names the cards it is linked to, always on both cards:
 > [!todo] LAT-29 Sign-up and login
 > :white_circle: P3 · L · created 2026-12-21
 >
-> Needed by LAT-30 · Related to LAT-12
->
 > Accounts, the first of the later steps in the requirements, needed for private documents and storage of one's own. To decide first: whether GitHub is the account (LAT-12) or one way to sign in among several.
 > Split before **Ready**.
+>
+> Needed by LAT-30 · Related to LAT-12
 
 > [!todo] LAT-30 Storage with other services
 > :white_circle: P3 · L · created 2026-12-21
