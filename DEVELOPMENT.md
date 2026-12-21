@@ -64,12 +64,18 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-37
 
-## Backlog M
-
-> [!todo] LAT-8 Load the editor only when a document is opened
-> :white_circle: P3 · M · created 2026-12-12
+> [!bug] LAT-40 Typing stays bold after switching bold off
+> :orange_circle: P2 · S · :robot: · created 2026-12-21
 >
-> The start page loads all of the editor's code, about 370 kB compressed.
+> Type "hello ", press Cmd+B, type "bold", press Cmd+B again, type " plain": all of "bold plain" is bold. The toolbar shows bold as off in between, until the next character. The character probably goes in before the closing `**`. Found in LAT-7, but older.
+
+> [!bug] LAT-41 Editing a hard-wrapped paragraph adds line breaks to the file
+> :orange_circle: P2 · S · :robot: · created 2026-12-21
+>
+> Many markdown files wrap their lines at 80 characters. Lateral shows those line ends as line breaks, and once such a paragraph is edited it writes them with two spaces at the end, which makes them real line breaks everywhere else too, for example on GitHub. Paragraphs that are not edited stay as they are. Seen in VS Code for the Web with `start.md`.
+> To decide: join the lines when reading, or keep them as plain line ends when writing.
+
+## Backlog M
 
 > [!todo] LAT-32 Markdown for `Accept: text/markdown`
 > :white_circle: P3 · M · created 2026-12-21
@@ -108,6 +114,13 @@ A card names the cards it is linked to, always on both cards:
 > Work out one consistent design for Lateral's interface, and write it down as a small design system: colours for light and dark, type, spacing, corners, shadows and icons, and the pieces built from them, such as the toolbar, menus, the lists to pick from (emoji, box types), buttons, the list of columns and the minimap. The website and the VS Code extension use it alike.
 > Today the look is a mix: Tiptap's Simple Editor brings its own variables (`--tt-…`), Lateral adds its own (`--lateral-…`), and some pieces borrow from others (the list of box types looks like the emoji list).
 > Also design a logo, as a picture and as text. The picture today is the website's favicon (three columns on purple), also used as the VS Code extension's icon; the text is "LATERAL" in the header. The logo should work small (favicon, extension icon) and large, in light and dark.
+
+> [!idea] LAT-42 Skip what is off screen in very large documents
+> :white_circle: P3 · M · :robot: · created 2026-12-21
+>
+> In a 685 kB document, more than half of the time a key takes is the browser going through all of the editor's text (see LAT-7). `content-visibility: auto` on the columns brought a key from 25 ms down to 12 ms in a quick try. But the browser then only guesses the height of columns that were never on screen, and the map, scrolling to a column and dragging rely on these heights.
+>
+> Related to LAT-7
 
 ## Backlog L
 
@@ -170,12 +183,48 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
+## Review
+
+> [!todo] LAT-8 Load the editor only when a document is opened
+> :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21
+> Commit `943ad8a`
+>
+> The start page loads all of the editor's code, about 370 kB compressed.
+>
+> ---
+>
+> It had grown to 541 kB. The start page now loads 82 kB, and a stylesheet of 13 kB instead of 22 kB. The rest is one piece (`editor-code.ts`) that follows in the background once the page shows.
+>
+> - On a slow connection and computer (4 Mbit/s, processor slowed to a quarter, files not compressed) the start page shows after 1.0 s instead of 4.6 s. A new document made after a pause opens as fast as before.
+> - A document opened directly by its link takes 0.2 s longer there (5.0 s instead of 4.7 s): the browser learns about the second piece only from the first one.
+> - If the code does not arrive, because there is no connection or a new version went online in the meantime, the page says so. Another click tries again.
+> - Tried with the built site: new document, ready-made document, file, wrong file, recent list, back button. Start page and document look as before, in light, dark and on a phone's width.
+> - A test fails if the start page imports the editor again.
+
 > [!todo] LAT-7 Very large documents
 > :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21
+> Commit `8d62855`
 >
 > Never tried. Measure loading, typing and dragging in a long file, and fix what is slow.
-
-## Review
+>
+> ---
+>
+> Measured with real key presses in headless Chrome and the development build, in a made-up document of 30 columns with 100 blocks each (685 kB of markdown, about 50 times the reference document).
+>
+> | | Before | After |
+> | --- | --- | --- |
+> | Work per key | 44 ms | 25 to 28 ms |
+> | Key until shown | 56 ms | 32 to 40 ms |
+> | The editor's own part | 18 ms | 7 to 10 ms |
+>
+> - In a document of 72 kB a key takes 8 ms and shows with the next frame.
+> - Slow was what ran over the whole document at every key: the toolbar and the list of people rendered twice (React then walks through all of the editor), code was coloured anew by two copies of Tiptap's plugin, the map was drawn, and markers were searched. All of it now only looks at what changed.
+> - Opening takes 2.1 s and pasting the whole file 1 s, both unchanged.
+> - Dragging needed nothing: blocks and columns move at 60 frames a second, with one hitch of 0.15 to 0.4 s when they are picked up and dropped. Selecting text and scrolling are smooth too.
+> - What is left per key is mostly the browser itself, see LAT-42.
+> - Tried afterwards in Chrome with two people in one document, and in VS Code for the Web: toolbar, colours, saving, undo and redo.
+>
+> Related to LAT-42
 
 > [!todo] LAT-6 VS Code's own undo in the extension
 > :orange_circle: P2 · M · created 2026-12-18 · started 2026-12-21
