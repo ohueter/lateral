@@ -206,6 +206,15 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
+> [!todo] LAT-21 Show `<kbd>` as a key
+> :white_circle: P3 · S · created 2026-12-21 · started 2026-12-21
+> Commit `1c08de1`
+>
+> `<kbd>` is shown as source text today and written back unchanged. Find out whether showing it as a key fits the rule that markdown shows where the cursor is, and what it would take. The result goes into this card.
+> Result: it fits, and is small (S). `<u>`, `<sup>` and `<sub>` already work this way: read as formatting, their tags shown as text where the cursor is, written back as they were, and typing them makes the formatting (`TAGS` in `inline-source.ts`). `<kbd>` would be one more: a "key" formatting drawn as a key (a frame and a small shadow, as on GitHub), showing `<kbd>` and `</kbd>` next to the cursor. To build: the formatting with `tagTokenizer`, like `<sup>` (`content-extensions.ts`), `kbd` in `TAGS` and in `KNOWN_TAG` (`raw-inline.ts`), its look in `lateral.css`, tests. Keys inside a key (`<kbd><kbd>Ctrl</kbd>+<kbd>C</kbd></kbd>`, as GitHub's docs write combinations) and `<kbd>` with attributes stay source text as today. No toolbar button.
+> Decided: build it, drawn as a key.
+> Built: `key.ts`, read with `tagTokenizer` (registered after RawInline: the reader tries the last first). Keys inside a key came out better than planned: the inner keys are keys, the outer tags source text. Like `<sup>`, bold inside a key is written outside it (`**<kbd>Shift</kbd>**`) and `<KBD>` as `<kbd>`. Tried on the website: typed keys become keys, their tags show at the cursor.
+
 > [!todo] LAT-1 Measure markdown conversion in a Worker
 > :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
 > No commits: the measurement was temporary.
@@ -238,12 +247,6 @@ A card names the cards it is linked to, always on both cards:
 > Keep the last cursor position and the column in view for each document in the browser's storage, and go back there when the document is opened again.
 > Decided: in the browser's storage, not in the Durable Object. The position is one person's on one device, and the server cannot tell people apart before there are accounts (LAT-29); files opened from disk have no Durable Object. For shared documents keep the position in Yjs's form, so it is still right after others have edited the text.
 > Built: `place.ts` in the editor, `places.ts` on the website. Tried on the website: back to the column and the cursor through the start page and after a reload; an anchor in the address wins. Not in VS Code: there a hidden tab keeps its editor (LAT-33), and a file opened again starts at its beginning.
-
-> [!todo] LAT-21 Investigate: show `<kbd>` as a key?
-> :white_circle: P3 · S · created 2026-12-21 · started 2026-12-21
->
-> `<kbd>` is shown as source text today and written back unchanged. Find out whether showing it as a key fits the rule that markdown shows where the cursor is, and what it would take. The result goes into this card.
-> Result: it fits, and is small (S). `<u>`, `<sup>` and `<sub>` already work this way: read as formatting, their tags shown as text where the cursor is, written back as they were, and typing them makes the formatting (`TAGS` in `inline-source.ts`). `<kbd>` would be one more: a "key" formatting drawn as a key (a frame and a small shadow, as on GitHub), showing `<kbd>` and `</kbd>` next to the cursor. To build: the formatting with `tagTokenizer`, like `<sup>` (`content-extensions.ts`), `kbd` in `TAGS` and in `KNOWN_TAG` (`raw-inline.ts`), its look in `lateral.css`, tests. Keys inside a key (`<kbd><kbd>Ctrl</kbd>+<kbd>C</kbd></kbd>`, as GitHub's docs write combinations) and `<kbd>` with attributes stay source text as today. No toolbar button.
 
 ## Done
 
