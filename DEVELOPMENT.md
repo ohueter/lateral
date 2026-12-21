@@ -219,7 +219,7 @@ A card names the cards it is linked to, always on both cards:
 > 1. **Fixed:** it takes a whole update into undo or leaves it out, as the update's last change says. The markers that follow typing are left out of undo, and when they came last, the typing went out with them. Now, when editing together, they join the typing's undo step (`inline-source-plugin.ts`). Tests in `shared.test.ts`: superscript, a key, bold, code and a link typed and undone; moving the cursor past markers still adds nothing to undo.
 > 2. **Left for now (decided 2026-12-21):** it writes a changed paragraph as one replaced stretch, from the first difference to the last (`updateYText`, with `simpleDiff`). When the cursor moves on and both tags of `<sup>2</sup>` go, the `2` between them is deleted and written anew, in a change undo does not know, so undo leaves it behind. Tried in the browser: `x<sup>2</sup> y` typed in one go undoes completely; typed and then moved away from, the `2` stays. A fix needs a patch to `y-tiptap` (diff each changed place on its own) or sending marker changes one place at a time; neither is done. The same stretch rewriting could also move what someone else types inside it at the same moment.
 >
-> VS Code has neither: its undo is Lateral's own, not the shared document's.
+> VS Code has neither: there undo is the editor's own history, not the shared document's, and markers stay out of it as they should (covered by the undo tests in `inline-source-plugin.test.ts`).
 
 > [!todo] LAT-36 Reading big markdown files is slow
 > :white_circle: P3 · S · :robot: · created 2026-12-21 · started 2026-12-21
