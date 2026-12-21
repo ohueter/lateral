@@ -239,7 +239,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > When the file changes outside Lateral (in a text editor next to it, by git, on disk), the webview starts a new editor with the new text (`app.tsx`), and the view goes back to the first column. Keep the column in view and the cursor, or apply only the change to the open editor.
 > Decided: apply only the change to the open editor, so that from the user's side it is like hot reloading in a web framework: the view, the cursor and the undo history stay.
-> Built: only what differs changes (`replace-content.ts`). Tried in VS Code for the Web: the view and the cursor stayed, Cmd+Z took back only one's own typing. To try in desktop VS Code.
+> Built: only what differs changes (`replace-content.ts`). Tried in VS Code for the Web: the view and the cursor stayed, Cmd+Z took back only one's own typing. To try in desktop VS Code: extension 0.1.1.
 
 ## Done
 
