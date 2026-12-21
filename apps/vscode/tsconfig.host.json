@@ -1,10 +1,12 @@
 {
-  // The extension: runs in VS Code's extension host, without a page.
+  // The extension: runs in VS Code's extension host, without a page. On the
+  // web that host is a web worker, so Node's types are left out: code that
+  // needs Node does not type-check.
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.host.tsbuildinfo",
-    "lib": ["ES2023"],
-    "types": ["vscode", "node"]
+    "lib": ["ES2023", "WebWorker"],
+    "types": ["vscode"]
   },
   "include": ["src/host", "src/shared"],
   "exclude": ["src/**/*.test.ts"]

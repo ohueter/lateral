@@ -10,3 +10,6 @@ allowBuilds:
   # their program for this computer when installed.
   workerd: true
   esbuild: true
+  # Downloads Chromium for @vscode/test-web. Not needed: VS Code for the Web
+  # is opened in a browser that is already there (`--browser=none`).
+  '@playwright/browser-chromium': false

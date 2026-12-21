@@ -24,6 +24,7 @@
     "wysiwyg"
   ],
   "main": "./build/host/extension.cjs",
+  "browser": "./build/host/extension.cjs",
   "files": [
     "build/host",
     "build/webview",
@@ -32,6 +33,12 @@
     "LICENSE",
     "THIRD-PARTY-NOTICES.md"
   ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
   "contributes": {
     "customEditors": [
       {
@@ -101,6 +108,7 @@
     "build": "tsc -b && vite build && vite build -c vite.host.config.ts",
     "build:dev": "vite build --mode development && vite build -c vite.host.config.ts --mode development",
     "watch": "vite build --watch --mode development & vite build -c vite.host.config.ts --watch --mode development",
+    "web": "vscode-test-web --browser=none --port=5180 --extensionDevelopmentPath=. web-workspace",
     "package": "pnpm build && mkdir -p dist && vsce package --no-dependencies -o dist/lateral.vsix",
     "typecheck": "tsc -b",
     "test": "vitest run",
@@ -115,6 +123,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/vscode": "~1.140.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "@vscode/test-web": "^0.0.81",
     "@vscode/vsce": "^4.1.1",
     "jsdom": "^31.2.0",
     "react": "^19.3.1",

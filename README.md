@@ -137,6 +137,7 @@ A new package needs a line in both, and its own `package.json` and
 | `pnpm --filter ./apps/vscode build` | Builds the extension into `apps/vscode/build/` |
 | `pnpm --filter ./apps/vscode watch` | Builds again after every change, with source maps |
 | `pnpm --filter ./apps/vscode package` | Builds `apps/vscode/dist/lateral.vsix`, the file to install |
+| `pnpm --filter ./apps/vscode web` | Runs VS Code for the Web with the built extension on http://localhost:5180 |
 
 `apps/vscode/build/` holds the extension's built files, which F5 runs and
 which go into the package. `apps/vscode/dist/` holds only the package,
@@ -156,6 +157,27 @@ code --install-extension apps/vscode/dist/lateral.vsix
 
 `apps/vscode/README.md` is what users see; it explains what happens to the
 file.
+
+### In the browser: vscode.dev and github.dev
+
+The extension also runs in VS Code for the Web. Its host code is built once,
+for the browser, and that one file is both `main` (desktop) and `browser`
+(web), where it runs in a web worker without Node. Node's types are left out
+of `tsconfig.host.json`, so code that needs Node does not type-check.
+
+`pnpm --filter ./apps/vscode web` (or the launch entry `lateral-vscode-web`)
+runs VS Code for the Web on http://localhost:5180, with the extension as it
+was last built and the folder `apps/vscode/web-workspace/` open. That folder
+has a file with a picture and a link to another file, the parts most likely
+to differ on the web. Run `build` first, and reload the page after a new
+build. Files are saved in the browser's memory, not on disk, so the folder
+stays as it is. The server downloads VS Code into
+`apps/vscode/.vscode-test-web/` once, about 200 MB, which git ignores. It
+opens no browser of its own (`--browser=none`); the Chromium it could
+download is switched off in `pnpm-workspace.yaml`.
+
+github.dev and vscode.dev install extensions only from the Visual Studio
+Marketplace, so the extension is there once it is published.
 
 ## What the export keeps and changes
 
