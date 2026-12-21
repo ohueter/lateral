@@ -3,6 +3,7 @@ import { createDocument } from "@lateral/collab/create-document"
 import { documentStub } from "@lateral/collab/stub"
 
 export { Document } from "@lateral/collab/document"
+export { NewDocumentLimit } from "@lateral/collab/new-document-limit"
 
 /**
  * The Worker in front of everything. Cloudflare serves the website's files

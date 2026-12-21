@@ -4,8 +4,8 @@
   // sends requests for the website's files straight to them, and only
   // /api/… and /collab/… to the Worker's code in apps/collab.
   //
-  // The rate limit for new documents is added in apps/web/vite.config.ts, with
-  // its numbers from packages/config, where all of Lateral's settings are.
+  // The flood guard for new documents is added in apps/web/vite.config.ts,
+  // with its numbers from packages/config, where all of Lateral's settings are.
   "name": "lateral",
   "compatibility_date": "2026-12-13",
   "main": "./apps/collab/src/worker.ts",
@@ -15,10 +15,16 @@
     "run_worker_first": ["/api/*", "/collab/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "DOCUMENT", "class_name": "Document" }]
+    "bindings": [
+      { "name": "DOCUMENT", "class_name": "Document" },
+      { "name": "NEW_DOCUMENT_LIMIT", "class_name": "NewDocumentLimit" }
+    ]
   },
   // Durable Object classes are announced once, in order, and never changed.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Document"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Document"] },
+    { "tag": "v2", "new_sqlite_classes": ["NewDocumentLimit"] }
+  ],
   // What Cloudflare records, shown in the dashboard under the Worker's
   // Observability tab: logs (one entry per request, plus whatever the code
   // logs), traces (the steps of each request), and issues found in them.

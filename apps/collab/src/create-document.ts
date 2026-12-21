@@ -3,7 +3,7 @@ import {
   DOCUMENT_ID_ALPHABET,
   DOCUMENT_ID_LENGTH,
   MAX_STATE_BYTES,
-  NEW_DOCUMENT_LIMIT,
+  NEW_DOCUMENT_FLOOD_GUARD,
 } from "@lateral/config/collab"
 import { hashedAddress, isUsableFirstState } from "@lateral/collab/first-state"
 import { documentStub } from "@lateral/collab/stub"
@@ -21,14 +21,9 @@ export async function createDocument(request: Request, env: Env): Promise<Respon
     return answer({ error: "forbidden" }, 403)
   }
 
-  const address = request.headers.get("CF-Connecting-IP") ?? "unknown"
-  const { success } = await env.NEW_DOCUMENT_LIMIT.limit({ key: await hashedAddress(address) })
-  if (!success) {
-    const wait = String(NEW_DOCUMENT_LIMIT.periodSeconds)
-    return answer({ error: "tooMany", retryAfter: NEW_DOCUMENT_LIMIT.periodSeconds }, 429, {
-      "Retry-After": wait,
-    })
-  }
+  const address = await hashedAddress(request.headers.get("CF-Connecting-IP") ?? "unknown")
+  const flood = await env.NEW_DOCUMENT_FLOOD_GUARD.limit({ key: address })
+  if (!flood.success) return tooMany(NEW_DOCUMENT_FLOOD_GUARD.periodSeconds)
 
   if (Number(request.headers.get("Content-Length") ?? 0) > MAX_STATE_BYTES) {
     return answer({ error: "tooLarge" }, 413)
@@ -37,12 +32,23 @@ export async function createDocument(request: Request, env: Env): Promise<Respon
   if (state.byteLength > MAX_STATE_BYTES) return answer({ error: "tooLarge" }, 413)
   if (!isUsableFirstState(state)) return answer({ error: "invalid" }, 400)
 
+  // Counted last, so that a file that is turned away costs nothing.
+  const limit = env.NEW_DOCUMENT_LIMIT.get(env.NEW_DOCUMENT_LIMIT.idFromName(address))
+  const taken = await limit.take()
+  if (!taken.allowed) return tooMany(taken.retryAfterSeconds)
+
   // Two equal ids are next to impossible; trying again costs nothing.
   for (let attempt = 0; attempt < 3; attempt++) {
     const id = newId()
     if (await documentStub(env, id).create(state)) return answer({ id }, 201)
   }
   return answer({ error: "noId" }, 500)
+}
+
+function tooMany(retryAfterSeconds: number): Response {
+  return answer({ error: "tooMany", retryAfter: retryAfterSeconds }, 429, {
+    "Retry-After": String(retryAfterSeconds),
+  })
 }
 
 function answer(body: object, status: number, headers: Record<string, string> = {}): Response {

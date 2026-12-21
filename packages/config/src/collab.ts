@@ -44,10 +44,35 @@ export const MAX_FILE_BYTES = 1_000_000
 export const MAX_STATE_BYTES = 3_000_000
 
 /**
- * How many documents one IP address may create per period. Cloudflare's
- * rate limiting only knows periods of 10 or 60 seconds.
+ * How many new documents one IP address may create (decided 2026-12-21).
+ *
+ * The first `free` come at once, however fast. From there on, each new
+ * document must wait for the one before it, by Fibonacci numbers of
+ * `waitUnitSeconds`: 1, 1, 2, 3, 5, 8, 13… minutes, but never more than
+ * `maxWaitMinutes`. After `startOverAfterHours` without a new document, the
+ * address starts over with `free` at once.
+ *
+ * Someone who makes a document now and then never notices: the wait counts
+ * from the document before, and is long over by then. Only many documents
+ * in a row meet it. Everyone behind one address counts together, like a
+ * class in a school or an office behind one connection.
  */
-export const NEW_DOCUMENT_LIMIT = { limit: 1, periodSeconds: 60 as 10 | 60 }
+export const NEW_DOCUMENT_LIMIT = {
+  free: 10,
+  waitUnitSeconds: 60,
+  maxWaitMinutes: 60,
+  startOverAfterHours: 24,
+}
+
+/**
+ * A cheap first check in front of NEW_DOCUMENT_LIMIT, so that a flood of
+ * requests is turned away before it reaches the Durable Object that keeps
+ * the count. Cloudflare's own rate limiting: approximate, counted in each of
+ * its locations apart, and it only knows periods of 10 or 60 seconds. Set
+ * well above `free`, so it never stops anyone NEW_DOCUMENT_LIMIT would let
+ * through.
+ */
+export const NEW_DOCUMENT_FLOOD_GUARD = { limit: 30, periodSeconds: 10 as 10 | 60 }
 
 /** A document nobody has opened for this many days is removed. */
 export const KEEP_UNUSED_DAYS = 30

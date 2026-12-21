@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest"
 import { MAX_STATE_BYTES } from "@lateral/config/collab"
 import { parseMarkdown } from "@lateral/editor/model/markdown"
-import { createDocument } from "@lateral/web/server"
+import { createDocument, inWords } from "@lateral/web/server"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -19,5 +19,27 @@ describe("createDocument", () => {
     vi.stubGlobal("fetch", fetch)
     expect(await createDocument(parseMarkdown("Hello", "small.md"))).toEqual({ id: "abc" })
     expect(fetch).toHaveBeenCalledOnce()
+  })
+})
+
+describe("a refused new document", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  test("says how long to wait, in words", async () => {
+    const fetch = vi.fn(async () => new Response("{}", { status: 429, headers: { "Retry-After": "130" } }))
+    vi.stubGlobal("fetch", fetch)
+    expect(await createDocument(parseMarkdown("Hello", "small.md"))).toEqual({
+      problem: "You made many new documents in a short time. Try again in 3 minutes.",
+    })
+  })
+
+  test.each([
+    [1, "1 second"],
+    [45, "45 seconds"],
+    [60, "1 minute"],
+    [61, "2 minutes"],
+    [3600, "60 minutes"],
+  ])("puts %i seconds as %s", (seconds, words) => {
+    expect(inWords(seconds)).toBe(words)
   })
 })

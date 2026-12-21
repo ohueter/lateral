@@ -1,4 +1,5 @@
 import type { Document } from "@lateral/collab/document"
+import type { NewDocumentLimit } from "@lateral/collab/new-document-limit"
 
 declare global {
   namespace Cloudflare {
@@ -6,8 +7,10 @@ declare global {
     interface Env {
       /** One Durable Object per document. */
       DOCUMENT: DurableObjectNamespace<Document>
-      /** Counts new documents per IP address (see NEW_DOCUMENT_LIMIT). */
-      NEW_DOCUMENT_LIMIT: RateLimit
+      /** One Durable Object per IP address, counting its new documents (see NEW_DOCUMENT_LIMIT). */
+      NEW_DOCUMENT_LIMIT: DurableObjectNamespace<NewDocumentLimit>
+      /** Turns away floods of requests for new documents (see NEW_DOCUMENT_FLOOD_GUARD). */
+      NEW_DOCUMENT_FLOOD_GUARD: RateLimit
     }
   }
   type Env = Cloudflare.Env

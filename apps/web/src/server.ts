@@ -42,8 +42,15 @@ export async function createDocument(doc: LateralDocument): Promise<Created> {
   }
   if (response.status === 429) {
     const wait = Number(response.headers.get("Retry-After")) || 60
-    return { problem: `Only one new document per minute. Try again in ${wait} seconds or less.` }
+    return { problem: `You made many new documents in a short time. Try again in ${inWords(wait)}.` }
   }
   if (response.status === 413) return { problem: TOO_BIG_ONLINE }
   return { problem: "The document could not be created." }
+}
+
+/** A wait in words, as "40 seconds" or "3 minutes", rounded up to whole minutes from one minute on. */
+export function inWords(seconds: number): string {
+  if (seconds < 60) return seconds === 1 ? "1 second" : `${seconds} seconds`
+  const minutes = Math.ceil(seconds / 60)
+  return minutes === 1 ? "1 minute" : `${minutes} minutes`
 }

@@ -4,7 +4,7 @@ import { cloudflare } from "@cloudflare/vite-plugin"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig, type Plugin } from "vite"
-import { NEW_DOCUMENT_LIMIT } from "../../packages/config/src/collab.ts"
+import { NEW_DOCUMENT_FLOOD_GUARD } from "../../packages/config/src/collab.ts"
 import { lateralAliases } from "../../vite.aliases.ts"
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../..")
@@ -21,9 +21,9 @@ export default defineConfig({
       config: {
         ratelimits: [
           {
-            name: "NEW_DOCUMENT_LIMIT",
-            namespace_id: "1001",
-            simple: { limit: NEW_DOCUMENT_LIMIT.limit, period: NEW_DOCUMENT_LIMIT.periodSeconds },
+            name: "NEW_DOCUMENT_FLOOD_GUARD",
+            namespace_id: "1002",
+            simple: { limit: NEW_DOCUMENT_FLOOD_GUARD.limit, period: NEW_DOCUMENT_FLOOD_GUARD.periodSeconds },
           },
         ],
       },
