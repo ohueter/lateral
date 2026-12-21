@@ -269,10 +269,10 @@ A card names the cards it is linked to, always on both cards:
 
 > [!done]- LAT-24 Open a document at a column by its anchor in the address
 > :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
-> Commit `4dc71e2`
+> Commits `4dc71e2`, `7380fb0`
 >
-> An address like `/d/<document>#k7q2mz-a-column-heading` opens the document with that column centred. The anchor is the column's id and the slug of its heading. Only the id finds the column; the slug is there to be read and always follows the heading. The link is copied from the column's menu (LAT-27). LAT-32 uses the same ids.
-> Decided: the id is 6 random characters (lower case letters and digits from the document ids' alphabet, so no words form), made by the server (the document's Durable Object) when it sees a column without one, unique within the document, and kept with the column in the shared document, not in the markdown. Random rather than a hash of the column, because two columns can be alike, such as two new empty ones; with one place making ids, a hash has nothing to add. Only shared documents have an address, so only they get ids. The introduction has none: the address without an anchor opens there.
+> An address like `/d/<document>#3fa9c2-a-column-heading` opens the document with that column centred. The anchor is the column's id and the slug of its heading. Only the id finds the column; the slug is there to be read and always follows the heading. The link is copied from the column's menu (LAT-27). LAT-32 uses the same ids.
+> Decided: the id is 6 random hexadecimal characters (0–9, a–f; changed after review from the document ids' alphabet), made by the server (the document's Durable Object) when it sees a column without one, unique within the document, and kept with the column in the shared document, not in the markdown. Random rather than a hash of the column, because two columns can be alike, such as two new empty ones; with one place making ids, a hash has nothing to add. Only shared documents have an address, so only they get ids. The introduction has none: the address without an anchor opens there.
 > Also to build: a new heading makes a column with a new id; when a column is split, the part with the old heading keeps the old id; a pasted copy gets a new one. An unknown id (its column was deleted or merged into another) falls back to a column with that slug, else to the start.
 > Built: the server's part in `column-ids.ts` (apps/collab), reading anchors in `anchors.ts`, the editor's `openAt`. Tried on the website: ids given to old and new columns, kept when renaming; opening by id, by slug alone, and an unknown id by slug; changing only the anchor. LAT-27 can use `columnAnchor()` for Copy link.
 >
