@@ -5,8 +5,11 @@ import { LateralEditorProvider, VIEW_TYPE } from "@lateral/vscode/host/lateral-e
 export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, new LateralEditorProvider(context), {
-      // The file is VS Code's, so a hidden tab can be built again from it.
-      webviewOptions: { retainContextWhenHidden: false },
+      // A hidden tab keeps its editor, so coming back to it finds the view,
+      // the cursor and undo as they were. Built again from the file instead,
+      // it started over at the first column and flickered while it loaded.
+      // This costs memory while the tab is hidden.
+      webviewOptions: { retainContextWhenHidden: true },
       supportsMultipleEditorsPerDocument: true,
     }),
 
