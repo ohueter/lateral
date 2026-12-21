@@ -141,7 +141,7 @@ A card names the cards it is linked to, always on both cards:
 > A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` is never sent, by any client (browsers, curl, fetch, HTTP libraries), so the column is named another way, for example `?column=a6s6fd`, the column's id from LAT-24. An address copied with an anchor still works, and gives the whole document. Needs markdown on the server (LAT-1).
 >
 > - [ ] Needs LAT-1, markdown conversion in a Worker
-> - [ ] Needs LAT-24, a column's anchor in the address
+> - [x] Needs LAT-24, a column's anchor in the address
 
 ## Backlog L
 
@@ -225,7 +225,7 @@ A card names the cards it is linked to, always on both cards:
 > - The editor's code runs in a Worker unchanged: no browser parts are needed. Bundled it adds 0.9 MB (290 KB compressed); the limit is 64 MB.
 > - Free gives a Worker 10 ms of CPU per request. Reading an average document fits only just, the first request after a pause does not, and writing does not.
 > - A Durable Object gets 30 s per request and per WebSocket message (Cloudflare's limits page gives no other number for Free). The Document object already holds the shared form, so reading there is only the right-hand side of the table. Suggested: the Worker passes the request to the document's Durable Object, which converts.
-> - Paid ( a month, 30 million CPU ms included) makes any of it fit, also in the Worker.
+> - Paid ($5 a month, 30 million CPU ms included) makes any of it fit, also in the Worker.
 > - Reading markdown is quadratic: twice the text takes 3.4 times as long (1 MB: 0.7 s here, 1.2 s in Node). The cause is in Tiptap: `parseIndentedBlocks` in `@tiptap/core`, used for list items, splits the whole rest of the document into lines each time it is tried. It also slows opening big files in the browser. A fix of its own.
 > - Not measured on Cloudflare itself: locally, CPU time is not limited. The first real request (LAT-32) shows it in the dashboard.
 >
@@ -239,8 +239,16 @@ A card names the cards it is linked to, always on both cards:
 > Decided: in the browser's storage, not in the Durable Object. The position is one person's on one device, and the server cannot tell people apart before there are accounts (LAT-29); files opened from disk have no Durable Object. For shared documents keep the position in Yjs's form, so it is still right after others have edited the text.
 > Built: `place.ts` in the editor, `places.ts` on the website. Tried on the website: back to the column and the cursor through the start page and after a reload; an anchor in the address wins. Not in VS Code: there a hidden tab keeps its editor (LAT-33), and a file opened again starts at its beginning.
 
-> [!todo] LAT-24 Open a document at a column by its anchor in the address
-> :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
+> [!todo] LAT-21 Investigate: show `<kbd>` as a key?
+> :white_circle: P3 · S · created 2026-12-21 · started 2026-12-21
+>
+> `<kbd>` is shown as source text today and written back unchanged. Find out whether showing it as a key fits the rule that markdown shows where the cursor is, and what it would take. The result goes into this card.
+> Result: it fits, and is small (S). `<u>`, `<sup>` and `<sub>` already work this way: read as formatting, their tags shown as text where the cursor is, written back as they were, and typing them makes the formatting (`TAGS` in `inline-source.ts`). `<kbd>` would be one more: a "key" formatting drawn as a key (a frame and a small shadow, as on GitHub), showing `<kbd>` and `</kbd>` next to the cursor. To build: the formatting with `tagTokenizer`, like `<sup>` (`content-extensions.ts`), `kbd` in `TAGS` and in `KNOWN_TAG` (`raw-inline.ts`), its look in `lateral.css`, tests. Keys inside a key (`<kbd><kbd>Ctrl</kbd>+<kbd>C</kbd></kbd>`, as GitHub's docs write combinations) and `<kbd>` with attributes stay source text as today. No toolbar button.
+
+## Done
+
+> [!done]- LAT-24 Open a document at a column by its anchor in the address
+> :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
 > Commit `4dc71e2`
 >
 > An address like `/d/<document>#k7q2mz-a-column-heading` opens the document with that column centred. The anchor is the column's id and the slug of its heading. Only the id finds the column; the slug is there to be read and always follows the heading. The link is copied from the column's menu (LAT-27). LAT-32 uses the same ids.
@@ -250,20 +258,12 @@ A card names the cards it is linked to, always on both cards:
 >
 > Needed by LAT-32 · Related to LAT-27
 
-> [!todo] LAT-21 Investigate: show `<kbd>` as a key?
-> :white_circle: P3 · S · created 2026-12-21 · started 2026-12-21
->
-> `<kbd>` is shown as source text today and written back unchanged. Find out whether showing it as a key fits the rule that markdown shows where the cursor is, and what it would take. The result goes into this card.
-> Result: it fits, and is small (S). `<u>`, `<sup>` and `<sub>` already work this way: read as formatting, their tags shown as text where the cursor is, written back as they were, and typing them makes the formatting (`TAGS` in `inline-source.ts`). `<kbd>` would be one more: a "key" formatting drawn as a key (a frame and a small shadow, as on GitHub), showing `<kbd>` and `</kbd>` next to the cursor. To build: the formatting with `tagTokenizer`, like `<sup>` (`content-extensions.ts`), `kbd` in `TAGS` and in `KNOWN_TAG` (`raw-inline.ts`), its look in `lateral.css`, tests. Keys inside a key (`<kbd><kbd>Ctrl</kbd>+<kbd>C</kbd></kbd>`, as GitHub's docs write combinations) and `<kbd>` with attributes stay source text as today. No toolbar button.
-
-> [!bug] LAT-25 Box icons not centred vertically in VS Code
-> :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
+> [!done]- LAT-25 Box icons not centred vertically in VS Code
+> :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
 > Commit `c48eb50`
 >
 > In the VS Code extension, the icon of an alert or callout is not centred on its title line. Check the website as well.
 > Built: VS Code gave the page its own font size, 13px, so headings, lists, boxes and the toolbar were smaller than on the website, and the icon sat about 3px high. The page now has the website's size; icon and fold arrow take the title's line height, which also fixes 0.8px on the website. Headings in VS Code are bigger now, as on the website. To try in desktop VS Code: extension 0.1.3.
-
-## Done
 
 > [!done]- LAT-33 VS Code: the view jumps to the first column when the file changes elsewhere
 > :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
