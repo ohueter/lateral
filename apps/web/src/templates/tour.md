@@ -4,7 +4,7 @@ Lateral shows a markdown document sideways. This first column is the **introduct
 
 Scroll to the right, or click a column at the edge, to move along the document. The column you work in settles in the middle of the window.
 
-This document is online, and it is yours to change. **Share** at the top right gives its address: whoever opens it edits along with you, and you see their cursors with their names. *Download* gives you the markdown file.
+This document is online, and it is yours to change. **Share** at the top right gives its address: whoever opens it edits along with you, and you see their cursors with their names. *Download* gives you the markdown file. When you come back, the document opens where you left it.
 
 ## Columns
 
@@ -98,7 +98,7 @@ Shortcodes become emoji: `:rocket:` is :rocket:, `:+1:` is :+1:. Type a colon an
 
 ## Handy keys
 
-Most of them work as in a code editor. On a Mac, Ctrl is Cmd and Alt is Option.
+Most of them work as in a code editor. On a Mac, Ctrl is Cmd and Alt is Option. Keys like <kbd>Ctrl</kbd> are written `<kbd>Ctrl</kbd>` in the file.
 
 - **Alt+↑ and Alt+↓** move the line the cursor is in, even into the next column.
 - **Select text and type** `(`, `"`, `*` or `` ` `` to put it around the selection.

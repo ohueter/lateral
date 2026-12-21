@@ -10,17 +10,17 @@ Every column is a `##` heading in the file. Use the list of columns in the botto
 
 Lateral reads and writes plain markdown: CommonMark with GitHub's additions (tables, task lists, struck-out text, bare web addresses as links).
 
-| In the file                  | In Lateral                                      |
-| ---------------------------- | ----------------------------------------------- |
-| `# Title` as the first line  | The document's title, above the first column    |
-| Text before the first `##`   | The introduction, the first column              |
-| `## Heading`                 | A new column                                    |
-| `### Heading` to `######`    | Headings inside a column                        |
-| `# Heading` further down     | A heading inside its column                     |
-| Front matter between `---`   | Kept unchanged, not shown                       |
-| HTML blocks, `<kbd>` in text | Shown as small pieces of source, kept unchanged |
-| Footnotes `[^1]`             | Shown as source, kept unchanged                 |
-| `&copy;`, `&nbsp;`           | The character itself, ©, and written as it      |
+| In the file                 | In Lateral                                      |
+| --------------------------- | ----------------------------------------------- |
+| `# Title` as the first line | The document's title, above the first column    |
+| Text before the first `##`  | The introduction, the first column              |
+| `## Heading`                | A new column                                    |
+| `### Heading` to `######`   | Headings inside a column                        |
+| `# Heading` further down    | A heading inside its column                     |
+| Front matter between `---`  | Kept unchanged, not shown                       |
+| HTML blocks, other HTML     | Shown as small pieces of source, kept unchanged |
+| Footnotes `[^1]`            | Shown as source, kept unchanged                 |
+| `&copy;`, `&nbsp;`          | The character itself, ©, and written as it      |
 
 ### How Lateral writes
 
@@ -43,6 +43,7 @@ Type the markdown, use the toolbar, or press the key.
 | `<u>underline</u>`    | <u>underline</u>              | Ctrl+U       |
 | `x<sup>2</sup>`       | x<sup>2</sup>                 | Ctrl+.       |
 | `H<sub>2</sub>O`      | H<sub>2</sub>O                | Ctrl+,       |
+| `<kbd>Ctrl</kbd>`     | <kbd>Ctrl</kbd>               |              |
 | `[text](address)`     | [a link](https://example.org) | Toolbar      |
 | `https://example.org` | https://example.org           |              |
 
@@ -50,6 +51,7 @@ Type the markdown, use the toolbar, or press the key.
 - **Markers nest** as in the file: `**bold *and italic***` is **bold *and italic***.
 - **Formatting can be combined** with code: **`bold code`** and [`linked code`](https://example.org).
 - **A link opens** with Ctrl+click, in a new tab. On hover it shows its address.
+- **Keys** are drawn as keys. A combination is written key by key, <kbd>Ctrl</kbd>+<kbd>C</kbd>; inside an outer `<kbd>`, as GitHub's docs do it, the outer tags stay text.
 
 ## Blocks
 
@@ -226,6 +228,8 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 - **Whoever has the address can read and edit.** Other people's cursors show with their names and colours. Click your own name at the top to change it.
 - **New**, **Open…** (or drop a markdown file on the page) and **Download** are at the top right.
 - **The start page** lists the documents opened in this browser, and ready-made documents to start from.
+- **A document opens where you left it:** the same column, the cursor where it was. This browser remembers it for each document.
+- **An address can name a column:** add `#` and its heading, in lower case with dashes for spaces, as on GitHub: `/d/…#moving-things` opens this document at "Moving things".
 - A document can be up to 1 MB. One that nobody opens for 30 days is removed.
 - The theme button switches between the system's choice, light and dark.
 
@@ -234,4 +238,6 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 - **Open a markdown file in Lateral** with "Reopen Editor With…", the command "Open in Lateral" or the button in the editor's title bar.
 - **VS Code keeps the file:** saving, git and the text view work as always.
 - Pictures next to the file are shown. Ctrl+click on a link to another markdown file opens it in Lateral.
+- **A change made elsewhere** (in the text view, by git, on disk) comes into Lateral without moving the view or the cursor, and Ctrl+Z still undoes your own changes.
+- **A file opened again** opens where you left it, as a text file does in VS Code.
 - Light or dark follows VS Code.
