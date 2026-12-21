@@ -53,15 +53,30 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 >
 > Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
 
-> [!todo] LAT-3 Check Cmd+D in Safari
-> :white_circle: P3 · S · created 2026-12-15
+> [!bug] LAT-25 Box icons not centred vertically in VS Code
+> :orange_circle: P2 · S · created 2026-12-21
 >
-> Cmd+D is also Safari's key for a bookmark. Also characters put together from several keys with several cursors.
+> In the VS Code extension, the icon of an alert or callout is not centred on its title line. Check the website as well.
+
+> [!todo] LAT-23 Remember the cursor per document
+> :orange_circle: P2 · S · created 2026-12-21
+>
+> Keep the last cursor position and the column in view for each document in the browser's storage, and go back there when the document is opened again.
+
+> [!todo] LAT-24 Open a document at a column by its anchor in the address
+> :orange_circle: P2 · S · created 2026-12-21
+>
+> An address ending in `#a-column-heading` opens the document with that column centred. The anchor is made from the column's heading, the way GitHub makes them. LAT-32 uses the same names.
 
 > [!todo] LAT-4 Check several cursors in code blocks, tables and the title
 > :white_circle: P3 · S · created 2026-12-15
 >
 > Enter and Tab with several cursors were only tried in paragraphs, headings, lists and quotes.
+
+> [!todo] LAT-21 Investigate: show `<kbd>` as a key?
+> :white_circle: P3 · S · created 2026-12-21
+>
+> `<kbd>` is shown as source text today and written back unchanged. Find out whether showing it as a key fits the rule that markdown shows where the cursor is, and what it would take. The result goes into this card.
 
 ## Backlog M
 
@@ -80,6 +95,27 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 >
 > Cmd+Z undoes in Lateral today. VS Code's undo would also work after saving and across files.
 
+> [!bug] LAT-26 Momentum scrolling on phones
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> Scrolling the canvas on a phone still does not feel right after a flick. Find out where it comes from (scroll-snap, Lateral's own scrolling code, or the browser) before fixing it.
+
+> [!todo] LAT-19 Front matter in a view left of the first column
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> Front matter is kept unchanged today, but not shown (FR-21). Show it in a view of its own to the left of the first column, where it can be read and edited, in shared documents too.
+> To decide before **Ready**: edited as YAML text, or as fields.
+
+> [!todo] LAT-27 Menu on a column's grip
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> A right click on a column's grip opens a menu: Place before column …, Place after column …, Copy, Cut, Delete. The places list the other columns by their heading. Copy and cut give the column as markdown.
+
+> [!todo] LAT-28 Menu on a block's grip
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> A right click on the grip of a paragraph or section opens a menu: Move to the start of column …, Append to column …, Copy, Cut, Delete. Built on the same menu as LAT-27.
+
 > [!todo] LAT-7 Very large documents
 > :white_circle: P3 · M · created 2026-12-12
 >
@@ -95,6 +131,11 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 >
 > The grip on a block appears when the mouse points at it, so it never appears on a phone. The dragging itself uses pointer events, which cover touch, but was not tried.
 
+> [!todo] LAT-32 Markdown for `Accept: text/markdown`
+> :white_circle: P3 · M · created 2026-12-21
+>
+> A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` never reaches the server, so the column is named another way, for example `?column=a-column-heading`. Needs markdown on the server (LAT-1).
+
 ## Backlog L
 
 > [!todo] LAT-10 Edit documents without a connection
@@ -107,6 +148,12 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 >
 > Agents read and edit a shared document and show up in it with a name. See section 3 of `IDEAS.md` for the parts and the estimate. Starts with LAT-1.
 
+> [!todo] LAT-20 Drag smaller parts, and drop them at other levels
+> :orange_circle: P2 · L · created 2026-12-21
+>
+> Today a grip moves a paragraph, or a section with its heading (FR-17, FR-18). Also move smaller parts, such as a list item, a nested item, or a paragraph in a quote or a box. And drop them at another level: as an item into a list or under another item, into or out of a quote or a box.
+> Split before **Ready**.
+
 > [!todo] LAT-12 Edit files from a GitHub repository
 > :white_circle: P3 · L · created 2026-12-18
 >
@@ -117,14 +164,37 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 >
 > An Electron app, or an installed web app that opens and saves files in place. See section 3 of `IDEAS.md`.
 
+> [!todo] LAT-22 Footnotes
+> :white_circle: P3 · L · created 2026-12-21
+>
+> Today `[^1]` markers and their text are shown as source text and written back unchanged, not linked to each other. Show markers as numbers, link them to their text, and keep the text in a sensible place: a marker and its text may be in different columns. Writing back only the changed columns must handle that, as it does for link definitions.
+
+> [!todo] LAT-29 Sign-up and login
+> :white_circle: P3 · L · created 2026-12-21
+>
+> Accounts, the first of the later steps in the requirements, needed for private documents and storage of one's own. To decide first: whether GitHub is the account (LAT-12) or one way to sign in among several.
+> Split before **Ready**.
+
+> [!todo] LAT-30 Storage with other services
+> :white_circle: P3 · L · created 2026-12-21
+>
+> Open and save documents in Dropbox, OneDrive and similar services. Needs accounts (LAT-29); each service has its own sign-in.
+
+> [!todo] LAT-31 Version history
+> :white_circle: P3 · L · created 2026-12-21
+>
+> Go back in time, as with Etherpad's timeline: see the document as it was, step through the changes, bring back an older state. Shared documents are Yjs documents, so this needs snapshots. They count against the 1 MB per document and the storage of the Free plan.
+
 ## Ready
 
 ## In progress
 
 ## Review
 
-> [!todo] LAT-14 The VS Code extension in VS Code for the Web
-> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
+## Done
+
+> [!done]- LAT-14 The VS Code extension in VS Code for the Web
+> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
 > Commit `6eef380`
 >
 > One build for desktop and web, run locally with `pnpm web` on port 5180. On the way: VS Code opened every link clicked in Lateral by itself; now Lateral opens them.
@@ -132,9 +202,12 @@ A card in the backlog sits in the column of its size: **Backlog S**, **Backlog M
 > - [x] Web build and settings
 > - [x] Tried in VS Code for the Web
 > - [x] Clicks on links kept from VS Code
-> - [ ] Try the new `.vsix` in desktop VS Code
+> - [x] Try the new `.vsix` in desktop VS Code
 
-## Done
+> [!done]- LAT-3 Check Cmd+D in Safari
+> :white_circle: P3 · S · created 2026-12-15 · done 2026-12-21
+>
+> Cmd+D is also Safari's key for a bookmark. Also characters put together from several keys with several cursors.
 
 > [!done]- LAT-15 Ready-made documents on the start page
 > :orange_circle: P2 · M · created 2026-12-20 · done 2026-12-20
