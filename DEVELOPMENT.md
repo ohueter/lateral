@@ -133,7 +133,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` is never sent, by any client (browsers, curl, fetch, HTTP libraries), so the column is named another way, for example `?column=a6s6fd`, the column's id from LAT-24. An address copied with an anchor still works, and gives the whole document. Needs markdown on the server (LAT-1).
 >
-> - [ ] Needs LAT-1, markdown conversion in a Worker
+> - [x] Needs LAT-1, markdown conversion in a Worker
 > - [x] Needs LAT-24, a column's anchor in the address
 
 > [!todo] LAT-38 A design system for the app, and a logo
@@ -160,7 +160,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > Agents read and edit a shared document and show up in it with a name. See section 3 of `IDEAS.md` for the parts and the estimate. Starts with LAT-1.
 >
-> - [ ] Needs LAT-1, markdown conversion in a Worker
+> - [x] Needs LAT-1, markdown conversion in a Worker
 
 > [!todo] LAT-20 Drag smaller parts, and drop them at other levels
 > :orange_circle: P2 · L · created 2026-12-21
