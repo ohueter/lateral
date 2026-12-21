@@ -27,25 +27,29 @@ const n = ${i}
 
 const documentOf = (parts: number) => Array.from({ length: parts }, (_, i) => part(i)).join("\n")
 
-/** The middle of five readings, in milliseconds. */
+/**
+ * The fastest of seven readings, in milliseconds. The fastest, not the
+ * middle: other tests running at the same time only ever make a reading
+ * slower.
+ */
 function readingTime(text: string): number {
-  const times = Array.from({ length: 5 }, () => {
+  const times = Array.from({ length: 7 }, () => {
     const start = performance.now()
     parseMarkdown(text)
     return performance.now() - start
   })
-  return times.sort((a, b) => a - b)[2]
+  return Math.min(...times)
 }
 
 // Reading used to take quadratic time, because Tiptap's readers for task
 // lists and tables split the whole rest of the document at every block
-// (see content-extensions.ts). Four times the text must take about four
-// times as long, not sixteen. Compared with itself, so a slow machine does
-// not matter.
+// (see content-extensions.ts). Eight times the text must take about eight
+// times as long, not sixty-four; the limit leaves room for a busy machine.
+// Compared with itself, so a slow machine does not matter.
 test("reading takes time in proportion to the text", () => {
-  const small = documentOf(150)
-  const large = documentOf(600)
+  const small = documentOf(100)
+  const large = documentOf(800)
   readingTime(small)
   const ratio = readingTime(large) / readingTime(small)
-  expect(ratio).toBeLessThan(8)
+  expect(ratio).toBeLessThan(24)
 }, 60000)
