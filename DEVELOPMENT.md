@@ -183,28 +183,58 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
+## Review
+
 > [!todo] LAT-9 Moving blocks on touch screens
 > :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21
+> Commit `b722bdb`
 >
 > The grip on a block appears when the mouse points at it, so it never appears on a phone. The dragging itself uses pointer events, which cover touch, but was not tried.
 > The grip's place is already there: every column keeps 2rem free on its left, on all screen sizes, and one grip is moved next to the block under the pointer. Only when it shows is open. Whether a screen has touch is decided by the input (no hover), not by the screen's width: a narrow window on a desktop has a mouse, an iPad has none.
 > Decided: on touch screens a grip shows next to every block, always. A drag on a touch screen starts only after the grip is held still for a moment (300 ms, as in the list of columns), so a swipe over it still scrolls.
+>
+> ---
+>
+> Built, in `block-drag.ts`: on a touch screen, which is one without hover, each column carries a layer of grips over its left padding, one beside the first line of every block except the column's own heading. They follow the blocks when the document changes and when a column changes its width or a picture arrives. Switching to a mouse takes them away without reloading.
+>
+> - A finger held still for 300 ms on a grip picks the block up; the page stops scrolling and the drag works as with a mouse, scrolling at the edges. Moving more than 8 px before that is a swipe, which scrolls.
+> - A tap on a grip opens its menu (LAT-28), since there is no right click.
+> - After a drop the keyboard stays down: the editor does not take the focus.
+> - The column's grip shows on touch screens too, and a tap on it opens its menu (LAT-27). Dragging it still starts at once, as before.
+>
+> Tried in Chrome with a phone's screen size and touch, and with finger events sent by script: a tap, a swipe, and a hold and drag to the end of a column. Not yet on a real phone or tablet, where iOS's own long-press menu is the thing to watch.
 
 > [!todo] LAT-27 Menu on a column's grip
 > :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
+> Commit `b722bdb`
 >
 > A right click on a column's grip opens a menu: Place before column …, Place after column …, Copy, Cut, Delete. The places list the other columns by their heading. Copy and cut give the column as markdown. In shared documents also Copy link to column, the address with the column's anchor (LAT-24).
+>
+> ---
+>
+> Built: a right click on a column's grip opens the menu where the pointer is; the menu key on the keyboard opens it under the grip. Place before column and Place after column each open a list of the other columns by their heading, leaving out the places where the column already is and the place before the introduction. Then Copy, Copy link to column (only in shared documents), Cut and Delete. Copy and cut give the column as markdown, with its `##` heading. Deleting the last column left empties it instead. While the menu is open, the column has an outline.
+>
+> - The menu is Base UI's, in `ui/grip-menu.tsx`; what it does is in `grip-actions.ts`, with tests. The grips ask for it with an event (`grip-menu.ts`).
+> - It acts on what is marked, and the mark follows the document's changes, so someone else editing at the same time does not make it act on the wrong place. Cut deletes only once the clipboard has taken the text.
+> - After a choice the cursor is back in the editor; a moved column comes to the middle.
+>
+> Tried in Chrome: placing a column before another, copy, copy link (`…#097ec9-gamma`), delete, and undo.
 >
 > Needed by LAT-28 · Related to LAT-24
 
 > [!todo] LAT-28 Menu on a block's grip
 > :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
+> Commit `b722bdb`
 >
 > A right click on the grip of a paragraph or section opens a menu: Move to the start of column …, Append to column …, Copy, Cut, Delete. Built on the same menu as LAT-27.
 >
+> ---
+>
+> Built on the same menu as LAT-27. A right click on a block's grip opens it; a heading's menu acts on its whole section, as when it is dragged, and the section is tinted while the menu is open. Move to the start of column and Append to column each list all columns, the introduction too, and mark the block's own column with "this column". The start of a column is right after its heading. Then Copy, Cut and Delete. A column the blocks leave empty keeps an empty line.
+>
+> After a move the view goes to the blocks in their new column, with the cursor at their start. Tried in Chrome: moving a section to the start of another column, cut, and on a phone's screen size the menu from a tap, with the list of columns below its entry where there is no room beside it.
+>
 > - [ ] Needs LAT-27, the menu on a column's grip
-
-## Review
 
 ## Done
 
