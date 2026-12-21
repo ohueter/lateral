@@ -206,13 +206,13 @@ A card names the cards it is linked to, always on both cards:
 
 > [!todo] LAT-27 Menu on a column's grip
 > :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
-> Commits `b722bdb`, `ad1a521`
+> Commits `b722bdb`, `ad1a521`, `1ea663b`
 >
 > A right click on a column's grip opens a menu: Place before column …, Place after column …, Copy, Cut, Delete. The places list the other columns by their heading. Copy and cut give the column as markdown. In shared documents also Copy link to column, the address with the column's anchor (LAT-24).
 >
 > ---
 >
-> Built: a right click on a column's grip opens the menu where the pointer is; the menu key on the keyboard opens it under the grip. Place before column and Place after column each open a list of the other columns by their heading, leaving out the places where the column already is and the place before the introduction. Then Copy link to column (only in shared documents), Copy and Cut, and after a line Delete, in red. Copy and cut give the column as markdown, with its `##` heading. Deleting the last column left empties it instead. While the menu is open, the column has an outline.
+> Built: a right click on a column's grip opens the menu where the pointer is; the menu key on the keyboard opens it under the grip. Move before column and Move after column each open a list of all columns by their heading; the column itself, the places where it already is and the place before the introduction are greyed out. Then Copy link to column (only in shared documents), Copy and Cut, and after a line Delete, in red. Copy and cut give the column as markdown, with its `##` heading. Deleting the last column left empties it instead. While the menu is open, the column has an outline.
 >
 > - The menu is Base UI's, in `ui/grip-menu.tsx`; what it does is in `grip-actions.ts`, with tests. The grips ask for it with an event (`grip-menu.ts`).
 > - It acts on what is marked, and the mark follows the document's changes, so someone else editing at the same time does not make it act on the wrong place. Cut deletes only once the clipboard has taken the text.
@@ -224,13 +224,13 @@ A card names the cards it is linked to, always on both cards:
 
 > [!todo] LAT-28 Menu on a block's grip
 > :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
-> Commits `b722bdb`, `ad1a521`
+> Commits `b722bdb`, `ad1a521`, `1ea663b`
 >
 > A right click on the grip of a paragraph or section opens a menu: Move to the start of column …, Append to column …, Copy, Cut, Delete. Built on the same menu as LAT-27.
 >
 > ---
 >
-> Built on the same menu as LAT-27. A right click on a block's grip opens it; a heading's menu acts on its whole section, as when it is dragged, and the section is tinted while the menu is open. Move to the start of column and Append to column each list all columns, the introduction too, and mark the block's own column with "this column". As in the list of columns, a column's name comes after `##`, and the introduction goes by the title, after `#`. The start of a column is right after its heading. Then Copy and Cut, and after a line Delete, in red. A column the blocks leave empty keeps an empty line.
+> Built on the same menu as LAT-27. A right click on a block's grip opens it; a heading's menu acts on its whole section, as when it is dragged, and the section is tinted while the menu is open. Move to top of column and Move to bottom of column each list all columns, the introduction too, and mark the block's own column with "this column"; a place where the blocks already are is greyed out. As in the list of columns, a column's name comes after `##`, and the introduction goes by the title, after `#`. The top of a column is right after its heading. Then Copy and Cut, and after a line Delete, in red. A column the blocks leave empty keeps an empty line.
 >
 > After a move the view goes to the blocks in their new column, with the cursor at their start. Tried in Chrome: moving a section to the start of another column, cut, and on a phone's screen size the menu from a tap, with the list of columns below its entry where there is no room beside it.
 >
