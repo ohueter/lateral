@@ -24,6 +24,8 @@ import { showEdgeWidths } from "@lateral/editor/extensions/column-resize"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
 import { ImageSources } from "@lateral/editor/extensions/image"
 import { replaceContent } from "@lateral/editor/extensions/replace-content"
+import { goToColumn, scrollerOf } from "@lateral/editor/extensions/scroll"
+import { columnForAnchor } from "@lateral/editor/model/anchors"
 import { LinkClick, openInNewTab } from "@lateral/editor/extensions/link-click"
 import { EmojiPicker } from "@lateral/editor/extensions/emoji"
 import { CopyMarkdown } from "@lateral/editor/extensions/clipboard"
@@ -72,6 +74,12 @@ interface LateralEditorProps {
    * used when editing together.
    */
   newerContent?: { content: JSONContent; title: string }
+  /**
+   * A column's anchor, as it follows `#` in a shared document's address
+   * (see model/anchors.ts): the editor opens with that column in the middle,
+   * and goes there again when it changes.
+   */
+  openAt?: string
   /** Edit a shared document together with others. Read once. */
   collaboration?: Collaborative
   /** False shows the document without letting it be changed. */
@@ -104,6 +112,7 @@ export function LateralEditor({
   initialContent,
   initialTitle = "",
   newerContent,
+  openAt,
   collaboration: collaborationProp,
   editable = true,
   onChange,
@@ -259,6 +268,19 @@ export function LateralEditor({
       editor.off("transaction", sync)
     }
   }, [editor, canvas])
+
+  // An address that names a column opens there (see model/anchors.ts). A
+  // frame later, once the room beside the columns is set.
+  useEffect(() => {
+    if (!editor || !canvas || !openAt) return
+    const frame = requestAnimationFrame(() => {
+      if (editor.isDestroyed) return
+      const pos = columnForAnchor(editor.state.doc, openAt)
+      const column = pos === null ? null : editor.view.nodeDOM(pos)
+      if (column instanceof HTMLElement) goToColumn(scrollerOf(editor.view), column, "instant")
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [editor, canvas, openAt])
 
   return (
     <EditorHostContext.Provider value={host}>

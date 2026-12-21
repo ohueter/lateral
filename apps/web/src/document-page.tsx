@@ -75,6 +75,9 @@ export function DocumentPage({ id, identity, onIdentity, onNew, onOpen, busy, ch
 
   useEffect(() => () => void (document.title = "Lateral"), [])
 
+  // The column the address names after `#`, if any (see anchors.ts).
+  const anchor = useAnchor()
+
   if (problem === "unknown") {
     return (
       <Notice>
@@ -107,6 +110,7 @@ export function DocumentPage({ id, identity, onIdentity, onNew, onOpen, busy, ch
       key={id}
       collaboration={{ document: session.doc, awareness: session.provider.awareness, user: identity }}
       editable={problem !== "full"}
+      openAt={anchor}
       onChange={() => {}}
       onTitleChange={(title) => {
         document.title = title ? `${title} – Lateral` : "Lateral"
@@ -181,4 +185,15 @@ function StartLink({ className = "lateral-button", children = "Go to the start p
       {children}
     </a>
   )
+}
+
+/** What follows `#` in the address, also when only that part changes. */
+function useAnchor(): string {
+  const [anchor, setAnchor] = useState(() => window.location.hash.slice(1))
+  useEffect(() => {
+    const update = () => setAnchor(window.location.hash.slice(1))
+    window.addEventListener("hashchange", update)
+    return () => window.removeEventListener("hashchange", update)
+  }, [])
+  return anchor
 }

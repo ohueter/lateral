@@ -20,6 +20,24 @@ export function isDocumentId(text: string): boolean {
 }
 
 /**
+ * Column ids, the start of a column's anchor in a document's address:
+ * `/d/<document>#k7q2mz-a-column-heading`. The server gives each column of a
+ * shared document one, and it stays the same when the heading changes.
+ * Unlike a document id it is no key: it only needs to differ from the other
+ * columns of its document. Lower case from the document id's alphabet, so
+ * again no words can form.
+ */
+export const COLUMN_ID_ALPHABET = "6789bcdfghjkmnpqrtwz"
+export const COLUMN_ID_LENGTH = 6
+
+const COLUMN_ID = new RegExp(`^[${COLUMN_ID_ALPHABET}]{${COLUMN_ID_LENGTH}}$`)
+
+/** Whether a text has the form of a column id. */
+export function isColumnId(text: unknown): text is string {
+  return typeof text === "string" && COLUMN_ID.test(text)
+}
+
+/**
  * The names of the parts of a document's shared state (a Yjs document). The
  * editor's content is an XML fragment; title and column widths are in it.
  * What is not content, like the front matter and the file name, is in a map.

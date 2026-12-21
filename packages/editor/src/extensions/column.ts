@@ -46,6 +46,14 @@ export const Column = Node.create({
           return width === null ? {} : { "data-width": width }
         },
       },
+      // The column's id in a shared document, for links to it (see
+      // model/anchors.ts). Only the server gives ids. Never part of the
+      // HTML, so a copied column comes without its id and gets its own.
+      id: {
+        default: null,
+        parseHTML: () => null,
+        renderHTML: () => ({}),
+      },
     }
   },
 

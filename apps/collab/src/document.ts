@@ -2,6 +2,7 @@ import type { Connection, WSMessage } from "partyserver"
 import { YServer } from "y-partyserver"
 import * as Y from "yjs"
 import { CLOSE_CODES, KEEP_UNUSED_DAYS, MAX_STATE_BYTES, SAVE_DELAY } from "@lateral/config/collab"
+import { COLUMN_IDS_ORIGIN, giveColumnIds } from "@lateral/collab/column-ids"
 
 /** Keys in the Durable Object's storage. */
 const CREATED = "created"
@@ -58,6 +59,17 @@ export class Document extends YServer {
     const state = await this.ctx.storage.get<Uint8Array>(STATE)
     if (state) Y.applyUpdate(this.document, state)
     this.#size = state?.byteLength ?? 0
+  }
+
+  async onStart(): Promise<void> {
+    await super.onStart()
+    // Every column with a heading has an id, for links to it: those from
+    // before ids existed get theirs now, new ones as soon as they appear.
+    // After the parent's start, so these changes too are passed on and stored.
+    giveColumnIds(this.document)
+    this.document.on("update", (_update: Uint8Array, origin: unknown) => {
+      if (origin !== COLUMN_IDS_ORIGIN) giveColumnIds(this.document)
+    })
   }
 
   async onSave(): Promise<void> {
