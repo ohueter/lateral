@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core"
+import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, STANDARD_COLUMN_WIDTH } from "@lateral/config/editor"
 
 /**
  * A Lateral document is a row of columns. The rule that ties it to markdown:
@@ -15,15 +16,6 @@ import type { JSONContent } from "@tiptap/core"
 export const COLUMN = "column"
 export const COLUMN_HEADING_LEVEL = 2
 
-/**
- * How wide a column is, in px. Every column has the standard width until it
- * is given one of its own. The stylesheet has the same standard width
- * (--lateral-column-width), and shows a column narrower than its width when
- * the window has less room.
- */
-export const STANDARD_COLUMN_WIDTH = 800
-export const MIN_COLUMN_WIDTH = 320
-export const MAX_COLUMN_WIDTH = 1600
 
 /**
  * A column's own width as it is kept in the document: a whole number of px

@@ -51,6 +51,9 @@ importers:
 
   apps/vscode:
     devDependencies:
+      '@lateral/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@lateral/editor':
         specifier: workspace:*
         version: link:../../packages/editor

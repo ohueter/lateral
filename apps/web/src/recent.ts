@@ -1,3 +1,5 @@
+import { RECENT_DOCUMENTS_KEPT } from "@lateral/config/web"
+
 /**
  * The documents this browser has opened, newest first, for the start page.
  * Without accounts, this list is the only way back to a document besides
@@ -11,7 +13,6 @@ export interface RecentDocument {
 }
 
 const KEY = "lateral.recent.v1"
-const MAX = 50
 
 export function recentDocuments(): RecentDocument[] {
   try {
@@ -28,7 +29,7 @@ export function recentDocuments(): RecentDocument[] {
 
 function store(list: RecentDocument[]) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX)))
+    localStorage.setItem(KEY, JSON.stringify(list.slice(0, RECENT_DOCUMENTS_KEPT)))
   } catch {
     // The list is a convenience; the documents themselves are online.
   }

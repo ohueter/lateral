@@ -1,6 +1,7 @@
 import { Extension, InputRule, Node } from "@tiptap/core"
 import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state"
 import { exitSuggestion, Suggestion, type SuggestionKeyDownProps, type SuggestionProps } from "@tiptap/suggestion"
+import { EMOJI_LIST_LENGTH } from "@lateral/config/editor"
 import { EMOJI } from "@lateral/editor/extensions/emoji-data"
 
 /**
@@ -143,8 +144,7 @@ export const Emoji = Node.create({
 
 // ---------- The list to pick from ----------
 
-/** How many names the list shows at most. */
-const SHOWN = 8
+const SHOWN = EMOJI_LIST_LENGTH
 
 /**
  * The shortcodes for what was typed after the colon: those that start with

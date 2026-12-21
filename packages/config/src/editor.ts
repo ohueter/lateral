@@ -1,0 +1,129 @@
+/**
+ * Settings for the editor: its layout, and how it answers the mouse, a
+ * finger and the keyboard. The website and the VS Code extension both show
+ * this editor. Distances are in px, times in ms, speeds in px per second.
+ */
+
+// ---------- Layout ----------
+
+/**
+ * How wide a column is. Every column has the standard width until it is
+ * given one of its own. The stylesheet has the same standard width
+ * (--lateral-column-width in lateral.css), and shows a column narrower than
+ * its width when the window has less room.
+ */
+export const STANDARD_COLUMN_WIDTH = 800
+export const MIN_COLUMN_WIDTH = 320
+export const MAX_COLUMN_WIDTH = 1600
+
+/**
+ * The window sizes at which Lateral's layout changes. The stylesheet names
+ * the same widths in its @theme (lateral.css) for its media queries, as
+ * --breakpoint-phone and --breakpoint-compact; breakpoints.test.ts checks
+ * that the two agree.
+ */
+export const BREAKPOINTS = {
+  /**
+   * Narrower than this, as a phone or a small tablet held upright: the
+   * toolbar gets a row of its own, and the list of columns and the minimap
+   * start as a narrow strip.
+   */
+  phone: 860,
+  /** Narrower than this: the document's buttons go behind one menu button. */
+  compact: 1120,
+} as const
+
+/** Lower than this, as a phone on its side: too low for the open corner. */
+export const SHORT_HEIGHT = 600
+
+/** The minimap of the columns, at the top right. */
+export const MINIMAP = {
+  /** The largest the map gets. */
+  max: { width: 240, height: 160 },
+  /** With many columns the map would get very flat. It is never flatter than this. */
+  minHeight: 120,
+  /** How far the pointer moves on the narrow map before a press is a drag, not a tap. */
+  dragStart: 4,
+  /** Room left and right of the column in the narrow map, inside the frame. */
+  narrowMargin: 2,
+  /**
+   * How far the frame reaches out on each side of the column in the narrow
+   * map: past narrowMargin into the strip's padding, so that it stands clear
+   * of the column inside it.
+   */
+  narrowFrameGrow: 4,
+}
+
+/** How many emoji names the list for a `:shortcode:` shows at most. */
+export const EMOJI_LIST_LENGTH = 8
+
+// ---------- Dragging and scrolling ----------
+
+/**
+ * Dragging a column's right edge to change its width. Near the canvas's
+ * left or right edge, the canvas scrolls along.
+ */
+export const COLUMN_RESIZE = {
+  /** How close to the canvas's edge the scrolling starts. */
+  scrollEdge: 96,
+  /** How fast it scrolls where that zone begins; twice that at the edge. */
+  scrollSpeed: 720,
+  /** How close to the standard width a dragged width snaps to it. */
+  pullToStandard: 8,
+  /** How much an arrow key changes the width, on the focused edge; four times that with Shift. */
+  keyStep: 16,
+}
+
+/** Dragging a whole column by its heading, to put it somewhere else. */
+export const COLUMN_DRAG = {
+  /** How close to the canvas's edge the canvas starts to scroll. */
+  scrollEdge: 96,
+  /**
+   * How fast the scrolling picks up where that zone begins, for a full
+   * zone's width. At the edge itself it is twice this.
+   */
+  scrollSpeed: 1080,
+  /** How big the column's copy under the pointer is, against the column. */
+  ghostScale: 0.6,
+}
+
+/** Dragging lines and blocks by the handle left of them. */
+export const BLOCK_DRAG = {
+  /** How far the pointer moves before a press becomes a drag. */
+  dragStart: 4,
+  /** How close to an edge the dragging starts to scroll. */
+  scrollEdge: 72,
+  /** How fast it scrolls, with the pointer at the edge. */
+  maxScrollSpeed: 960,
+}
+
+/** Dragging a heading in the list of columns, to put its column somewhere else. */
+export const COLUMN_LIST = {
+  /** How far the pointer moves before a press on a heading becomes a drag. */
+  dragStart: 4,
+  /**
+   * With a finger, a heading is held still this long before it can be
+   * dragged: a quick swipe scrolls instead, as anywhere else on a phone.
+   */
+  touchHoldMs: 300,
+  /** How far a finger may wander while holding before the hold counts as a swipe. */
+  touchSlop: 8,
+  /** How close to the list's top or bottom a drag starts to scroll a long list. */
+  scrollEdge: 24,
+  /** How fast it scrolls where that zone begins; twice that at the edge. */
+  scrollSpeed: 240,
+  /**
+   * How far above the pointer the dragged heading's copy is shown (its bottom
+   * edge), so that neither a finger nor the line where it would land covers
+   * it. A finger covers more than a mouse pointer.
+   */
+  ghostLift: { mouse: 4, touch: 16 },
+}
+
+/** Keeping a swipe up or down in the column it started in, on a touch screen. */
+export const SWIPE = {
+  /** How far a finger moves before its direction counts. */
+  slop: 10,
+  /** No scrolling for this long after the finger left: the swipe is over. */
+  quietMs: 150,
+}

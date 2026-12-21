@@ -1,9 +1,7 @@
+import { SWIPE } from "@lateral/config/editor"
 import { nearestColumn } from "@lateral/editor/extensions/scroll"
 
-/** How far a finger moves before its direction counts. */
-const SLOP = 10
-/** No scrolling for this long after the finger left: the swipe is over. */
-const QUIET = 150
+const { slop: SLOP, quietMs: QUIET } = SWIPE
 
 /**
  * Keeps a swipe up or down in the column it started in.

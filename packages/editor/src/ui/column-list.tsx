@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/react"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { COLUMN_LIST } from "@lateral/config/editor"
 import { moveColumn } from "@lateral/editor/extensions/moves"
 import {
   type ColumnHeading,
@@ -20,25 +21,14 @@ import {
   steadyScroll,
 } from "@lateral/editor/extensions/scroll"
 
-/** How far the pointer moves before a press on a heading becomes a drag. */
-const DRAG_START = 4
-/**
- * With a finger, a heading is held still this long (ms) before it can be
- * dragged: a quick swipe scrolls instead, as anywhere else on a phone.
- */
-const TOUCH_HOLD = 300
-/** How far a finger may wander while holding before the hold counts as a swipe. */
-const TOUCH_SLOP = 8
-/** How close to the list's top or bottom a drag starts to scroll a long list. */
-const LIST_EDGE = 24
-/** How fast, in px per second where that zone begins; twice that at the edge. */
-const LIST_SPEED = 240
-/**
- * How far above the pointer the dragged heading's copy is shown (its bottom
- * edge), so that neither a finger nor the line where it would land covers
- * it. A finger covers more than a mouse pointer.
- */
-const GHOST_LIFT = { mouse: 4, touch: 16 }
+const {
+  dragStart: DRAG_START,
+  touchHoldMs: TOUCH_HOLD,
+  touchSlop: TOUCH_SLOP,
+  scrollEdge: LIST_EDGE,
+  scrollSpeed: LIST_SPEED,
+  ghostLift: GHOST_LIFT,
+} = COLUMN_LIST
 
 /** A heading of the list on its way to a new place. */
 interface Drag {

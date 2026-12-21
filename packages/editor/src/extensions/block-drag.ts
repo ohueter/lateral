@@ -1,6 +1,7 @@
 import { Extension } from "@tiptap/core"
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
+import { BLOCK_DRAG } from "@lateral/config/editor"
 import { isColumnHeading } from "@lateral/editor/extensions/column"
 import { dragRange, moveBlocks, type Range } from "@lateral/editor/extensions/moves"
 import { edgePull, scrollerOf, steadyScroll } from "@lateral/editor/extensions/scroll"
@@ -18,9 +19,7 @@ import { edgePull, scrollerOf, steadyScroll } from "@lateral/editor/extensions/s
  * with touch screens.
  */
 
-const EDGE = 72 // px from an edge where dragging starts to scroll
-const MAX_SPEED = 960 // px per second, with the pointer at the edge
-const DRAG_THRESHOLD = 4 // px the pointer must move before a press becomes a drag
+const { scrollEdge: EDGE, maxScrollSpeed: MAX_SPEED, dragStart: DRAG_THRESHOLD } = BLOCK_DRAG
 
 interface DropTarget {
   pos: number

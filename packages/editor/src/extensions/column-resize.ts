@@ -1,11 +1,6 @@
 import type { EditorView } from "@tiptap/pm/view"
-import {
-  COLUMN,
-  MAX_COLUMN_WIDTH,
-  MIN_COLUMN_WIDTH,
-  ownColumnWidth,
-  STANDARD_COLUMN_WIDTH,
-} from "@lateral/editor/model/columns"
+import { COLUMN_RESIZE, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, STANDARD_COLUMN_WIDTH } from "@lateral/config/editor"
+import { COLUMN, ownColumnWidth } from "@lateral/editor/model/columns"
 import {
   centerColumn,
   columnElements,
@@ -33,10 +28,8 @@ import { firstColumn } from "@lateral/editor/extensions/title"
  * once, when the handle is let go.
  */
 
-const EDGE = 96 // px from the canvas edge where dragging starts to scroll
-const SPEED = 720 // px per second where that zone begins; twice that at the edge
-const PULL_TO_STANDARD = 8 // px around the standard width that count as it
-const KEY_STEP = 16
+const { scrollEdge: EDGE, scrollSpeed: SPEED, pullToStandard: PULL_TO_STANDARD, keyStep: KEY_STEP } =
+  COLUMN_RESIZE
 
 const RESIZING = "is-resizing-column"
 

@@ -115,6 +115,7 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
+    "@lateral/config": "workspace:*",
     "@lateral/editor": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@tiptap/core": "^3.35.2",

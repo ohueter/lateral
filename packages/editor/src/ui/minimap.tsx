@@ -1,22 +1,17 @@
 import type { Editor } from "@tiptap/react"
 import { useEffect, useRef } from "react"
+import { MINIMAP } from "@lateral/config/editor"
 import { centerColumn, nearestColumn } from "@lateral/editor/extensions/scroll"
 import { mapScale, type Scale, scrollFor, stepsAlong } from "@lateral/editor/ui/map-math"
 import { subscribeToTheme } from "@lateral/editor/ui/theme"
 
-const MAX = { width: 240, height: 160 }
-/** With many columns the map would get very flat. It is never flatter than this. */
-const MIN_HEIGHT = 120
-/** How far the pointer moves on the narrow map before a press is a drag, not a tap. */
-const PULL_START = 4
-/** Room left and right of the column in the narrow map, inside the frame. */
-const NARROW_MARGIN = 2
-/**
- * How far the frame reaches out on each side of the column in the narrow
- * map: past NARROW_MARGIN into the strip's padding, so that it stands clear
- * of the column inside it.
- */
-const NARROW_FRAME_GROW = 4
+const {
+  max: MAX,
+  minHeight: MIN_HEIGHT,
+  dragStart: PULL_START,
+  narrowMargin: NARROW_MARGIN,
+  narrowFrameGrow: NARROW_FRAME_GROW,
+} = MINIMAP
 
 interface MinimapProps {
   editor: Editor | null

@@ -96,7 +96,7 @@ app can share the editor without depending on each other.
 | `packages/editor/src/lateral.css` | Lateral's styles: canvas, columns, handles. |
 | `apps/web/src/templates/` | The ready-made documents offered on the start page (tour, reference, development board), listed in `apps/web/src/templates.ts`. |
 | `packages/editor/src/components/`, `hooks/`, `lib/`, `styles/` | Tiptap's Simple Editor template (MIT), see `THIRD-PARTY-NOTICES.md`. More of its parts can be added with `pnpm dlx @tiptap/cli@latest add <name>`; they arrive as `.scss` files and need the same one-time conversion to CSS. Parts that use Radix or Floating UI also need converting to Base UI; don't let the tool overwrite `dropdown-menu`, `popover`, `tooltip` or `toolbar`. |
-| `packages/config/` | `@lateral/config`: Lateral's settings in one place, such as the length of document ids, the size limit, the limit on new documents and how long unused documents are kept. Read by the website, the editor and the server. |
+| `packages/config/` | `@lateral/config`: Lateral's settings in one place, one file per part: `collab.ts` for documents online (document ids, size limits, the limit on new documents, how long unused documents are kept), `editor.ts` for the editor's layout and how dragging feels, `web.ts` and `vscode.ts` for the two apps. Read by the website, the editor, the extension and the server. |
 | `apps/web/` | `@lateral/web`: the website. |
 | `apps/web/src/app.tsx` | Ties it together: which page is open, making new documents from files or from nothing. |
 | `apps/web/src/document-page.tsx` | A document online: the connection, the people there, sharing, downloading. |

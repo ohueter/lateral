@@ -1,14 +1,8 @@
 import { mergeAttributes, Node } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { TextSelection } from "@tiptap/pm/state"
-import {
-  COLUMN,
-  COLUMN_HEADING_LEVEL,
-  MAX_COLUMN_WIDTH,
-  MIN_COLUMN_WIDTH,
-  ownColumnWidth,
-  STANDARD_COLUMN_WIDTH,
-} from "@lateral/editor/model/columns"
+import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, STANDARD_COLUMN_WIDTH } from "@lateral/config/editor"
+import { COLUMN, COLUMN_HEADING_LEVEL, ownColumnWidth } from "@lateral/editor/model/columns"
 import { startColumnDrag } from "@lateral/editor/extensions/column-drag"
 import { resizeColumnByKey, setColumnWidth, showWidth, startColumnResize } from "@lateral/editor/extensions/column-resize"
 

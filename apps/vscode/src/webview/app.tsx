@@ -1,15 +1,13 @@
 import type { JSONContent } from "@tiptap/core"
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import { WRITE_DELAY_MS } from "@lateral/config/vscode"
 import { ownColumnWidth } from "@lateral/editor/model/columns"
 import { readSource, type SourceFile, writeSource } from "@lateral/editor/model/write-back"
 import type { EditorHost } from "@lateral/editor/ui/editor-host"
 import { LateralEditor } from "@lateral/editor/ui/lateral-editor"
 import type { ToWebview } from "@lateral/vscode/shared/messages"
 import { vscode } from "@lateral/vscode/webview/vscode-api"
-
-/** How long after the last change the new text goes to VS Code. */
-const WRITE_DELAY = 100 // ms
 
 interface Loaded {
   source: SourceFile
@@ -59,7 +57,7 @@ export function App() {
 
   const writeSoon = useCallback(() => {
     window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(write, WRITE_DELAY)
+    timer.current = window.setTimeout(write, WRITE_DELAY_MS)
   }, [write])
 
   useEffect(() => {

@@ -2,12 +2,8 @@
 import { Editor } from "@tiptap/core"
 import { TextSelection } from "@tiptap/pm/state"
 import { afterEach, describe, expect, test } from "vitest"
-import {
-  MAX_COLUMN_WIDTH,
-  MIN_COLUMN_WIDTH,
-  ownColumnWidth,
-  STANDARD_COLUMN_WIDTH,
-} from "@lateral/editor/model/columns"
+import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, STANDARD_COLUMN_WIDTH } from "@lateral/config/editor"
+import { ownColumnWidth } from "@lateral/editor/model/columns"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
 import { Column, ColumnsDocument } from "@lateral/editor/extensions/column"
 import { draggedWidth, setColumnWidth } from "@lateral/editor/extensions/column-resize"

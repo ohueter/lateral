@@ -1,4 +1,5 @@
 import type { EditorView } from "@tiptap/pm/view"
+import { COLUMN_DRAG } from "@lateral/config/editor"
 import { moveColumn } from "@lateral/editor/extensions/moves"
 import { centerColumn, columnElements, edgePull, scrollerOf, speedUp, steadyScroll } from "@lateral/editor/extensions/scroll"
 import { firstColumnIndex, introduction } from "@lateral/editor/extensions/title"
@@ -16,11 +17,7 @@ import { firstColumnIndex, introduction } from "@lateral/editor/extensions/title
  * the real elements around, and the editor owns these elements.
  */
 
-const EDGE = 96 // px from the canvas edge where dragging starts to scroll
-// How fast the scrolling picks up where that zone begins, in px per second
-// for a full zone's width. At the edge itself it is twice this.
-const SPEED = 1080
-const GHOST_SCALE = 0.6
+const { scrollEdge: EDGE, scrollSpeed: SPEED, ghostScale: GHOST_SCALE } = COLUMN_DRAG
 
 /**
  * Where each column's left edge is, counted from the start of the row, when
