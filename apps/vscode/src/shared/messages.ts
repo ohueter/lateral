@@ -1,3 +1,5 @@
+import type { Place } from "@lateral/editor/model/place"
+
 /**
  * The messages between the extension, which runs in VS Code, and the
  * webview, which runs the editor. The file itself is VS Code's: the webview
@@ -15,6 +17,8 @@ export type ToWebview = {
   widths: (number | null)[]
   /** An address for the file's folder, ending in "/", for pictures next to the file. */
   folder: string
+  /** Where the person was when the file was last open in Lateral, if known. */
+  place: Place | null
 }
 
 /** From the webview to the extension. */
@@ -24,5 +28,7 @@ export type FromWebview =
   | { type: "edit"; text: string }
   /** The column widths changed. */
   | { type: "widths"; widths: (number | null)[] }
+  /** Where the person is now: the cursor and the column in view. */
+  | { type: "place"; place: Place }
   /** A link was opened. `href` is as written in the file. */
   | { type: "openLink"; href: string }

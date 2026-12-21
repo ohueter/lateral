@@ -307,7 +307,7 @@ export function LateralEditor({
   }, [editor, canvas, initialPlace, openedAtAnchor])
 
   // Where the person is, a moment after the cursor or the view moved, and
-  // when the page is left.
+  // when the page is left or hidden.
   const placeChanged = useRef(onPlaceChange)
   useEffect(() => {
     placeChanged.current = onPlaceChange
@@ -327,14 +327,20 @@ export function LateralEditor({
     const now = () => {
       if (timer !== undefined) report()
     }
+    // A VS Code tab that is closed may take its page away without pagehide.
+    const hidden = () => {
+      if (document.visibilityState === "hidden") now()
+    }
     editor.on("selectionUpdate", soon)
     canvas.addEventListener("scroll", soon, { passive: true })
     window.addEventListener("pagehide", now)
+    document.addEventListener("visibilitychange", hidden)
     return () => {
       now()
       editor.off("selectionUpdate", soon)
       canvas.removeEventListener("scroll", soon)
       window.removeEventListener("pagehide", now)
+      document.removeEventListener("visibilitychange", hidden)
     }
   }, [editor, canvas])
 

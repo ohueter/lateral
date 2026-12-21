@@ -1,5 +1,6 @@
 import * as vscode from "vscode"
 import { linkTarget } from "@lateral/vscode/shared/links"
+import type { Place } from "@lateral/editor/model/place"
 import type { FromWebview, ToWebview } from "@lateral/vscode/shared/messages"
 import { textChange } from "@lateral/vscode/shared/text-change"
 
@@ -37,6 +38,10 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
     }
 
     const widthsKey = `lateral.widths:${document.uri.toString()}`
+    // Where the person was in this file, to go back there when it is opened
+    // again, as VS Code does for a text file. Kept with the workspace, like
+    // the widths.
+    const placeKey = `lateral.place:${document.uri.toString()}`
 
     const load = () => {
       const message: ToWebview = {
@@ -45,6 +50,7 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
         fileName: document.uri.path.split("/").pop() ?? "",
         widths: this.context.workspaceState.get<(number | null)[]>(widthsKey) ?? [],
         folder: `${webview.asWebviewUri(folder).toString()}/`,
+        place: this.context.workspaceState.get<Place>(placeKey) ?? null,
       }
       void webview.postMessage(message)
     }
@@ -79,6 +85,8 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
             return apply(message.text)
           case "widths":
             return void this.context.workspaceState.update(widthsKey, message.widths)
+          case "place":
+            return void this.context.workspaceState.update(placeKey, message.place)
           case "openLink":
             return void openLink(folder, message.href)
         }

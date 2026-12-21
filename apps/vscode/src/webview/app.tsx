@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { WRITE_DELAY_MS } from "@lateral/config/vscode"
 import { ownColumnWidth } from "@lateral/editor/model/columns"
 import { readSource, type SourceFile, writeSource } from "@lateral/editor/model/write-back"
+import type { Place } from "@lateral/editor/extensions/place"
 import type { EditorHost } from "@lateral/editor/ui/editor-host"
 import { LateralEditor } from "@lateral/editor/ui/lateral-editor"
 import type { ToWebview } from "@lateral/vscode/shared/messages"
@@ -17,10 +18,12 @@ import { vscode } from "@lateral/vscode/webview/vscode-api"
  * The first text opens the editor. A text changed elsewhere later (in a
  * text editor next to this one, by undo in VS Code, by git, on disk) is
  * brought into the open editor as one change, so the view and the cursor
- * stay where they are.
+ * stay where they are. Opened again, the file opens where the person was
+ * (the extension keeps the place per file).
  */
 export function App() {
   const [loaded, setLoaded] = useState<SourceFile | null>(null)
+  const [place, setPlace] = useState<Place | null>(null)
   const [newer, setNewer] = useState<{ content: JSONContent; title: string } | undefined>(undefined)
   const [folder, setFolder] = useState<string | null>(null)
 
@@ -89,6 +92,7 @@ export function App() {
       title.current = next.doc.title
       content.current = next.doc.content
       knownWidths.current = JSON.stringify(message.widths)
+      setPlace(message.place)
       setLoaded(next)
     }
     window.addEventListener("message", onMessage)
@@ -120,6 +124,8 @@ export function App() {
         initialContent={loaded.doc.content}
         initialTitle={loaded.doc.title}
         newerContent={newer}
+        initialPlace={place}
+        onPlaceChange={(next) => vscode.postMessage({ type: "place", place: next })}
         host={vsCodeHost(folder)}
         onTitleChange={(next) => {
           title.current = next
