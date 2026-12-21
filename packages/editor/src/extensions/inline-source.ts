@@ -39,6 +39,7 @@ export const KINDS = [
   "underline",
   "superscript",
   "subscript",
+  "kbd",
   "bold",
   "italic",
   "strike",
@@ -55,6 +56,7 @@ const KIND_OF_TOKEN: Record<string, Kind> = {
   underline: "underline",
   superscript: "superscript",
   subscript: "subscript",
+  kbd: "kbd",
   strong: "bold",
   em: "italic",
   del: "strike",
@@ -62,7 +64,7 @@ const KIND_OF_TOKEN: Record<string, Kind> = {
 }
 
 /** Markdown has no characters for these, so the file has HTML tags. */
-const TAGS: Partial<Record<Kind, string>> = { underline: "u", superscript: "sup", subscript: "sub" }
+const TAGS: Partial<Record<Kind, string>> = { underline: "u", superscript: "sup", subscript: "sub", kbd: "kbd" }
 
 export const sameLink = (a: Link | null | undefined, b: Link | null | undefined) =>
   a && b ? a.href === b.href && a.title === b.title : !a && !b

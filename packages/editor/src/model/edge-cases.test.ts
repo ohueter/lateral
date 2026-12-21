@@ -53,7 +53,9 @@ describe("content that used to change", () => {
   })
 
   test.each([
-    ["a key", "Press <kbd>Ctrl</kbd> + <kbd>C</kbd> now.\n"],
+    ["keys", "Press <kbd>Ctrl</kbd> + <kbd>C</kbd> now.\n"],
+    ["keys inside a key", "Copy: <kbd><kbd>Ctrl</kbd>+<kbd>C</kbd></kbd>.\n"],
+    ["a key with attributes", '<kbd class="big">Esc</kbd> and <kbd>\n'],
     ["an anchor", 'See <a name="top"></a>here and <a href="#top" target="_self">up</a>.\n'],
     ["a styled word", 'A <span style="color: red">red</span> word.\n'],
     ["a sized picture", 'Logo <img src="logo.png" width="100" alt="Logo"> here.\n'],
@@ -69,6 +71,16 @@ describe("content that used to change", () => {
     const json = JSON.stringify(parseMarkdown("H<sub>2</sub>O <https://example.com> 1 < 2\n").content)
     expect(json).not.toContain("rawInline")
     expect(json).toContain("subscript")
+  })
+
+  test("keys are drawn as keys; keys inside a key too, the outer tags stay source", () => {
+    const marked = (markdown: string) =>
+      (parseMarkdown(markdown).content.content?.[0].content?.[0].content ?? []).map((node) =>
+        node.type === "rawInline" ? `‹${node.attrs?.source}›` : `${node.text}${node.marks?.some((m) => m.type === "kbd") ? "[kbd]" : ""}`,
+      )
+    expect(marked("Press <kbd>Ctrl</kbd> + <kbd>C</kbd>\n")).toEqual(["Press ", "Ctrl[kbd]", " + ", "C[kbd]"])
+    expect(marked("<kbd><kbd>Ctrl</kbd>+<kbd>C</kbd></kbd>\n")).toEqual(["‹<kbd>›", "Ctrl[kbd]", "+", "C[kbd]", "‹</kbd>›"])
+    expect(marked('<kbd class="big">Esc</kbd>\n')).toEqual(['‹<kbd class="big">›', "Esc", "‹</kbd>›"])
   })
 
   test("a code block that contains a fence", () => {

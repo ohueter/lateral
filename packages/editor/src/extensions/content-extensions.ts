@@ -21,6 +21,7 @@ import { HtmlBlock } from "@lateral/editor/extensions/html-block"
 import { MarkdownImage } from "@lateral/editor/extensions/image"
 import { CharacterNames, RawInline } from "@lateral/editor/extensions/raw-inline"
 import { Emoji } from "@lateral/editor/extensions/emoji"
+import { Key } from "@lateral/editor/extensions/key"
 import { linkEnd } from "@lateral/editor/model/syntax"
 
 /**
@@ -61,8 +62,9 @@ const readAsSource = { addInputRules: () => [] }
  * it the two tags are separate pieces of HTML, and typed text could not be
  * read as superscript.
  */
-function tagTokenizer(name: string, tag: string) {
+function tagTokenizer(name: string, tag: string, { nested = true } = {}) {
   const opening = new RegExp(`^<${tag}>`, "i")
+  const openingInside = new RegExp(`<${tag}[\\s>]`, "i")
   return {
     name,
     level: "inline" as const,
@@ -80,6 +82,9 @@ function tagTokenizer(name: string, tag: string) {
         } else if (!match[0].startsWith("\\")) {
           const text = src.slice(from, match.index)
           if (!text) return undefined
+          // Without nesting, an outer pair stays source text: its own tags
+          // are left to the next reader, and the keys inside are read.
+          if (!nested && openingInside.test(text)) return undefined
           return {
             type: name,
             raw: src.slice(0, delimiters.lastIndex),
@@ -244,6 +249,17 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
     }),
     HtmlBlock,
     RawInline,
+    // After RawInline: the markdown reader tries the last one first, and
+    // RawInline keeps any `<kbd>` this one does not read.
+    Key.extend({
+      markdownTokenizer: tagTokenizer("kbd", "kbd", { nested: false }),
+      parseMarkdown(token, helpers) {
+        return helpers.applyMark("kbd", helpers.parseInline(token.tokens || []))
+      },
+      renderMarkdown(node, helpers) {
+        return `<kbd>${helpers.renderChildren(node)}</kbd>`
+      },
+    }),
     Emoji,
     CharacterNames,
   ]

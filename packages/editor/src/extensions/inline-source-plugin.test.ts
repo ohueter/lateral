@@ -456,6 +456,17 @@ describe("highlight, underline, superscript and subscript", () => {
     expect(file()).toBe("x ==a== <u>b</u> c<sup>d</sup> e<sub>f</sub> g")
   })
 
+  test("a key shows its tags at the cursor, and can be typed", () => {
+    editing("Press <kbd>Ctrl</kbd> now")
+    cursorBehind("Press Ctrl now", "Press Ct")
+    expect(shown()).toBe("Press <kbd>Ct|rl</kbd> now")
+    cursorBehind("Press <kbd>Ctrl</kbd> now", "Press <kbd>Ctrl</kbd> n")
+    expect(shown()).toBe("Press Ctrl n|ow")
+    type(" <kbd>Esc</kbd>")
+    expect(formatted()).toBe("Press Ctrl[kbd] n ‹<kbd>›Esc[kbd]‹</kbd>›ow")
+    expect(file()).toBe("Press <kbd>Ctrl</kbd> n <kbd>Esc</kbd>ow")
+  })
+
   test("a tag that loses a character is text again", () => {
     editing("a <u>b</u> c")
     cursorBehind("a b c", "a b")
