@@ -233,15 +233,15 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
-> [!bug] LAT-33 VS Code: the view jumps to the first column when the file changes elsewhere
-> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
-> Commits `e94db9a`, `315e242`
+## Done
+
+> [!done]- LAT-33 VS Code: the view jumps to the first column when the file changes elsewhere
+> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
+> Commits `e94db9a`, `315e242`, `a39594f`
 >
 > When the file changes outside Lateral (in a text editor next to it, by git, on disk), the webview starts a new editor with the new text (`app.tsx`), and the view goes back to the first column. Keep the column in view and the cursor, or apply only the change to the open editor.
 > Decided: apply only the change to the open editor, so that from the user's side it is like hot reloading in a web framework: the view, the cursor and the undo history stay.
-> Built: only what differs changes (`replace-content.ts`). Tried in VS Code for the Web: the view and the cursor stayed, Cmd+Z took back only one's own typing. Switching tabs jumped back too: a hidden tab now keeps its editor. To try in desktop VS Code: extension 0.1.2.
-
-## Done
+> Built: only what differs changes (`replace-content.ts`). Tried in VS Code for the Web: the view and the cursor stayed, Cmd+Z took back only one's own typing. Switching tabs jumped back too: a hidden tab now keeps its editor. Tried in desktop VS Code with extension 0.1.2: works.
 
 > [!done]- LAT-14 The VS Code extension in VS Code for the Web
 > :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
