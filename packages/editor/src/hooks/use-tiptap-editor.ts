@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/react"
 import { useCurrentEditor, useEditorState } from "@tiptap/react"
 import { useEffect, useState } from "react"
+import { toolbarState } from "@lateral/editor/ui/toolbar-state"
 
 function getActivePageEditor(editor: Editor): Editor | null {
   const storage = editor.storage as unknown as Record<string, unknown>
@@ -9,10 +10,14 @@ function getActivePageEditor(editor: Editor): Editor | null {
   return pages.activeEditor ?? null
 }
 
+/**
+ * The editor of the page. The component renders again when what the toolbar
+ * can show about the cursor or the selection changes (see toolbar-state.ts),
+ * and not with every change: React saves the selection of the focused
+ * editor at every render, which walks through all of a long document.
+ */
 export function useTiptapEditor(providedEditor?: Editor | null): {
   editor: Editor | null
-  editorState?: Editor["state"]
-  canCommand?: Editor["can"]
 } {
   const { editor: coreEditor } = useCurrentEditor()
   const mainEditor = providedEditor ?? coreEditor
@@ -50,20 +55,10 @@ export function useTiptapEditor(providedEditor?: Editor | null): {
     }
   }, [storageEditor])
 
-  const editorState = useEditorState({
+  const shown = useEditorState({
     editor: storageEditor ?? mainEditor,
-    selector(context) {
-      if (!context.editor) {
-        return { editor: null, editorState: undefined, canCommand: undefined }
-      }
-
-      return {
-        editor: context.editor,
-        editorState: context.editor.state,
-        canCommand: context.editor.can,
-      }
-    },
+    selector: ({ editor }) => ({ editor, state: editor && !editor.isDestroyed ? toolbarState(editor) : "" }),
   })
 
-  return editorState ?? { editor: null }
+  return { editor: shown?.editor ?? null }
 }

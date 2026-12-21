@@ -9,6 +9,13 @@ interface Person {
   color: string
 }
 
+const samePeople = (a: readonly Person[], b: readonly Person[]) =>
+  a.length === b.length &&
+  a.every((person, i) => {
+    const other = b[i]
+    return person.clientId === other.clientId && person.name === other.name && person.color === other.color
+  })
+
 /** Everyone with the document open right now, this person first. */
 function usePeople(awareness: Awareness): Person[] {
   const [people, setPeople] = useState<Person[]>([])
@@ -21,7 +28,9 @@ function usePeople(awareness: Awareness): Person[] {
         list.push({ clientId, name: user.name, color: user.color ?? COLORS[0] })
       })
       list.sort((a, b) => Number(b.clientId === awareness.clientID) - Number(a.clientId === awareness.clientID))
-      setPeople(list)
+      // Every key someone presses moves their cursor and comes by here too.
+      // The list only changes when people or their names and colours do.
+      setPeople((shown) => (samePeople(shown, list) ? shown : list))
     }
     read()
     awareness.on("change", read)

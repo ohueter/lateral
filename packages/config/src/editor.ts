@@ -52,6 +52,12 @@ export const MINIMAP = {
    * of the column inside it.
    */
   narrowFrameGrow: 4,
+  /**
+   * When drawing the map takes this long or longer, in ms, as in a very long
+   * document, it is drawn again only after a pause in editing this long.
+   */
+  slow: 4,
+  pause: 300,
 }
 
 /** How many emoji names the list for a `:shortcode:` shows at most. */

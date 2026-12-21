@@ -128,21 +128,38 @@ function lineOf(block: PMNode, start: number): Line {
   return { start, cells, offsets, others, owners }
 }
 
+type Marked = readonly { block: PMNode; start: number }[]
+
 /**
- * The textblocks that hold markers, with the position of their content.
+ * What blocksWithMarkers found in a part of the document. An unchanged part
+ * stays the same object from one change to the next, so of a long document
+ * only the part that changed is searched again.
  */
-function blocksWithMarkers(doc: PMNode, syntax: MarkType): { block: PMNode; start: number }[] {
+const markedInside = new WeakMap<PMNode, Marked>()
+
+/**
+ * The textblocks that hold markers, with the position of their content,
+ * counted from the start of the content of `parent`.
+ */
+function blocksWithMarkers(parent: PMNode, syntax: MarkType): Marked {
+  const known = markedInside.get(parent)
+  if (known) return known
   const found: { block: PMNode; start: number }[] = []
-  doc.descendants((node, pos) => {
-    if (!node.isTextblock) return true
-    if (!reads(node, syntax)) return false
-    let has = false
-    node.forEach((child) => {
-      if (child.marks.some((mark) => mark.type === syntax)) has = true
-    })
-    if (has) found.push({ block: node, start: pos + 1 })
-    return false
+  parent.forEach((child, offset) => {
+    if (child.isTextblock) {
+      if (!reads(child, syntax)) return
+      let has = false
+      child.forEach((inline) => {
+        if (inline.marks.some((mark) => mark.type === syntax)) has = true
+      })
+      if (has) found.push({ block: child, start: offset + 1 })
+    } else if (!child.isLeaf) {
+      for (const { block, start } of blocksWithMarkers(child, syntax)) {
+        found.push({ block, start: offset + 1 + start })
+      }
+    }
   })
+  markedInside.set(parent, found)
   return found
 }
 

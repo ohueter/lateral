@@ -11,6 +11,8 @@ const {
   dragStart: PULL_START,
   narrowMargin: NARROW_MARGIN,
   narrowFrameGrow: NARROW_FRAME_GROW,
+  slow: SLOW,
+  pause: PAUSE,
 } = MINIMAP
 
 interface MinimapProps {
@@ -115,7 +117,10 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       )
     }
 
+    // How long the last drawing took, in ms.
+    let took = 0
     const draw = () => {
+      const started = performance.now()
       const content = contentSize()
       scale = mapScale(content, MAX, MIN_HEIGHT)
       // Where the canvas's top left corner is on screen right now.
@@ -140,8 +145,10 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
 
       const context = picture.getContext("2d")
       if (!context || scale.x === 0) return
-      const colors = getComputedStyle(root)
-      const color = (name: string) => colors.getPropertyValue(name).trim()
+      const style = getComputedStyle(root)
+      const color = (name: string) => style.getPropertyValue(name).trim()
+      // Read once, not for every block.
+      const colors = { column: color("--map-column"), heading: color("--map-heading"), text: color("--map-text") }
 
       all.forEach((column, index) => {
         const rect = rects[index]
@@ -157,7 +164,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
         // when the map is stretched upwards.
         const pixel = { x: 1 / scaleX, y: 1 / scale.y }
 
-        context.fillStyle = color("--map-column")
+        context.fillStyle = colors.column
         context.beginPath()
         context.roundRect(x, y, rect.width, rect.height, { x: 3 * pixel.x, y: 3 * pixel.y })
         context.fill()
@@ -170,7 +177,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
           const blockRect = block.getBoundingClientRect()
           if (blockRect.height === 0) continue
           const isHeading = /^H[1-6]$/.test(block.tagName)
-          context.fillStyle = color(isHeading ? "--map-heading" : "--map-text")
+          context.fillStyle = isHeading ? colors.heading : colors.text
           context.fillRect(
             x + inset,
             blockRect.top - originY,
@@ -181,6 +188,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
         }
       })
       placeFrame()
+      took = performance.now() - started
     }
 
     drawRef.current = draw
@@ -188,6 +196,15 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
     const drawSoon = () => {
       cancelAnimationFrame(request)
       request = requestAnimationFrame(draw)
+    }
+
+    // After an edit: with the next frame, or in a long document, whose map
+    // takes long to draw, after a pause in typing.
+    let pause: number | undefined
+    const drawAfterEdit = () => {
+      if (took < SLOW) return drawSoon()
+      window.clearTimeout(pause)
+      pause = window.setTimeout(drawSoon, PAUSE)
     }
 
     // Moves the view so that the point under the pointer is in the middle.
@@ -250,13 +267,13 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       if (closest) centerColumn(scroller, closest)
     }
 
-    const sizes = new ResizeObserver(drawSoon)
+    const sizes = new ResizeObserver(drawAfterEdit)
     sizes.observe(scroller)
     sizes.observe(editor.view.dom)
     // The slice gets wider or narrower when the map opens or closes.
     const slices = new ResizeObserver(placeFrame)
     slices.observe(slice)
-    editor.on("update", drawSoon)
+    editor.on("update", drawAfterEdit)
     scroller.addEventListener("scroll", placeFrame, { passive: true })
     root.addEventListener("pointerdown", onDown)
     root.addEventListener("pointermove", onMove)
@@ -267,10 +284,11 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
 
     return () => {
       cancelAnimationFrame(request)
+      window.clearTimeout(pause)
       sizes.disconnect()
       slices.disconnect()
       drawRef.current = null
-      editor.off("update", drawSoon)
+      editor.off("update", drawAfterEdit)
       scroller.removeEventListener("scroll", placeFrame)
       root.removeEventListener("pointerdown", onDown)
       root.removeEventListener("pointermove", onMove)

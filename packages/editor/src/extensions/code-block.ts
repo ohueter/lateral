@@ -7,6 +7,7 @@ import { Check, Copy, createElement, type IconNode } from "lucide"
 import { aimFor, indexInField, LINE_START, xInField } from "@lateral/editor/extensions/goal-column"
 import { fenceFor, isClosingFence, readOpeningFence, unfence } from "@lateral/editor/extensions/markers"
 import { copyText } from "@lateral/editor/extensions/clipboard"
+import { codeColours } from "@lateral/editor/extensions/code-colours"
 import { indentCode } from "@lateral/editor/extensions/code-indent"
 
 const lowlight = createLowlight(common)
@@ -59,6 +60,17 @@ export const CodeBlock = CodeBlockLowlight.extend({
     const body = node.content ? helpers.renderChildren(node.content) : ""
     const fence = fenceFor(body)
     return `${fence}${language}\n${body}\n${fence}`
+  },
+
+  addProseMirrorPlugins() {
+    // Tiptap's own colouring reads the whole document after every change;
+    // codeColours reads only what changed. Extending an extension runs its
+    // plugins more than once, so ours is taken out of the parent's too.
+    const others = (this.parent?.() ?? []).filter((plugin) => {
+      const { key } = plugin as unknown as { key: string }
+      return !key.startsWith("lowlight") && !key.startsWith("lateralCodeColours")
+    })
+    return [...others, codeColours(this.name, highlighter)]
   },
 
   addKeyboardShortcuts() {

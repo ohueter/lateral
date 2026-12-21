@@ -115,7 +115,6 @@ export function DocumentPage({ id, identity, onIdentity, onNew, onOpen, busy, ch
       openAt={anchor}
       initialPlace={savedPlace(id)}
       onPlaceChange={(place) => rememberPlace(id, place)}
-      onChange={() => {}}
       onTitleChange={(title) => {
         document.title = title ? `${title} – Lateral` : "Lateral"
         rememberDocument(id, title, { opened: false })

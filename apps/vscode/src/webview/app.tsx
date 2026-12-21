@@ -37,7 +37,9 @@ export function App() {
   // The newest state of the document, readable without rendering again.
   const source = useRef<SourceFile | null>(null)
   const title = useRef("")
-  const content = useRef<JSONContent | null>(null)
+  // Reads the columns from the editor. Only when they are written: it goes
+  // through the whole document.
+  const readContent = useRef<(() => JSONContent) | null>(null)
   // What VS Code has, as far as this webview knows: the text it last got or sent.
   const known = useRef<string | null>(null)
   const knownWidths = useRef("[]")
@@ -46,19 +48,20 @@ export function App() {
   const write = useCallback(() => {
     window.clearTimeout(timer.current)
     timer.current = undefined
-    if (!source.current || !content.current) return
+    if (!source.current || !readContent.current) return
+    const content = readContent.current()
 
     const text = writeSource(source.current, {
       title: title.current,
       frontMatter: source.current.doc.frontMatter,
-      content: content.current,
+      content,
     })
     if (text !== known.current) {
       known.current = text
       vscode.postMessage({ type: "edit", text })
     }
 
-    const widths = JSON.stringify((content.current.content ?? []).map((column) => ownColumnWidth(column.attrs?.width)))
+    const widths = JSON.stringify((content.content ?? []).map((column) => ownColumnWidth(column.attrs?.width)))
     if (widths !== knownWidths.current) {
       knownWidths.current = widths
       vscode.postMessage({ type: "widths", widths: JSON.parse(widths) })
@@ -104,7 +107,7 @@ export function App() {
       withWidths(next.doc.content, message.widths)
       source.current = next
       title.current = next.doc.title
-      content.current = next.doc.content
+      readContent.current = () => next.doc.content
       knownWidths.current = JSON.stringify(message.widths)
       setPlace(message.place)
       setLoaded(next)
@@ -155,8 +158,8 @@ export function App() {
           title.current = next
           writeSoon()
         }}
-        onChange={(next) => {
-          content.current = next
+        onChange={(read) => {
+          readContent.current = read
           writeSoon()
         }}
       />

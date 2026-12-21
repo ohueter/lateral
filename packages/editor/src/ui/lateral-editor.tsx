@@ -40,6 +40,7 @@ import { FollowCursor } from "@lateral/editor/extensions/follow-cursor"
 import { ALONE, InlineSource } from "@lateral/editor/extensions/inline-source-plugin"
 import { CalloutEditing } from "@lateral/editor/extensions/callout"
 import { BlockSteps } from "@lateral/editor/extensions/block-steps"
+import { titleText } from "@lateral/editor/extensions/outline"
 import { MarkdownMarks } from "@lateral/editor/extensions/markdown-marks"
 import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
 import { otherCursors } from "@lateral/editor/extensions/shared"
@@ -98,8 +99,12 @@ interface LateralEditorProps {
   collaboration?: Collaborative
   /** False shows the document without letting it be changed. */
   editable?: boolean
-  /** Called with the columns after every change. */
-  onChange: (content: JSONContent) => void
+  /**
+   * Called after every change. `read` gives the columns as they are when it
+   * is called; it goes through the whole document, so call it only when the
+   * columns are needed.
+   */
+  onChange?: (read: () => JSONContent) => void
   /** Called with the title when it has changed. */
   onTitleChange: (title: string) => void
   /** What stands at the left end of the header row, before the toolbar. */
@@ -234,8 +239,8 @@ export function LateralEditor({
     },
     onUpdate: ({ editor }) => {
       // Outside the editor, the title and the columns are kept apart.
-      const { title, content } = fromEditorContent(editor.getJSON())
-      onChange(content)
+      onChange?.(() => fromEditorContent(editor.getJSON()).content)
+      const title = titleText(editor.state.doc)
       if (title !== reportedTitle.current) {
         reportedTitle.current = title
         onTitleChange(title)
