@@ -25,6 +25,8 @@ import { contentExtensions } from "@lateral/editor/extensions/content-extensions
 import { ImageSources } from "@lateral/editor/extensions/image"
 import { replaceContent } from "@lateral/editor/extensions/replace-content"
 import { goToColumn, scrollerOf } from "@lateral/editor/extensions/scroll"
+import { goToPlace, type Place, placeOf } from "@lateral/editor/extensions/place"
+import { PLACE_REPORT_DELAY_MS } from "@lateral/config/editor"
 import { columnForAnchor } from "@lateral/editor/model/anchors"
 import { LinkClick, openInNewTab } from "@lateral/editor/extensions/link-click"
 import { EmojiPicker } from "@lateral/editor/extensions/emoji"
@@ -80,6 +82,14 @@ interface LateralEditorProps {
    * and goes there again when it changes.
    */
   openAt?: string
+  /**
+   * Where the person was when they last had this document open (see
+   * place.ts). The editor goes back there when it opens, unless `openAt`
+   * names a column. Read once.
+   */
+  initialPlace?: Place | null
+  /** Called, a moment after the cursor or the view has moved, with where the person is now. */
+  onPlaceChange?: (place: Place) => void
   /** Edit a shared document together with others. Read once. */
   collaboration?: Collaborative
   /** False shows the document without letting it be changed. */
@@ -113,6 +123,8 @@ export function LateralEditor({
   initialTitle = "",
   newerContent,
   openAt,
+  initialPlace: initialPlaceProp,
+  onPlaceChange,
   collaboration: collaborationProp,
   editable = true,
   onChange,
@@ -281,6 +293,50 @@ export function LateralEditor({
     })
     return () => cancelAnimationFrame(frame)
   }, [editor, canvas, openAt])
+
+  // Back to where the person was last time, unless the address names a
+  // column. Once, when the editor opens.
+  const [initialPlace] = useState(initialPlaceProp)
+  const [openedAtAnchor] = useState(Boolean(openAt))
+  useEffect(() => {
+    if (!editor || !canvas || !initialPlace || openedAtAnchor) return
+    const frame = requestAnimationFrame(() => {
+      if (!editor.isDestroyed) goToPlace(editor.view, initialPlace)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [editor, canvas, initialPlace, openedAtAnchor])
+
+  // Where the person is, a moment after the cursor or the view moved, and
+  // when the page is left.
+  const placeChanged = useRef(onPlaceChange)
+  useEffect(() => {
+    placeChanged.current = onPlaceChange
+  })
+  useEffect(() => {
+    if (!editor || !canvas) return
+    let timer: number | undefined
+    const report = () => {
+      window.clearTimeout(timer)
+      timer = undefined
+      if (!editor.isDestroyed) placeChanged.current?.(placeOf(editor.view))
+    }
+    const soon = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(report, PLACE_REPORT_DELAY_MS)
+    }
+    const now = () => {
+      if (timer !== undefined) report()
+    }
+    editor.on("selectionUpdate", soon)
+    canvas.addEventListener("scroll", soon, { passive: true })
+    window.addEventListener("pagehide", now)
+    return () => {
+      now()
+      editor.off("selectionUpdate", soon)
+      canvas.removeEventListener("scroll", soon)
+      window.removeEventListener("pagehide", now)
+    }
+  }, [editor, canvas])
 
   return (
     <EditorHostContext.Provider value={host}>

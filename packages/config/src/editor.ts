@@ -127,3 +127,10 @@ export const SWIPE = {
   /** No scrolling for this long after the finger left: the swipe is over. */
   quietMs: 150,
 }
+
+/**
+ * How long the cursor and the view stay still before the editor reports
+ * where the person is (to remember it, see place.ts). Leaving the page
+ * reports at once.
+ */
+export const PLACE_REPORT_DELAY_MS = 500

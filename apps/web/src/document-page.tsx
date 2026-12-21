@@ -7,6 +7,7 @@ import type { Identity } from "@lateral/web/identity"
 import { People } from "@lateral/web/people"
 import { HeaderMenu } from "@lateral/web/header-menu"
 import { forgetDocument, rememberDocument } from "@lateral/web/recent"
+import { forgetPlace, rememberPlace, savedPlace } from "@lateral/web/places"
 import { navigate } from "@lateral/web/route"
 import { Session } from "@lateral/web/session"
 import { ShareButton } from "@lateral/web/share-button"
@@ -60,6 +61,7 @@ export function DocumentPage({ id, identity, onIdentity, onNew, onOpen, busy, ch
       if (event.code === CLOSE_CODES.unknownDocument) {
         provider.disconnect()
         forgetDocument(id)
+        forgetPlace(id)
         setProblem("unknown")
       } else if (event.code === CLOSE_CODES.documentFull) {
         provider.disconnect()
@@ -111,6 +113,8 @@ export function DocumentPage({ id, identity, onIdentity, onNew, onOpen, busy, ch
       collaboration={{ document: session.doc, awareness: session.provider.awareness, user: identity }}
       editable={problem !== "full"}
       openAt={anchor}
+      initialPlace={savedPlace(id)}
+      onPlaceChange={(place) => rememberPlace(id, place)}
       onChange={() => {}}
       onTitleChange={(title) => {
         document.title = title ? `${title} – Lateral` : "Lateral"
