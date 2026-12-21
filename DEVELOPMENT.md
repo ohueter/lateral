@@ -51,10 +51,37 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog S
 
+> [!bug] LAT-25 Box icons not centred vertically in VS Code
+> :orange_circle: P2 · S · created 2026-12-21
+>
+> In the VS Code extension, the icon of an alert or callout is not centred on its title line. Check the website as well.
+
+> [!todo] LAT-21 Investigate: show `<kbd>` as a key?
+> :white_circle: P3 · S · created 2026-12-21
+>
+> `<kbd>` is shown as source text today and written back unchanged. Find out whether showing it as a key fits the rule that markdown shows where the cursor is, and what it would take. The result goes into this card.
+
+> [!todo] LAT-24 Open a document at a column by its anchor in the address
+> :orange_circle: P2 · S · created 2026-12-21
+>
+> An address like `/d/<document>#a6s6fd-a-column-heading` opens the document with that column centred. The anchor is the column's id and the slug of its heading. Only the id finds the column; the slug is there to be read and always follows the heading. The link is copied from the column's menu (LAT-27). LAT-32 uses the same ids.
+> Decided: the id is 6 random characters (a–z, 0–9), made by the server (the document's Durable Object) when it sees a column without one, unique within the document, and kept with the column in the shared document, not in the markdown. Random rather than a hash of the column, because two columns can be alike, such as two new empty ones; with one place making ids, a hash has nothing to add. Only shared documents have an address, so only they get ids. The introduction has none: the address without an anchor opens there.
+> Also to build: a new heading makes a column with a new id; when a column is split, the part with the old heading keeps the old id; a pasted copy gets a new one. An unknown id (its column was deleted or merged into another) falls back to a column with that slug, else to the start.
+>
+> Needed by LAT-32 · Related to LAT-27
+
+> [!todo] LAT-23 Remember the cursor per document
+> :orange_circle: P2 · S · created 2026-12-21
+>
+> Keep the last cursor position and the column in view for each document in the browser's storage, and go back there when the document is opened again.
+> Decided: in the browser's storage, not in the Durable Object. The position is one person's on one device, and the server cannot tell people apart before there are accounts (LAT-29); files opened from disk have no Durable Object. For shared documents keep the position in Yjs's form, so it is still right after others have edited the text.
+
 > [!todo] LAT-1 Measure markdown conversion in a Worker
 > :orange_circle: P2 · S · created 2026-12-21
 >
 > The first step towards the MCP server (LAT-11). The Free plan gives a Worker only a few milliseconds of CPU time per request. Convert a long document to markdown and back inside the Worker and measure whether it fits.
+>
+> Upgrading to a Paid plan now would be fine, if needed.
 >
 > Needed by LAT-11, LAT-32
 
@@ -63,41 +90,56 @@ A card names the cards it is linked to, always on both cards:
 >
 > Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
 
-> [!bug] LAT-25 Box icons not centred vertically in VS Code
-> :orange_circle: P2 · S · created 2026-12-21
->
-> In the VS Code extension, the icon of an alert or callout is not centred on its title line. Check the website as well.
-
-> [!todo] LAT-23 Remember the cursor per document
-> :orange_circle: P2 · S · created 2026-12-21
->
-> Keep the last cursor position and the column in view for each document in the browser's storage, and go back there when the document is opened again.
-
-> [!todo] LAT-24 Open a document at a column by its anchor in the address
-> :orange_circle: P2 · S · created 2026-12-21
->
-> An address ending in `#a-column-heading` opens the document with that column centred. The anchor is made from the column's heading, the way GitHub makes them. LAT-32 uses the same names.
->
-> Needed by LAT-32
-
 > [!todo] LAT-4 Check several cursors in code blocks, tables and the title
 > :white_circle: P3 · S · created 2026-12-15
 >
 > Enter and Tab with several cursors were only tried in paragraphs, headings, lists and quotes.
 
-> [!todo] LAT-21 Investigate: show `<kbd>` as a key?
-> :white_circle: P3 · S · created 2026-12-21
->
-> `<kbd>` is shown as source text today and written back unchanged. Find out whether showing it as a key fits the rule that markdown shows where the cursor is, and what it would take. The result goes into this card.
-
 ## Backlog M
+
+> [!todo] LAT-34 Remove the empty line between blocks as a place for the cursor
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> Since 2026-12-15, the empty line between two paragraphs or other blocks is a place the cursor can stand on: the arrow keys stop there, a click between two blocks goes there, typing there starts a paragraph, and Backspace or Delete there joins two paragraphs into one. Take it out, so the cursor goes straight from one block to the next.
+> The code is in `blank-line.ts` and `blank-line-cursor.ts`, and six other files use it. Afterwards, check up and down, Backspace, Delete and several cursors again. Section 12 of the requirements describes the feature and needs changing too.
+> Decided: remove it everywhere it was added, so also between the blocks of a quote, a box or a list item.
+> History: added in `fd92f15` (columns, quotes, list items) and extended to boxes in `9237ad1`. Built on in `fd69821`, `1445ee1`, `56ed837`, `14955bb`, `a236c4d`, `c458a7f`, `b0c0c89` and `ee300de`. Some of these fixed other things too (`1445ee1`: the up arrow skipping list items), so take the empty line out by hand rather than reverting the commits.
+
+> [!todo] LAT-35 A list of box types while editing a box's marker
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> When the cursor is in the type of a box's marker (`[!note]`), a list opens below it, like the emoji picker: every type with its icon on its background colour, narrowed down while typing, picked with the arrow keys and Enter or with a click.
+> The types and their colours and icons are in `CALLOUT_TYPES` in `callout.ts`. The emoji picker (`emoji.ts`) is built on Tiptap's suggestion plugin, which watches the document's text. A box's marker is not in the text, but is a small field laid over it, like a heading's `#`, so the list has to work with that field.
+> Decided: the list shows all 27 names, also those that only stand for another type (`done` for `success`, `faq` for `question`).
+
+> [!todo] LAT-9 Moving blocks on touch screens
+> :white_circle: P3 · M · created 2026-12-12
+>
+> The grip on a block appears when the mouse points at it, so it never appears on a phone. The dragging itself uses pointer events, which cover touch, but was not tried.
+> The grip's place is already there: every column keeps 2rem free on its left, on all screen sizes, and one grip is moved next to the block under the pointer. Only when it shows is open. Whether a screen has touch is decided by the input (no hover), not by the screen's width: a narrow window on a desktop has a mouse, an iPad has none.
+> To decide before **Ready**: on touch screens, the grip next to the block with the cursor only, or next to every block (perhaps only in the column in view, like a column's grip).
+> Decided: a drag on a touch screen starts only after the grip is held still for a moment (300 ms, as in the list of columns), so a swipe over it still scrolls.
+
+> [!todo] LAT-27 Menu on a column's grip
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> A right click on a column's grip opens a menu: Place before column …, Place after column …, Copy, Cut, Delete. The places list the other columns by their heading. Copy and cut give the column as markdown. In shared documents also Copy link, the address with the column's anchor (LAT-24).
+>
+> Needed by LAT-28 · Related to LAT-24
+
+> [!todo] LAT-28 Menu on a block's grip
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> A right click on the grip of a paragraph or section opens a menu: Move to the start of column …, Append to column …, Copy, Cut, Delete. Built on the same menu as LAT-27.
+>
+> - [ ] Needs LAT-27, the menu on a column's grip
 
 > [!todo] LAT-5 Check the editor in Firefox and Edge
 > :orange_circle: P2 · M · created 2026-12-12
 >
 > Only Chrome and Safari have been tried (NFR-1).
 >
-> - [ ] Typing, markers and the empty line between blocks
+> - [ ] Typing, markers, and up and down between blocks
 > - [ ] Dragging columns and blocks
 > - [ ] Several cursors
 > - [ ] Scroll-snap with a trackpad and a mouse wheel
@@ -118,35 +160,6 @@ A card names the cards it is linked to, always on both cards:
 > Front matter is kept unchanged today, but not shown (FR-21). Show it in a view of its own to the left of the first column, where it can be read and edited, in shared documents too.
 > To decide before **Ready**: edited as YAML text, or as fields.
 
-> [!todo] LAT-27 Menu on a column's grip
-> :orange_circle: P2 · M · created 2026-12-21
->
-> A right click on a column's grip opens a menu: Place before column …, Place after column …, Copy, Cut, Delete. The places list the other columns by their heading. Copy and cut give the column as markdown.
->
-> Needed by LAT-28
-
-> [!todo] LAT-28 Menu on a block's grip
-> :orange_circle: P2 · M · created 2026-12-21
->
-> A right click on the grip of a paragraph or section opens a menu: Move to the start of column …, Append to column …, Copy, Cut, Delete. Built on the same menu as LAT-27.
->
-> - [ ] Needs LAT-27, the menu on a column's grip
-
-> [!todo] LAT-34 Remove the empty line between blocks as a place for the cursor
-> :orange_circle: P2 · M · created 2026-12-21
->
-> Since 2026-12-15, the empty line between two paragraphs or other blocks is a place the cursor can stand on: the arrow keys stop there, a click between two blocks goes there, typing there starts a paragraph, and Backspace or Delete there joins two paragraphs into one. Take it out, so the cursor goes straight from one block to the next.
-> The code is in `blank-line.ts` and `blank-line-cursor.ts`, and six other files use it. Afterwards, check up and down, Backspace, Delete and several cursors again. Section 12 of the requirements describes the feature and needs changing too.
-> Decided: remove it everywhere it was added, so also between the blocks of a quote, a box or a list item.
-> History: added in `fd92f15` (columns, quotes, list items) and extended to boxes in `9237ad1`. Built on in `fd69821`, `1445ee1`, `56ed837`, `14955bb`, `a236c4d`, `c458a7f`, `b0c0c89` and `ee300de`. Some of these fixed other things too (`1445ee1`: the up arrow skipping list items), so take the empty line out by hand rather than reverting the commits.
-
-> [!todo] LAT-35 A list of box types while editing a box's marker
-> :orange_circle: P2 · M · created 2026-12-21
->
-> When the cursor is in the type of a box's marker (`[!note]`), a list opens below it, like the emoji picker: every type with its icon on its background colour, narrowed down while typing, picked with the arrow keys and Enter or with a click.
-> The types and their colours and icons are in `CALLOUT_TYPES` in `callout.ts`. The emoji picker (`emoji.ts`) is built on Tiptap's suggestion plugin, which watches the document's text. A box's marker is not in the text, but is a small field laid over it, like a heading's `#`, so the list has to work with that field.
-> Decided: the list shows all 27 names, also those that only stand for another type (`done` for `success`, `faq` for `question`).
-
 > [!todo] LAT-7 Very large documents
 > :white_circle: P3 · M · created 2026-12-12
 >
@@ -157,20 +170,20 @@ A card names the cards it is linked to, always on both cards:
 >
 > The start page loads all of the editor's code, about 370 kB compressed.
 
-> [!todo] LAT-9 Moving blocks on touch screens
-> :white_circle: P3 · M · created 2026-12-12
->
-> The grip on a block appears when the mouse points at it, so it never appears on a phone. The dragging itself uses pointer events, which cover touch, but was not tried.
-
 > [!todo] LAT-32 Markdown for `Accept: text/markdown`
 > :white_circle: P3 · M · created 2026-12-21
 >
-> A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` never reaches the server, so the column is named another way, for example `?column=a-column-heading`. Needs markdown on the server (LAT-1).
+> A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` never reaches the server, so the column is named another way, for example `?column=a6s6fd`, the column's id from LAT-24. Needs markdown on the server (LAT-1).
 >
 > - [ ] Needs LAT-1, markdown conversion in a Worker
 > - [ ] Needs LAT-24, a column's anchor in the address
 
 ## Backlog L
+
+> [!todo] LAT-22 Footnotes
+> :white_circle: P3 · L · created 2026-12-21
+>
+> Today `[^1]` markers and their text are shown as source text and written back unchanged, not linked to each other. Show markers as numbers, link them to their text, and keep the text in a sensible place: a marker and its text may be in different columns. Writing back only the changed columns must handle that, as it does for link definitions.
 
 > [!todo] LAT-10 Edit documents without a connection
 > :white_circle: P3 · L · created 2026-12-18
@@ -202,11 +215,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > An Electron app, or an installed web app that opens and saves files in place. See section 3 of `IDEAS.md`.
 
-> [!todo] LAT-22 Footnotes
-> :white_circle: P3 · L · created 2026-12-21
->
-> Today `[^1]` markers and their text are shown as source text and written back unchanged, not linked to each other. Show markers as numbers, link them to their text, and keep the text in a sensible place: a marker and its text may be in different columns. Writing back only the changed columns must handle that, as it does for link definitions.
-
 > [!todo] LAT-29 Sign-up and login
 > :white_circle: P3 · L · created 2026-12-21
 >
@@ -237,7 +245,7 @@ A card names the cards it is linked to, always on both cards:
 
 > [!done]- LAT-33 VS Code: the view jumps to the first column when the file changes elsewhere
 > :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
-> Commits `e94db9a`, `315e242`, `a39594f`
+> Commits `e94db9a`, `315e242`, `a0f335e`
 >
 > When the file changes outside Lateral (in a text editor next to it, by git, on disk), the webview starts a new editor with the new text (`app.tsx`), and the view goes back to the first column. Keep the column in view and the cursor, or apply only the change to the open editor.
 > Decided: apply only the change to the open editor, so that from the user's side it is like hot reloading in a web framework: the view, the cursor and the undo history stay.
