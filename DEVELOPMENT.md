@@ -63,13 +63,6 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog M
 
-> [!todo] LAT-35 A list of box types while editing a box's marker
-> :orange_circle: P2 · M · created 2026-12-21
->
-> When the cursor is in the type of a box's marker (`[!note]`), a list opens below it, like the emoji picker: every type with its icon on its background colour, narrowed down while typing, picked with the arrow keys and Enter or with a click.
-> The types and their colours and icons are in `CALLOUT_TYPES` in `callout.ts`. The emoji picker (`emoji.ts`) is built on Tiptap's suggestion plugin, which watches the document's text. A box's marker is not in the text, but is a small field laid over it, like a heading's `#`, so the list has to work with that field.
-> Decided: the list shows all 27 names, also those that only stand for another type (`done` for `success`, `faq` for `question`).
-
 > [!todo] LAT-9 Moving blocks on touch screens
 > :white_circle: P3 · M · created 2026-12-12
 >
@@ -197,6 +190,27 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!todo] LAT-35 A list of box types while editing a box's marker
+> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
+> Commit `ae31900`
+>
+> When the cursor is in the type of a box's marker (`[!note]`), a list opens below it, like the emoji picker: every type with its icon on its background colour, narrowed down while typing, picked with the arrow keys and Enter or with a click.
+> The types and their colours and icons are in `CALLOUT_TYPES` in `callout.ts`. The emoji picker (`emoji.ts`) is built on Tiptap's suggestion plugin, which watches the document's text. A box's marker is not in the text, but is a small field laid over it, like a heading's `#`, so the list has to work with that field.
+> Decided: the list shows all 27 names, also those that only stand for another type (`done` for `success`, `faq` for `question`).
+>
+> ---
+>
+> Built in `callout-type-list.ts`, attached to the marker field in `markdown-marks.ts`. Not on Tiptap's suggestions: they watch the document's text, and the marker is a field.
+>
+> - The list opens while the field's cursor is between `[!` and `]` (or a `|`), and goes when the cursor leaves the type, the field or the editor.
+> - What is in front of the cursor narrows it: names that start with it first, then those that have it elsewhere, in the order of `CALLOUT_TYPES` (GitHub's five first). The box's own type is chosen at first.
+> - Obsidian's other names show "like success" and so on beside them.
+> - Escape closes only the list. Moving the cursor or typing opens it again, and a second Escape leaves the marker as before.
+> - Taking a type keeps capitals (`[!TIP]` → `[!TODO]`), the fold sign and Obsidian's options. The cursor goes behind the `]`.
+> - It is placed under the field, or above it where there is no room below.
+>
+> Tried in Chrome on the box document: click into `[!TIP]`, the arrows, Enter, undo, Escape. The reference document, the tour and the requirements say how to use it. Not tried: the dark theme, and VS Code.
 
 > [!todo] LAT-34 Remove the empty line between blocks as a place for the cursor
 > :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
