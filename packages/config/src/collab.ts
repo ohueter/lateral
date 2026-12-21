@@ -56,6 +56,9 @@ export const MAX_STATE_BYTES = 3_000_000
  * from the document before, and is long over by then. Only many documents
  * in a row meet it. Everyone behind one address counts together, like a
  * class in a school or an office behind one connection.
+ *
+ * The Worker's environment variable DISABLE_RATE_LIMIT=true turns this and
+ * NEW_DOCUMENT_FLOOD_GUARD off. The development server sets it.
  */
 export const NEW_DOCUMENT_LIMIT = {
   free: 10,

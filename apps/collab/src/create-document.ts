@@ -21,9 +21,12 @@ export async function createDocument(request: Request, env: Env): Promise<Respon
     return answer({ error: "forbidden" }, 403)
   }
 
+  const limited = !isTurnedOn(env.DISABLE_RATE_LIMIT)
   const address = await hashedAddress(request.headers.get("CF-Connecting-IP") ?? "unknown")
-  const flood = await env.NEW_DOCUMENT_FLOOD_GUARD.limit({ key: address })
-  if (!flood.success) return tooMany(NEW_DOCUMENT_FLOOD_GUARD.periodSeconds)
+  if (limited) {
+    const flood = await env.NEW_DOCUMENT_FLOOD_GUARD.limit({ key: address })
+    if (!flood.success) return tooMany(NEW_DOCUMENT_FLOOD_GUARD.periodSeconds)
+  }
 
   if (Number(request.headers.get("Content-Length") ?? 0) > MAX_STATE_BYTES) {
     return answer({ error: "tooLarge" }, 413)
@@ -33,9 +36,11 @@ export async function createDocument(request: Request, env: Env): Promise<Respon
   if (!isUsableFirstState(state)) return answer({ error: "invalid" }, 400)
 
   // Counted last, so that a file that is turned away costs nothing.
-  const limit = env.NEW_DOCUMENT_LIMIT.get(env.NEW_DOCUMENT_LIMIT.idFromName(address))
-  const taken = await limit.take()
-  if (!taken.allowed) return tooMany(taken.retryAfterSeconds)
+  if (limited) {
+    const limit = env.NEW_DOCUMENT_LIMIT.get(env.NEW_DOCUMENT_LIMIT.idFromName(address))
+    const taken = await limit.take()
+    if (!taken.allowed) return tooMany(taken.retryAfterSeconds)
+  }
 
   // Two equal ids are next to impossible; trying again costs nothing.
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -43,6 +48,11 @@ export async function createDocument(request: Request, env: Env): Promise<Respon
     if (await documentStub(env, id).create(state)) return answer({ id }, 201)
   }
   return answer({ error: "noId" }, 500)
+}
+
+/** Whether a switch set as an environment variable is on: "true" or "1". */
+export function isTurnedOn(value: string | undefined): boolean {
+  return value?.trim().toLowerCase() === "true" || value?.trim() === "1"
 }
 
 function tooMany(retryAfterSeconds: number): Response {

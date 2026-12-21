@@ -11,6 +11,11 @@ declare global {
       NEW_DOCUMENT_LIMIT: DurableObjectNamespace<NewDocumentLimit>
       /** Turns away floods of requests for new documents (see NEW_DOCUMENT_FLOOD_GUARD). */
       NEW_DOCUMENT_FLOOD_GUARD: RateLimit
+      /**
+       * "true" (or "1") turns off both limits on new documents. Unset, they
+       * are on. The development server sets it (apps/web/vite.config.ts).
+       */
+      DISABLE_RATE_LIMIT?: string
     }
   }
   type Env = Cloudflare.Env

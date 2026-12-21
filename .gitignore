@@ -31,6 +31,8 @@ build
 
 # Cloudflare: local state of the development server, and build pointers
 .wrangler
+# Cloudflare: the development server's own environment variables
+.dev.vars*
 
 # VS Code for the Web, downloaded by @vscode/test-web (`pnpm web` in apps/vscode)
 .vscode-test-web

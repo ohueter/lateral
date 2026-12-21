@@ -10,7 +10,7 @@ import { lateralAliases } from "../../vite.aliases.ts"
 const repositoryRoot = path.resolve(import.meta.dirname, "../..")
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
     react(),
     tailwindcss(),
@@ -26,6 +26,11 @@ export default defineConfig({
             simple: { limit: NEW_DOCUMENT_FLOOD_GUARD.limit, period: NEW_DOCUMENT_FLOOD_GUARD.periodSeconds },
           },
         ],
+        // No limits on new documents while developing; the build for
+        // deploying leaves this out, so they are on there. To try the limits
+        // here, put DISABLE_RATE_LIMIT=false in a .dev.vars file next to
+        // wrangler.jsonc: it wins over this.
+        ...(command === "serve" && { vars: { DISABLE_RATE_LIMIT: "true" } }),
       },
     }),
     deployFromRepositoryRoot(),
@@ -35,7 +40,7 @@ export default defineConfig({
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
   resolve: { alias: lateralAliases },
-})
+}))
 
 /**
  * The build leaves a note in apps/web/.wrangler/deploy that tells
