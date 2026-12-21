@@ -23,6 +23,7 @@ import { Column, ColumnsDocument, isColumnHeading } from "@lateral/editor/extens
 import { showEdgeWidths } from "@lateral/editor/extensions/column-resize"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
 import { ImageSources } from "@lateral/editor/extensions/image"
+import { replaceContent } from "@lateral/editor/extensions/replace-content"
 import { LinkClick, openInNewTab } from "@lateral/editor/extensions/link-click"
 import { EmojiPicker } from "@lateral/editor/extensions/emoji"
 import { CopyMarkdown } from "@lateral/editor/extensions/clipboard"
@@ -63,6 +64,14 @@ interface LateralEditorProps {
   initialContent?: JSONContent
   /** The title to start with. Like initialContent. */
   initialTitle?: string
+  /**
+   * A newer version of the document from elsewhere, such as the file
+   * changed in a text editor next to Lateral. Each new object is brought
+   * into the open document as one change that replaces only what differs,
+   * so the view, the cursor and undo stay (see replace-content.ts). Not
+   * used when editing together.
+   */
+  newerContent?: { content: JSONContent; title: string }
   /** Edit a shared document together with others. Read once. */
   collaboration?: Collaborative
   /** False shows the document without letting it be changed. */
@@ -94,6 +103,7 @@ interface LateralEditorProps {
 export function LateralEditor({
   initialContent,
   initialTitle = "",
+  newerContent,
   collaboration: collaborationProp,
   editable = true,
   onChange,
@@ -207,6 +217,13 @@ export function LateralEditor({
   useEffect(() => {
     if (editor && editor.isEditable !== editable) editor.setEditable(editable)
   }, [editor, editable])
+
+  // A newer version from elsewhere: only what differs changes.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed || !newerContent || collaboration) return
+    const tr = replaceContent(editor.state, newerContent.content, newerContent.title)
+    if (tr) editor.view.dispatch(tr)
+  }, [editor, newerContent, collaboration])
   // The canvas element, once it exists. The minimap and the list of columns
   // watch and scroll it.
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)

@@ -9,19 +9,19 @@ import { LateralEditor } from "@lateral/editor/ui/lateral-editor"
 import type { ToWebview } from "@lateral/vscode/shared/messages"
 import { vscode } from "@lateral/vscode/webview/vscode-api"
 
-interface Loaded {
-  source: SourceFile
-  /** Counts loads, so that a new text starts a new editor. */
-  key: number
-}
-
 /**
  * The editor inside VS Code. VS Code sends the file's text; every change
  * goes back as the file's new text, in which unchanged columns keep their
  * text exactly as it was (see write-back.ts).
+ *
+ * The first text opens the editor. A text changed elsewhere later (in a
+ * text editor next to this one, by undo in VS Code, by git, on disk) is
+ * brought into the open editor as one change, so the view and the cursor
+ * stay where they are.
  */
 export function App() {
-  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const [loaded, setLoaded] = useState<SourceFile | null>(null)
+  const [newer, setNewer] = useState<{ content: JSONContent; title: string } | undefined>(undefined)
   const [folder, setFolder] = useState<string | null>(null)
 
   // The newest state of the document, readable without rendering again.
@@ -72,13 +72,24 @@ export function App() {
       window.clearTimeout(timer.current)
       timer.current = undefined
       const next = readSource(message.text, message.fileName)
+      known.current = message.text
+
+      if (source.current) {
+        // The editor is open: the new text is what unchanged columns are
+        // written back from from now on, and the editor gets only what
+        // changed. Its widths stay. Writing back after that change gives
+        // the text VS Code has, so nothing is sent back.
+        source.current = next
+        setNewer({ content: next.doc.content, title: next.doc.title })
+        return
+      }
+
       withWidths(next.doc.content, message.widths)
       source.current = next
       title.current = next.doc.title
       content.current = next.doc.content
-      known.current = message.text
       knownWidths.current = JSON.stringify(message.widths)
-      setLoaded((last) => ({ source: next, key: (last?.key ?? 0) + 1 }))
+      setLoaded(next)
     }
     window.addEventListener("message", onMessage)
     vscode.postMessage({ type: "ready" })
@@ -106,9 +117,9 @@ export function App() {
   return (
     <div className="flex h-dvh flex-col">
       <LateralEditor
-        key={loaded.key}
-        initialContent={loaded.source.doc.content}
-        initialTitle={loaded.source.doc.title}
+        initialContent={loaded.doc.content}
+        initialTitle={loaded.doc.title}
+        newerContent={newer}
         host={vsCodeHost(folder)}
         onTitleChange={(next) => {
           title.current = next

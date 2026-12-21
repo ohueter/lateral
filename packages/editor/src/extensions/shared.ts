@@ -13,13 +13,21 @@ export function isFromSharedDocument(tr: Transaction): boolean {
 }
 
 /**
+ * Set on a change that brings in a newer version of the document from
+ * elsewhere, such as the file changed in a text editor next to Lateral
+ * (see replace-content.ts).
+ */
+export const FROM_ELSEWHERE = "lateralFromElsewhere"
+
+/**
  * Whether a change only puts back or passes on what was decided elsewhere:
- * undo and redo, or a change from the shared document. The rules that
- * react to typing leave these alone. Every editor repairs only its own
- * changes, or all connected editors would repair the same thing at once.
+ * undo and redo, a change from the shared document, or a newer version of
+ * the file. The rules that react to typing leave these alone. Every editor
+ * repairs only its own changes, or all connected editors would repair the
+ * same thing at once.
  */
 export function isUndoOrRemote(tr: Transaction): boolean {
-  return Boolean(tr.getMeta("history$")) || isFromSharedDocument(tr)
+  return Boolean(tr.getMeta("history$")) || isFromSharedDocument(tr) || Boolean(tr.getMeta(FROM_ELSEWHERE))
 }
 
 /** Where the other people's cursors are in this editor's document. */

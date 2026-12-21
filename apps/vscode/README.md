@@ -30,6 +30,10 @@ whole file is written that way.
 
 Column widths are kept by VS Code for the workspace, not in the file.
 
+When the file changes elsewhere, in the text view next to Lateral, by git or on
+disk, Lateral changes only what changed. The view stays where it is, the cursor
+keeps its place, and Cmd+Z still undoes your own earlier changes.
+
 ## Keys
 
 A key Lateral uses does what Lateral does: Cmd+Z undoes in Lateral, Cmd+B
