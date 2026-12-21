@@ -35,7 +35,7 @@ const ids = (doc: Y.Doc) =>
     .map((node) => node.getAttribute(COLUMN_ID_ATTRIBUTE) ?? null)
 
 /** Ids from a list, in order, so tests know what comes. */
-const counting = (...list: string[]) => () => list.shift() ?? "zzzzzz"
+const counting = (...list: string[]) => () => list.shift() ?? "ffffff"
 
 describe("column ids", () => {
   it("gives every column with a heading an id, but not the introduction", () => {

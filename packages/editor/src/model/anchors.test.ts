@@ -35,27 +35,27 @@ function found(doc: PMNode, anchor: string): string | null {
 }
 
 describe("column anchors", () => {
-  const doc = documentWith(md, [null, "bcdfgh", "jkmnpq"])
+  const doc = documentWith(md, [null, "0a1b2c", "3d4e5f"])
 
   test("are the id and the heading's slug", () => {
-    expect(columnAnchor("bcdfgh", "First steps")).toBe("bcdfgh-first-steps")
-    expect(columnAnchor("bcdfgh", "")).toBe("bcdfgh")
+    expect(columnAnchor("0a1b2c", "First steps")).toBe("0a1b2c-first-steps")
+    expect(columnAnchor("0a1b2c", "")).toBe("0a1b2c")
     expect(slugOf("Ünïcode & more!")).toBe("ünïcode--more")
   })
 
   test("the id finds the column, whatever the slug says", () => {
-    expect(found(doc, "bcdfgh-first-steps")).toBe("First steps")
-    expect(found(doc, "#jkmnpq-an-old-heading")).toBe("Ünïcode & more!")
-    expect(found(doc, "jkmnpq")).toBe("Ünïcode & more!")
+    expect(found(doc, "0a1b2c-first-steps")).toBe("First steps")
+    expect(found(doc, "#3d4e5f-an-old-heading")).toBe("Ünïcode & more!")
+    expect(found(doc, "3d4e5f")).toBe("Ünïcode & more!")
   })
 
   test("as the browser gives it, percent-encoded", () => {
-    expect(found(doc, encodeURIComponent("jkmnpq-ünïcode--more"))).toBe("Ünïcode & more!")
+    expect(found(doc, encodeURIComponent("3d4e5f-ünïcode--more"))).toBe("Ünïcode & more!")
   })
 
   test("an id no column has falls back to the slug", () => {
-    expect(found(doc, "zzzzzz-first-steps")).toBe("First steps")
-    expect(found(doc, "zzzzzz-gone")).toBeNull()
+    expect(found(doc, "ffffff-first-steps")).toBe("First steps")
+    expect(found(doc, "ffffff-gone")).toBeNull()
   })
 
   test("a slug alone, as GitHub writes anchors", () => {

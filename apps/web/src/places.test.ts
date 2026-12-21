@@ -4,7 +4,7 @@ import { RECENT_DOCUMENTS_KEPT } from "@lateral/config/web"
 import type { Place } from "@lateral/editor/extensions/place"
 import { forgetPlace, rememberPlace, savedPlace } from "@lateral/web/places"
 
-const place = (index: number): Place => ({ cursor: { anchor: 3, head: 5 }, column: { id: "bcdfgh", index }, top: 120 })
+const place = (index: number): Place => ({ cursor: { anchor: 3, head: 5 }, column: { id: "0a1b2c", index }, top: 120 })
 
 describe("places in documents", () => {
   beforeEach(() => localStorage.clear())

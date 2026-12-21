@@ -5,9 +5,9 @@ import { contentText } from "@lateral/editor/model/syntax"
 
 /**
  * A column's anchor in a shared document's address:
- * `/d/<document>#k7q2mz-a-column-heading`. The id finds the column (see
+ * `/d/<document>#3fa9c2-a-column-heading`. The id finds the column (see
  * column-ids.ts in the server); the slug of its heading is only there to be
- * read, and is not needed: `#k7q2mz` finds the same column.
+ * read, and is not needed: `#3fa9c2` finds the same column.
  */
 export function columnAnchor(id: string, heading: string): string {
   const slug = slugOf(heading)

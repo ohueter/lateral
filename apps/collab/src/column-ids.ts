@@ -12,7 +12,7 @@ const randomColumnId = customAlphabet(COLUMN_ID_ALPHABET, COLUMN_ID_LENGTH)
 
 /**
  * Gives every column with a heading an id of its own, for links to it
- * (`#k7q2mz-a-column-heading`). Only the server does this, so two people
+ * (`#3fa9c2-a-column-heading`). Only the server does this, so two people
  * can never give the same column two different ids.
  *
  * A column that has an id keeps it. Where two columns have the same one,

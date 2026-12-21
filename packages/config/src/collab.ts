@@ -21,13 +21,13 @@ export function isDocumentId(text: string): boolean {
 
 /**
  * Column ids, the start of a column's anchor in a document's address:
- * `/d/<document>#k7q2mz-a-column-heading`. The server gives each column of a
+ * `/d/<document>#3fa9c2-a-column-heading`. The server gives each column of a
  * shared document one, and it stays the same when the heading changes.
  * Unlike a document id it is no key: it only needs to differ from the other
- * columns of its document. Lower case from the document id's alphabet, so
- * again no words can form.
+ * columns of its document. Hexadecimal, in lower case (decided 2026-12-21).
+ * A few words can form from a to f, such as "decade"; that is accepted.
  */
-export const COLUMN_ID_ALPHABET = "6789bcdfghjkmnpqrtwz"
+export const COLUMN_ID_ALPHABET = "0123456789abcdef"
 export const COLUMN_ID_LENGTH = 6
 
 const COLUMN_ID = new RegExp(`^[${COLUMN_ID_ALPHABET}]{${COLUMN_ID_LENGTH}}$`)
