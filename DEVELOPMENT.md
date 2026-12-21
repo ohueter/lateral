@@ -235,7 +235,7 @@ A card names the cards it is linked to, always on both cards:
 
 > [!bug] LAT-33 VS Code: the view jumps to the first column when the file changes elsewhere
 > :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
-> Commit `e94db9a`
+> Commits `e94db9a`, `315e242`
 >
 > When the file changes outside Lateral (in a text editor next to it, by git, on disk), the webview starts a new editor with the new text (`app.tsx`), and the view goes back to the first column. Keep the column in view and the cursor, or apply only the change to the open editor.
 > Decided: apply only the change to the open editor, so that from the user's side it is like hot reloading in a web framework: the view, the cursor and the undo history stay.
