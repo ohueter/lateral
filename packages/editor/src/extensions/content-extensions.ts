@@ -99,6 +99,56 @@ function tagTokenizer(name: string, tag: string, { nested = true } = {}) {
 }
 
 /**
+ * Tiptap's reader for task lists is tried at the start of every block, and
+ * each time it first splits the whole rest of the document into lines
+ * (`parseIndentedBlocks` in @tiptap/core), only to find that most blocks
+ * are no task list. That made reading take quadratic time: a 1 MB file
+ * took over a second. This asks first whether the block starts like a
+ * task list (its first line that is not empty, as Tiptap reads it), and
+ * only then hands over to Tiptap.
+ */
+const TASK_LIST_START = /^(?:[^\S\n]*\n)*[^\S\n]*[-+*][^\S\n]+\[[ xX]\][^\S\n]/
+
+function onlyAtTaskList<T extends { tokenize: (src: string, ...rest: never[]) => unknown } | undefined>(tokenizer: T): T {
+  if (!tokenizer) return tokenizer
+  return {
+    ...tokenizer,
+    tokenize: (src: string, ...rest: never[]) => (TASK_LIST_START.test(src) ? tokenizer.tokenize(src, ...rest) : undefined),
+  }
+}
+
+/**
+ * Tiptap's reader for tables also splits the whole rest of the document
+ * into lines: to look at two lines for its start, which is asked at every
+ * paragraph, and to count a table's lines. It only ever needs the text up
+ * to the first empty line, so it gets no more (the two characters of the
+ * empty line included, for the count).
+ */
+function onlyTheTable<
+  T extends
+    | { start?: unknown; tokenize: (src: string, ...rest: never[]) => unknown }
+    | undefined,
+>(tokenizer: T): T {
+  if (!tokenizer) return tokenizer
+  const { start } = tokenizer
+  return {
+    ...tokenizer,
+    start:
+      typeof start === "function"
+        ? (src: string) => {
+            const first = src.indexOf("\n")
+            const second = first < 0 ? -1 : src.indexOf("\n", first + 1)
+            return start(second < 0 ? src : src.slice(0, second))
+          }
+        : start,
+    tokenize: (src: string, ...rest: never[]) => {
+      const blank = src.indexOf("\n\n")
+      return tokenizer.tokenize(blank < 0 ? src : src.slice(0, blank + 2), ...rest)
+    },
+  }
+}
+
+/**
  * A quote whose first line starts with `[!type]` is a box (see callout.ts).
  * This is decided while reading, where it still shows whether an empty line
  * follows the first line.
@@ -218,13 +268,14 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
       },
     }),
     HorizontalRule,
-    TaskList,
+    TaskList.extend({ markdownTokenizer: onlyAtTaskList(TaskList.config.markdownTokenizer) }),
     TaskItem.configure({ nested: true }),
     MarkdownImage,
     TableKit.configure({ table: false }),
     // The standard table export adds an empty line above and below, on top of
     // the ones every block gets. Leave those out.
     Table.extend({
+      markdownTokenizer: onlyTheTable(Table.config.markdownTokenizer),
       renderMarkdown: (node, helpers) => renderTableToMarkdown(node, helpers).trim(),
     }),
     Highlight.extend(readAsSource),
