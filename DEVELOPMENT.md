@@ -51,15 +51,6 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog S
 
-> [!todo] LAT-1 Measure markdown conversion in a Worker
-> :orange_circle: P2 · S · created 2026-12-21
->
-> The first step towards the MCP server (LAT-11). The Free plan gives a Worker only a few milliseconds of CPU time per request. Convert a long document to markdown and back inside the Worker and measure whether it fits.
->
-> Upgrading to a Paid plan now would be fine, if needed.
->
-> Needed by LAT-11, LAT-32
-
 > [!warning] LAT-2 Publish the VS Code extension on the Marketplace
 > :orange_circle: P2 · S · created 2026-12-18
 >
@@ -214,6 +205,31 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!todo] LAT-1 Measure markdown conversion in a Worker
+> :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
+> No commits: the measurement was temporary.
+>
+> The first step towards the MCP server (LAT-11). The Free plan gives a Worker only a few milliseconds of CPU time per request. Convert a long document to markdown and back inside the Worker and measure whether it fits.
+>
+> Upgrading to a Paid plan now would be fine, if needed.
+>
+> Measured 2026-12-21 in workerd (Cloudflare's runtime, run locally through Miniflare), in milliseconds, warm (first request in brackets). Shared form → markdown is reading a document, markdown → shared form is writing one:
+>
+> | Document             | Markdown | Shared form | Shared form → markdown | Markdown → shared form |
+> | -------------------- | -------- | ----------- | ---------------------- | ---------------------- |
+> | REQUIREMENTS.md      | 70 KB    | 117 KB      | 7 (16)                 | 12 (35)                |
+> | 14 × that            | 978 KB   | 1.6 MB      | 105                    | 780                    |
+> | 60 tables of 50 rows | 188 KB   | 1.7 MB      | 130                    | 155                    |
+>
+> - The editor's code runs in a Worker unchanged: no browser parts are needed. Bundled it adds 0.9 MB (290 KB compressed); the limit is 64 MB.
+> - Free gives a Worker 10 ms of CPU per request. Reading an average document fits only just, the first request after a pause does not, and writing does not.
+> - A Durable Object gets 30 s per request and per WebSocket message (Cloudflare's limits page gives no other number for Free). The Document object already holds the shared form, so reading there is only the right-hand side of the table. Suggested: the Worker passes the request to the document's Durable Object, which converts.
+> - Paid ( a month, 30 million CPU ms included) makes any of it fit, also in the Worker.
+> - Reading markdown is quadratic: twice the text takes 3.4 times as long (1 MB: 0.7 s here, 1.2 s in Node). The cause is in Tiptap: `parseIndentedBlocks` in `@tiptap/core`, used for list items, splits the whole rest of the document into lines each time it is tried. It also slows opening big files in the browser. A fix of its own.
+> - Not measured on Cloudflare itself: locally, CPU time is not limited. The first real request (LAT-32) shows it in the dashboard.
+>
+> Needed by LAT-11, LAT-32
 
 > [!todo] LAT-23 Remember the cursor per document
 > :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
