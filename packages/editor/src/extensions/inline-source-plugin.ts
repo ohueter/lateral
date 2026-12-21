@@ -339,6 +339,22 @@ interface Since {
   mapping: Mapping
   /** Whether text was changed, and not only formatting or the selection. */
   text: boolean
+  /** The formatting that was switched off for the text typed since. */
+  off?: readonly Kind[]
+}
+
+/**
+ * The formatting the cursor is in but which was switched off for what is
+ * typed next, as with Cmd+B at the end of a bold word.
+ */
+function switchedOff(state: EditorState): Kind[] {
+  const { storedMarks, selection } = state
+  if (!storedMarks) return []
+  return selection.$from
+    .marks()
+    .filter((mark) => mark.type.name !== "link" && !mark.type.isInSet(storedMarks))
+    .map((mark) => mark.type.name)
+    .filter(isKind)
 }
 
 export const inlineSourceKey = new PluginKey("lateralInlineSource")
@@ -515,7 +531,15 @@ export function readTyped(state: EditorState, since: Since, who: MarkerOwners = 
   // until the text says so.
   const cells = withChanges(line, since).map((cell) => (cell.fresh ? { ...cell, marker: null } : cell))
   const tr = state.tr
-  const next = keepOthers(line, othersMarkers(line, who), reread(cells, explained)).cells
+  // Typed in front of the closing marker, but with its formatting switched
+  // off: it does not get it. The markers then move (see `settle`).
+  const off = since.off ?? []
+  const reading = reread(cells, explained).map((cell) =>
+    cell.fresh && cell.kinds.some((kind) => off.includes(kind))
+      ? { ...cell, kinds: cell.kinds.filter((kind) => !off.includes(kind)) }
+      : cell,
+  )
+  const next = keepOthers(line, othersMarkers(line, who), reading).cells
   if (!apply(tr, line, next, syntax, who)) return null
   if (state.storedMarks) tr.setStoredMarks(state.storedMarks)
   return tr.setMeta(inlineSourceKey, "read")
@@ -668,6 +692,7 @@ export const InlineSource = TiptapMark.create<{ owners: MarkerOwners }>({
             for (const map of tr.mapping.maps) since.mapping.appendMap(map)
             if (isTextChange(tr)) since.text = true
           }
+          if (since.text && !since.off?.length) since.off = switchedOff(oldState)
           // While a character is put together from several keys (an accent,
           // a backtick on some keyboards) the text must not change under it.
           if (view?.composing) {

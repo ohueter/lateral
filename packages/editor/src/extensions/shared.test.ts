@@ -188,6 +188,20 @@ describe("editing together", () => {
     expect(paragraphWith(a, "bold")).toBe("The bold word")
   })
 
+  test("bold switched off at the end of a word stays off, also after undo", async () => {
+    const { a, b, docs } = twoPeople("# Plan\n\nThe **bold**")
+    await settled()
+    cursorIn(a, "bold", 4)
+    a.commands.toggleBold()
+    for (const ch of " no") a.view.dispatch(a.state.tr.insertText(ch))
+    expect(aroundCursor(a)).toBe("The bold no|")
+    expect(b.getJSON()).toEqual(a.getJSON())
+    expect(file(docs[1])).toBe("# Plan\n\nThe **bold** no")
+    a.commands.undo()
+    await settled()
+    expect(file(docs[1])).toBe("# Plan\n\nThe **bold**")
+  })
+
   test("undo and redo leave column widths alone", async () => {
     const { a, b } = twoPeople("# Plan\n\n## One\n\nFirst\n\n## Two\n\nSecond\n\n## Three\n\nThird")
     await settled()

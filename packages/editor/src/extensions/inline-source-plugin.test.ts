@@ -592,3 +592,72 @@ describe("links", () => {
     expect(JSON.stringify(editor.getJSON())).toBe(before)
   })
 })
+
+describe("formatting switched off while typing", () => {
+  const bold = () => editor.commands.toggleBold()
+
+  test("at the end of a bold word, what follows is plain", () => {
+    editing("a")
+    cursorBehind("a", "a")
+    type(" ")
+    bold()
+    type("bold")
+    bold()
+    type(" plain")
+    expect(formatted()).toBe("a bold[bold] plain")
+    expect(file()).toBe("a **bold** plain")
+  })
+
+  test("without a space in between", () => {
+    editing("a **bold**")
+    cursorBehind("a bold", "a bol")
+    move(1)
+    expect(shown()).toBe("a **bold|**")
+    bold()
+    type("x")
+    // The cursor has left the bold word, so its stars are gone.
+    expect(formatted()).toBe("a bold[bold]x")
+    type("y")
+    expect(file()).toBe("a **bold**xy")
+  })
+
+  test("in the middle of a bold word, both halves stay bold", () => {
+    editing("a **bold** b")
+    cursorBehind("a bold b", "a bo")
+    bold()
+    type(" x ")
+    expect(file()).toBe("a **bo** x **ld** b")
+  })
+
+  test("switched off and on again, it goes on", () => {
+    editing("a **bold**")
+    cursorBehind("a bold", "a bol")
+    move(1)
+    bold()
+    bold()
+    type("er")
+    expect(file()).toBe("a **bolder**")
+  })
+
+  test("only what was switched off goes", () => {
+    editing("a ***both***")
+    cursorBehind("a both", "a bot")
+    move(1)
+    bold()
+    type("x")
+    expect(formatted()).toContain("x[italic]")
+    expect(file()).toBe("a ***both**x*")
+  })
+
+  test("undo takes back the typed text, and the word stays bold", () => {
+    editing("a **bold**")
+    cursorBehind("a bold", "a bol")
+    move(1)
+    bold()
+    type("x")
+    editor.commands.undo()
+    expect(file()).toBe("a **bold**")
+    editor.commands.redo()
+    expect(file()).toBe("a **bold**x")
+  })
+})
