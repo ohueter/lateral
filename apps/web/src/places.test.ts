@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { RECENT_DOCUMENTS_KEPT } from "@lateral/config/web"
 import type { Place } from "@lateral/editor/extensions/place"
 import { forgetPlace, rememberPlace, savedPlace } from "@lateral/web/places"
@@ -8,6 +8,7 @@ const place = (index: number): Place => ({ cursor: { anchor: 3, head: 5 }, colum
 
 describe("places in documents", () => {
   beforeEach(() => localStorage.clear())
+  afterEach(() => vi.useRealTimers())
 
   it("are kept per document, and forgotten", () => {
     rememberPlace("a", place(1))
@@ -19,10 +20,13 @@ describe("places in documents", () => {
     expect(savedPlace("c")).toBeNull()
   })
 
-  it("only as many as the start page lists, the newest", async () => {
+  it("only as many as the start page lists, the newest", () => {
+    // Each one a second after the one before: two in the same millisecond
+    // would leave open which is older.
+    vi.useFakeTimers({ toFake: ["Date"] })
     for (let i = 0; i <= RECENT_DOCUMENTS_KEPT; i++) {
+      vi.setSystemTime(new Date(2026, 11, 21, 12, 0, i))
       rememberPlace(`doc${i}`, place(i))
-      await new Promise((resolve) => setTimeout(resolve, 1))
     }
     expect(savedPlace("doc0")).toBeNull()
     expect(savedPlace(`doc${RECENT_DOCUMENTS_KEPT}`)).toEqual(place(RECENT_DOCUMENTS_KEPT))
