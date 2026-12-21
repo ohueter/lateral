@@ -144,6 +144,13 @@ A card names the cards it is linked to, always on both cards:
 > The code is in `blank-line.ts` and `blank-line-cursor.ts`, and six other files use it. Afterwards, check up and down, Backspace, Delete and several cursors again. Section 12 of the requirements describes the feature and needs changing too.
 > To decide before **Ready**: the same line also exists between the blocks of a quote, a box or a list item. Remove it there as well?
 
+> [!todo] LAT-35 A list of box types while editing a box's marker
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> When the cursor is in the type of a box's marker (`[!note]`), a list opens below it, like the emoji picker: every type with its icon on its background colour, narrowed down while typing, picked with the arrow keys and Enter or with a click.
+> The types and their colours and icons are in `CALLOUT_TYPES` in `callout.ts`. The emoji picker (`emoji.ts`) is built on Tiptap's suggestion plugin, which watches the document's text. A box's marker is not in the text, but is a small field laid over it, like a heading's `#`, so the list has to work with that field.
+> To decide before **Ready**: whether names that only stand for another type (`done` for `success`, `faq` for `question`) are listed too.
+
 > [!todo] LAT-7 Very large documents
 > :white_circle: P3 · M · created 2026-12-12
 >
