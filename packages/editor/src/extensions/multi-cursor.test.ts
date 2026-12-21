@@ -6,7 +6,7 @@ import { BlockSteps } from "@lateral/editor/extensions/block-steps"
 import { Column, ColumnsDocument } from "@lateral/editor/extensions/column"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
 import { InlineSource } from "@lateral/editor/extensions/inline-source-plugin"
-import { multiOf, rangesOf } from "@lateral/editor/extensions/multi-cursor"
+import { multiKey, multiOf, rangesOf } from "@lateral/editor/extensions/multi-cursor"
 import { toggleHeading } from "@lateral/editor/components/tiptap-ui/heading-button/use-heading"
 import { toggleList } from "@lateral/editor/components/tiptap-ui/list-button/use-list"
 import { toggleMark } from "@lateral/editor/components/tiptap-ui/mark-button/use-mark"
@@ -443,6 +443,21 @@ describe("what is made for one cursor is done at each", () => {
     expect(cursors()).toBe(2)
     press("Tab", { shiftKey: true })
     expect(file()).toBe("- zero\n- one more\n- two\n- one again")
+  })
+
+  test("Tab in a code block indents each line with a cursor once", () => {
+    editing("```js\nconst a = 1\nconst b = 2\n```")
+    // Two cursors on the first line, one at the start of the second.
+    select(pos("a = 1") + 2)
+    const extras = [pos("const a"), pos("const b")].map((at) => ({ anchor: at, head: at }))
+    editor.view.dispatch(editor.state.tr.setMeta(multiKey, { extras, wholeWord: false }))
+    expect(press("Tab")).toBe(true)
+    expect(file()).toBe("```js\n  const a = 1\n  const b = 2\n```")
+    expect(cursors()).toBe(3)
+    press("Tab", { shiftKey: true })
+    expect(file()).toBe("```js\nconst a = 1\nconst b = 2\n```")
+    editor.commands.undo()
+    expect(file()).toBe("```js\n  const a = 1\n  const b = 2\n```")
   })
 
   test("a button for formatting works on every selection", () => {

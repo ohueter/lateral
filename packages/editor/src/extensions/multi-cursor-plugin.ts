@@ -3,6 +3,7 @@ import { Plugin, Selection, TextSelection, type Transaction } from "@tiptap/pm/s
 import type { Step } from "@tiptap/pm/transform"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import { markdownOfSelection } from "@lateral/editor/extensions/clipboard"
+import { lineStartOf } from "@lateral/editor/extensions/code-indent"
 import {
   after,
   charStep,
@@ -131,6 +132,9 @@ function copied(view: EditorView): string | null {
   return texts.length ? texts.join("\n") : null
 }
 
+/** How often atEachCursor does an action (see there). */
+type Each = "cursor" | "block" | "line"
+
 /** True while atEachCursor is at work. */
 let repeating = false
 
@@ -149,12 +153,14 @@ let repeating = false
  *
  * `each` says how often: "cursor" for what acts on a cursor or its selection
  * (Enter, bold), "block" for what acts on the whole paragraph (a heading, a
- * list, Tab). Two cursors in one paragraph would otherwise make it a quote
- * and at once a paragraph again.
+ * list). Two cursors in one paragraph would otherwise make it a quote
+ * and at once a paragraph again. "line" is "block", but in a code block
+ * once for each line with a cursor: Tab, which moves a list item, and
+ * indents a line of code.
  *
  * With one cursor the action just runs. Returns what it returned last.
  */
-export function atEachCursor<T>(editor: Editor, action: () => T, each: "cursor" | "block" = "cursor"): T {
+export function atEachCursor<T>(editor: Editor, action: () => T, each: Each = "cursor"): T {
   const view = editor.view
   const start = view.state
   if (repeating || !multiOf(start).extras.length) return action()
@@ -194,10 +200,13 @@ export function atEachCursor<T>(editor: Editor, action: () => T, each: "cursor" 
       }
       const $head = view.state.doc.resolve(range.head)
       const blockDone =
-        each === "block" &&
+        each !== "cursor" &&
         done.some((j) => {
           const other = cursors[j]
-          return other !== null && inText(other.head) && $head.sameParent(view.state.doc.resolve(other.head))
+          if (other === null || !inText(other.head)) return false
+          const $other = view.state.doc.resolve(other.head)
+          if (!$head.sameParent($other)) return false
+          return each === "block" || !$head.parent.type.spec.code || lineStartOf($head) === lineStartOf($other)
         })
       done.push(i)
       // Not the editor's own cursor, though: the selection has to end there.
@@ -241,12 +250,12 @@ export function atEachCursor<T>(editor: Editor, action: () => T, each: "cursor" 
  * once for each paragraph with a cursor: Enter, Tab, and the keys for
  * formatting. null for every other key.
  */
-function forEach(event: KeyboardEvent): "cursor" | "block" | null {
+function forEach(event: KeyboardEvent): Each | null {
   const { code } = event
   const key = event.key.toLowerCase()
   const plain = !event.metaKey && !event.ctrlKey && !event.altKey
   if (key === "enter") return plain ? "cursor" : null
-  if (key === "tab") return plain ? "block" : null
+  if (key === "tab") return plain ? "line" : null
   if (!(isMacOS() ? event.metaKey : event.ctrlKey)) return null
   // Bold, italic, underline, code.
   if (!event.shiftKey && !event.altKey) return ["b", "i", "u", "e"].includes(key) ? "cursor" : null

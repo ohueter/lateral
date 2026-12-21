@@ -1,12 +1,13 @@
 import { CodeBlockLowlight } from "@tiptap/extension-code-block-lowlight"
 import type { Node as PMNode } from "@tiptap/pm/model"
-import { Selection, TextSelection } from "@tiptap/pm/state"
+import { type EditorState, Selection, TextSelection, type Transaction } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { common, createLowlight } from "lowlight"
 import { Check, Copy, createElement, type IconNode } from "lucide"
 import { aimFor, indexInField, LINE_START, xInField } from "@lateral/editor/extensions/goal-column"
 import { fenceFor, isClosingFence, readOpeningFence, unfence } from "@lateral/editor/extensions/markers"
 import { copyText } from "@lateral/editor/extensions/clipboard"
+import { indentCode } from "@lateral/editor/extensions/code-indent"
 
 const lowlight = createLowlight(common)
 
@@ -49,7 +50,8 @@ function fenceField(view: EditorView, line: Line): HTMLInputElement | null {
  * deleted) is only held in its field; when the field is left, the block
  * falls apart into plain paragraphs, as it would in the file.
  *
- * A button in the top right corner copies the code.
+ * A button in the top right corner copies the code. Tab and Shift+Tab
+ * indent and outdent the code.
  */
 export const CodeBlock = CodeBlockLowlight.extend({
   renderMarkdown(node, helpers) {
@@ -80,12 +82,20 @@ export const CodeBlock = CodeBlockLowlight.extend({
       field.setSelectionRange(caret, caret)
       return true
     }
+    // Tab indents, as in a code editor (see code-indent.ts).
+    const indent = (state: EditorState, dispatch: ((tr: Transaction) => void) | undefined, dir: -1 | 1) => {
+      const tr = indentCode(state, dir)
+      if (tr && dispatch) dispatch(tr.scrollIntoView())
+      return tr !== null
+    }
     return {
       ...this.parent?.(),
       ArrowUp: into("opening", "up"),
       ArrowDown: into("closing", "down"),
       ArrowLeft: into("opening", "backward"),
       ArrowRight: into("closing", "forward"),
+      Tab: () => this.editor.commands.command(({ state, dispatch }) => indent(state, dispatch, 1)),
+      "Shift-Tab": () => this.editor.commands.command(({ state, dispatch }) => indent(state, dispatch, -1)),
     }
   },
 

@@ -67,6 +67,8 @@ Type the markdown, use the toolbar, or press the key.
 
 Headings, lists and code blocks are also in the toolbar. Typing the markdown at the start of a line makes the block.
 
+In a code block, Tab puts in two spaces, or indents every selected line; Shift+Tab takes them away again.
+
 ### Headings
 
 With the cursor in a heading, its `#` signs show in front. Add or take away a `#` to change the level. A heading that is no longer one (`##` without its space) turns red while the cursor is in it, and becomes text when the cursor leaves.
@@ -209,7 +211,7 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 | Alt+↑, Alt+↓         | Move lines                                    |
 | Ctrl+/, Shift+F10    | Menu for the block, or column, at the cursor  |
 | Ctrl+click           | Open a link in a new tab                      |
-| Tab, Shift+Tab       | Move a list item in or out                    |
+| Tab, Shift+Tab       | Move a list item in or out, or indent code    |
 | Enter in the title   | Go to the start of the text                   |
 
 - **A bracket around a selection:** select text and type `(`, `[`, `{`, `<`, `"` or `'` to put it around. `*`, `_`, `~` and `` ` `` make it italic, struck out or code; a second `*` makes it bold.
