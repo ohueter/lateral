@@ -64,16 +64,12 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-37
 
-> [!bug] LAT-40 Typing stays bold after switching bold off
-> :orange_circle: P2 · S · :robot: · created 2026-12-21
+> [!bug] LAT-43 Wrapped list items lose the indent of their second line
+> :white_circle: P3 · S · :robot: · created 2026-12-21
 >
-> Type "hello ", press Cmd+B, type "bold", press Cmd+B again, type " plain": all of "bold plain" is bold. The toolbar shows bold as off in between, until the next character. The character probably goes in before the closing `**`. Found in LAT-7, but older.
-
-> [!bug] LAT-41 Editing a hard-wrapped paragraph adds line breaks to the file
-> :orange_circle: P2 · S · :robot: · created 2026-12-21
+> `- one` with `  two` on the next line is written as `- one` and `two`, without the indent, once something in that column is edited. It means the same in markdown, but it is a needless change in the file.
 >
-> Many markdown files wrap their lines at 80 characters. Lateral shows those line ends as line breaks, and once such a paragraph is edited it writes them with two spaces at the end, which makes them real line breaks everywhere else too, for example on GitHub. Paragraphs that are not edited stay as they are. Seen in VS Code for the Web with `start.md`.
-> To decide: join the lines when reading, or keep them as plain line ends when writing.
+> Related to LAT-41
 
 ## Backlog M
 
@@ -184,6 +180,38 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!bug] LAT-41 Editing a hard-wrapped paragraph adds line breaks to the file
+> :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-21
+> Commit `7642ba7`
+>
+> Many markdown files wrap their lines at 80 characters. Lateral shows those line ends as line breaks, and once such a paragraph is edited it writes them with two spaces at the end, which makes them real line breaks everywhere else too, for example on GitHub. Paragraphs that are not edited stay as they are. Seen in VS Code for the Web with `start.md`.
+> To decide: join the lines when reading, or keep them as plain line ends when writing.
+>
+> ---
+>
+> Decided: keep them as plain line ends. Joining the lines when reading would turn a paragraph wrapped at 80 characters into one long line in the file, and show it in git as changed throughout.
+>
+> Reading and writing already kept them. They were lost while typing: the browser changes the page, ProseMirror reads the paragraph from it again, and made every line end a hard break. Now it reads them as they are (`line-ends.ts`).
+>
+> - Lateral still shows a plain line end as a line break, though GitHub shows a space there.
+> - Shift+Enter still makes a hard line break, and line ends in pasted HTML are still spaces.
+> - Tried in Chrome and in VS Code for the Web with `start.md`: only the typed words change in the paragraph.
+>
+> Related to LAT-43
+
+> [!bug] LAT-40 Typing stays bold after switching bold off
+> :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-21
+> Commit `dd9b8eb`
+>
+> Type "hello ", press Cmd+B, type "bold", press Cmd+B again, type " plain": all of "bold plain" is bold. The toolbar shows bold as off in between, until the next character. The character probably goes in before the closing `**`. Found in LAT-7, but older.
+>
+> ---
+>
+> The typed character did arrive without bold, but in front of the closing `**`. The line was then read as markdown again, which made it bold. Now what was switched off stays off for the typed text, and the markers move behind the word.
+>
+> - Works for every formatting that is switched on and off, also in the middle of a word: both halves stay bold. With bold and italic together, only the one switched off ends.
+> - Tried with real keys in Chrome, and in tests, one of them with two people. Undo takes back the typed text and leaves the word bold.
 
 ## Done
 
