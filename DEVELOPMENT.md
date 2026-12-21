@@ -61,6 +61,14 @@ A card names the cards it is linked to, always on both cards:
 >
 > Enter and Tab with several cursors were only tried in paragraphs, headings, lists and quotes.
 
+> [!bug] LAT-39 Undo leaves text behind when markers on both sides of it go
+> :white_circle: P3 · S · :robot: · created 2026-12-21
+>
+> In a shared document, type `x<sup>2</sup> y`, move the cursor away so the tags turn into formatting, then press Cmd+Z: the "2" stays. `y-tiptap` writes a changed paragraph into the shared document as one replaced stretch, from its first difference to its last (`updateYText`, with `simpleDiff`). When both tags go, the "2" between them is deleted and written anew, in a change undo does not know. The same could move what someone else types inside that stretch at the same moment.
+> Two ways out, both open: a patch to `y-tiptap` that writes each changed place on its own, or sending the marker changes into the shared document one place at a time. Tiptap's issue #8537 has the same cause with another effect.
+>
+> Related to LAT-37
+
 ## Backlog M
 
 > [!todo] LAT-9 Moving blocks on touch screens
@@ -198,88 +206,6 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
-> [!todo] LAT-35 A list of box types while editing a box's marker
-> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
-> Commit `ae31900`
->
-> When the cursor is in the type of a box's marker (`[!note]`), a list opens below it, like the emoji picker: every type with its icon on its background colour, narrowed down while typing, picked with the arrow keys and Enter or with a click.
-> The types and their colours and icons are in `CALLOUT_TYPES` in `callout.ts`. The emoji picker (`emoji.ts`) is built on Tiptap's suggestion plugin, which watches the document's text. A box's marker is not in the text, but is a small field laid over it, like a heading's `#`, so the list has to work with that field.
-> Decided: the list shows all 27 names, also those that only stand for another type (`done` for `success`, `faq` for `question`).
->
-> ---
->
-> Built in `callout-type-list.ts`, attached to the marker field in `markdown-marks.ts`. Not on Tiptap's suggestions: they watch the document's text, and the marker is a field.
->
-> - The list opens while the field's cursor is between `[!` and `]` (or a `|`), and goes when the cursor leaves the type, the field or the editor.
-> - It always shows all 27 names and nothing else, grouped by colour and within a colour by icon (blue: `note`, `info`, `todo`; green: `tip`, `hint`, `success`, …). What is in front of the cursor chooses the type that fits: the box's own type if it starts with it, else the first that does, else the first that has it elsewhere. The list scrolls there.
-> - The option under the mouse is a little lighter than the chosen one, in the emoji list too. With nothing typed, the box's own type is chosen. (At first it narrowed the list down instead, which hid types when clicking into `[!T|IP]`; changed on request.)
-> - Changed on request: Obsidian's other names first showed "like success" and so on beside them, and the list followed the order of `CALLOUT_TYPES`.
-> - Escape closes only the list. Moving the cursor or typing opens it again, and a second Escape leaves the marker as before.
-> - Taking a type keeps capitals (`[!TIP]` → `[!TODO]`), the fold sign and Obsidian's options. The cursor goes behind the `]`.
-> - It is placed under the field, or above it where there is no room below.
->
-> Tried in Chrome on the box document: click into `[!TIP]`, the arrows, Enter, undo, Escape. The reference document, the tour and the requirements say how to use it. Not tried: the dark theme, and VS Code.
-
-> [!todo] LAT-34 Remove the empty line between blocks as a place for the cursor
-> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21
-> Commit `ffc792c`
->
-> Since 2026-12-15, the empty line between two paragraphs or other blocks is a place the cursor can stand on: the arrow keys stop there, a click between two blocks goes there, typing there starts a paragraph, and Backspace or Delete there joins two paragraphs into one. Take it out, so the cursor goes straight from one block to the next.
-> The code is in `blank-line.ts` and `blank-line-cursor.ts`, and six other files use it. Afterwards, check up and down, Backspace, Delete and several cursors again. Section 12 of the requirements describes the feature and needs changing too.
-> Decided: remove it everywhere it was added, so also between the blocks of a quote, a box or a list item.
-> History: added in `fd92f15` (columns, quotes, list items) and extended to boxes in `9237ad1`. Built on in `fd69821`, `1445ee1`, `56ed837`, `14955bb`, `a236c4d`, `c458a7f`, `b0c0c89` and `ee300de`. Some of these fixed other things too (`1445ee1`: the up arrow skipping list items), so take the empty line out by hand rather than reverting the commits.
->
-> ---
->
-> Built: the cursor goes from one block straight into the next, also inside quotes, boxes and list items. `blank-line.ts` and `blank-line-cursor.ts` are gone, and so is the drawn cursor. What did not depend on the empty line stays, in `block-steps.ts` and `line-step.ts`:
->
-> - Up and down keep their place from block to block and through list items (the fix from `1445ee1`).
-> - The arrow keys go into a code block's lines of backticks, and the left arrow from a heading's marker goes into the closing line above.
-> - Shift with up and down stretches a selection across blocks.
-> - Enter at a line break inside a paragraph makes two paragraphs.
->
-> Backspace at the start of a paragraph and Delete at its end now join two paragraphs the usual way, without a line break between them. Tried in Chrome: left, right, up and down through paragraphs, a list, a quote, a code block and boxes; a click between two blocks; Backspace, Delete, Enter and undo. Requirements (section 12), the reference document, the tour and the example board are updated.
-
-> [!bug] LAT-37 Undo leaves typed formatting behind in shared documents
-> :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-21
-> Commit `f8004c8`
->
-> In a shared document, type `x<sup>2</sup>` (or a key, `<kbd>C</kbd>`), then press Cmd+Z repeatedly: the typing goes, but the superscript "2" stays and undo goes no further. Probably the step that turns the typed tags into formatting is not in the shared undo history. Found while trying LAT-21. Check bold, links and code typed with their markers too, and whether files in VS Code have it.
->
-> ---
->
-> Found two causes, both in how `y-tiptap` takes changes into the shared document:
->
-> 1. **Fixed:** it takes a whole update into undo or leaves it out, as the update's last change says. The markers that follow typing are left out of undo, and when they came last, the typing went out with them. Now, when editing together, they join the typing's undo step (`inline-source-plugin.ts`). Tests in `shared.test.ts`: superscript, a key, bold, code and a link typed and undone; moving the cursor past markers still adds nothing to undo.
-> 2. **Left for now (decided 2026-12-21):** it writes a changed paragraph as one replaced stretch, from the first difference to the last (`updateYText`, with `simpleDiff`). When the cursor moves on and both tags of `<sup>2</sup>` go, the `2` between them is deleted and written anew, in a change undo does not know, so undo leaves it behind. Tried in the browser: `x<sup>2</sup> y` typed in one go undoes completely; typed and then moved away from, the `2` stays. A fix needs a patch to `y-tiptap` (diff each changed place on its own) or sending marker changes one place at a time; neither is done. The same stretch rewriting could also move what someone else types inside it at the same moment.
->
-> VS Code has neither: there undo is the editor's own history, not the shared document's, and markers stay out of it as they should (covered by the undo tests in `inline-source-plugin.test.ts`).
-
-> [!todo] LAT-36 Reading big markdown files is slow
-> :white_circle: P3 · S · :robot: · created 2026-12-21 · started 2026-12-21
-> Commit `cc9da46`
->
-> Reading markdown takes quadratic time: twice the text takes 3.4 times as long, a 1 MB file 1.2 s (found in LAT-1). It slows opening big files, and later the server (LAT-32, LAT-11). The cause is in Tiptap: the task list's reader (`@tiptap/extension-list`) is tried at the start of every block, and each time first splits the whole rest of the document into lines (`parseIndentedBlocks` in `@tiptap/core`).
->
-> - Wrap TaskList's reader in `content-extensions.ts`, as for `<sup>`: hand over to Tiptap's only where a line starts with `- [ ]` or `- [x]`. Tried once: 1 MB in 257 ms instead of 1164, DEVELOPMENT.md still written back unchanged.
-> - A test that fails when reading becomes slow again
-> - What remains is still a little more than linear (1.75 times the text, 2.3 times as long): profile it
-> - Report it to Tiptap
->
-> ---
->
-> Built: both of Tiptap's readers that split the whole rest of the document are wrapped in `content-extensions.ts`, without changing Tiptap: the task list's runs only where a block starts like a task list, the table's sees only the text up to the first empty line (profiling showed the table's reader was what remained). Reading is linear now:
->
-> | Text                 | Before  | After |
-> | -------------------- | ------- | ----- |
-> | 70 KB                | 16 ms   | 6 ms  |
-> | 1 MB                 | 1164 ms | 70 ms |
-> | 60 tables, 3000 rows |         | 45 ms |
->
-> `markdown-speed.test.ts` read a document and one four times as long: the ratio had to stay under 8 (it was about 4.6; without the fix 13.7). It failed now and then while the other tests ran, so it was removed on 2026-12-21. All documents in the tests and the ready-made ones still come back unchanged. Not done: reporting it to Tiptap, which means writing on their GitHub.
->
-> Related to LAT-1
-
 > [!todo] LAT-1 Measure markdown conversion in a Worker
 > :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21
 > No commits: the measurement was temporary.
@@ -306,6 +232,90 @@ A card names the cards it is linked to, always on both cards:
 > Needed by LAT-11, LAT-32 · Related to LAT-36
 
 ## Done
+
+> [!done]- LAT-35 A list of box types while editing a box's marker
+> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
+> Commit `ae31900`
+>
+> When the cursor is in the type of a box's marker (`[!note]`), a list opens below it, like the emoji picker: every type with its icon on its background colour, narrowed down while typing, picked with the arrow keys and Enter or with a click.
+> The types and their colours and icons are in `CALLOUT_TYPES` in `callout.ts`. The emoji picker (`emoji.ts`) is built on Tiptap's suggestion plugin, which watches the document's text. A box's marker is not in the text, but is a small field laid over it, like a heading's `#`, so the list has to work with that field.
+> Decided: the list shows all 27 names, also those that only stand for another type (`done` for `success`, `faq` for `question`).
+>
+> ---
+>
+> Built in `callout-type-list.ts`, attached to the marker field in `markdown-marks.ts`. Not on Tiptap's suggestions: they watch the document's text, and the marker is a field.
+>
+> - The list opens while the field's cursor is between `[!` and `]` (or a `|`), and goes when the cursor leaves the type, the field or the editor.
+> - It always shows all 27 names and nothing else, grouped by colour and within a colour by icon (blue: `note`, `info`, `todo`; green: `tip`, `hint`, `success`, …). What is in front of the cursor chooses the type that fits: the box's own type if it starts with it, else the first that does, else the first that has it elsewhere. The list scrolls there.
+> - The option under the mouse is a little lighter than the chosen one, in the emoji list too. With nothing typed, the box's own type is chosen. (At first it narrowed the list down instead, which hid types when clicking into `[!T|IP]`; changed on request.)
+> - Changed on request: Obsidian's other names first showed "like success" and so on beside them, and the list followed the order of `CALLOUT_TYPES`.
+> - Escape closes only the list. Moving the cursor or typing opens it again, and a second Escape leaves the marker as before.
+> - Taking a type keeps capitals (`[!TIP]` → `[!TODO]`), the fold sign and Obsidian's options. The cursor goes behind the `]`.
+> - It is placed under the field, or above it where there is no room below.
+>
+> Tried in Chrome on the box document: click into `[!TIP]`, the arrows, Enter, undo, Escape. The reference document, the tour and the requirements say how to use it. Not tried: the dark theme, and VS Code.
+
+> [!done]- LAT-34 Remove the empty line between blocks as a place for the cursor
+> :orange_circle: P2 · M · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
+> Commit `ffc792c`
+>
+> Since 2026-12-15, the empty line between two paragraphs or other blocks is a place the cursor can stand on: the arrow keys stop there, a click between two blocks goes there, typing there starts a paragraph, and Backspace or Delete there joins two paragraphs into one. Take it out, so the cursor goes straight from one block to the next.
+> The code is in `blank-line.ts` and `blank-line-cursor.ts`, and six other files use it. Afterwards, check up and down, Backspace, Delete and several cursors again. Section 12 of the requirements describes the feature and needs changing too.
+> Decided: remove it everywhere it was added, so also between the blocks of a quote, a box or a list item.
+> History: added in `fd92f15` (columns, quotes, list items) and extended to boxes in `9237ad1`. Built on in `fd69821`, `1445ee1`, `56ed837`, `14955bb`, `a236c4d`, `c458a7f`, `b0c0c89` and `ee300de`. Some of these fixed other things too (`1445ee1`: the up arrow skipping list items), so take the empty line out by hand rather than reverting the commits.
+>
+> ---
+>
+> Built: the cursor goes from one block straight into the next, also inside quotes, boxes and list items. `blank-line.ts` and `blank-line-cursor.ts` are gone, and so is the drawn cursor. What did not depend on the empty line stays, in `block-steps.ts` and `line-step.ts`:
+>
+> - Up and down keep their place from block to block and through list items (the fix from `1445ee1`).
+> - The arrow keys go into a code block's lines of backticks, and the left arrow from a heading's marker goes into the closing line above.
+> - Shift with up and down stretches a selection across blocks.
+> - Enter at a line break inside a paragraph makes two paragraphs.
+>
+> Backspace at the start of a paragraph and Delete at its end now join two paragraphs the usual way, without a line break between them. Tried in Chrome: left, right, up and down through paragraphs, a list, a quote, a code block and boxes; a click between two blocks; Backspace, Delete, Enter and undo. Requirements (section 12), the reference document, the tour and the example board are updated.
+
+> [!done]- LAT-36 Reading big markdown files is slow
+> :white_circle: P3 · S · :robot: · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
+> Commit `cc9da46`
+>
+> Reading markdown takes quadratic time: twice the text takes 3.4 times as long, a 1 MB file 1.2 s (found in LAT-1). It slows opening big files, and later the server (LAT-32, LAT-11). The cause is in Tiptap: the task list's reader (`@tiptap/extension-list`) is tried at the start of every block, and each time first splits the whole rest of the document into lines (`parseIndentedBlocks` in `@tiptap/core`).
+>
+> - Wrap TaskList's reader in `content-extensions.ts`, as for `<sup>`: hand over to Tiptap's only where a line starts with `- [ ]` or `- [x]`. Tried once: 1 MB in 257 ms instead of 1164, DEVELOPMENT.md still written back unchanged.
+> - A test that fails when reading becomes slow again
+> - What remains is still a little more than linear (1.75 times the text, 2.3 times as long): profile it
+> - Report it to Tiptap
+>
+> ---
+>
+> Built: both of Tiptap's readers that split the whole rest of the document are wrapped in `content-extensions.ts`, without changing Tiptap: the task list's runs only where a block starts like a task list, the table's sees only the text up to the first empty line (profiling showed the table's reader was what remained). Reading is linear now:
+>
+> | Text                 | Before  | After |
+> | -------------------- | ------- | ----- |
+> | 70 KB                | 16 ms   | 6 ms  |
+> | 1 MB                 | 1164 ms | 70 ms |
+> | 60 tables, 3000 rows |         | 45 ms |
+>
+> `markdown-speed.test.ts` read a document and one four times as long: the ratio had to stay under 8 (it was about 4.6; without the fix 13.7). It failed now and then while the other tests ran, so it was removed on 2026-12-21. All documents in the tests and the ready-made ones still come back unchanged. Not done: reporting it to Tiptap, which means writing on their GitHub.
+>
+> Related to LAT-1
+
+> [!done]- LAT-37 Undo leaves typed formatting behind in shared documents
+> :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
+> Commit `f8004c8`
+>
+> In a shared document, type `x<sup>2</sup>` (or a key, `<kbd>C</kbd>`), then press Cmd+Z repeatedly: the typing goes, but the superscript "2" stays and undo goes no further. Probably the step that turns the typed tags into formatting is not in the shared undo history. Found while trying LAT-21. Check bold, links and code typed with their markers too, and whether files in VS Code have it.
+>
+> ---
+>
+> Found two causes, both in how `y-tiptap` takes changes into the shared document:
+>
+> 1. **Fixed:** it takes a whole update into undo or leaves it out, as the update's last change says. The markers that follow typing are left out of undo, and when they came last, the typing went out with them. Now, when editing together, they join the typing's undo step (`inline-source-plugin.ts`). Tests in `shared.test.ts`: superscript, a key, bold, code and a link typed and undone; moving the cursor past markers still adds nothing to undo.
+> 2. **Left for now (decided 2026-12-21):** it writes a changed paragraph as one replaced stretch, from the first difference to the last (`updateYText`, with `simpleDiff`). When the cursor moves on and both tags of `<sup>2</sup>` go, the `2` between them is deleted and written anew, in a change undo does not know, so undo leaves it behind. Tried in the browser: `x<sup>2</sup> y` typed in one go undoes completely; typed and then moved away from, the `2` stays. A fix needs a patch to `y-tiptap` (diff each changed place on its own) or sending marker changes one place at a time; neither is done. The same stretch rewriting could also move what someone else types inside it at the same moment.
+>
+> VS Code has neither: there undo is the editor's own history, not the shared document's, and markers stay out of it as they should (covered by the undo tests in `inline-source-plugin.test.ts`).
+>
+> Related to LAT-39
 
 > [!done]- LAT-21 Show `<kbd>` as a key
 > :white_circle: P3 · S · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
