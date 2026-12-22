@@ -64,12 +64,24 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-37
 
-> [!bug] LAT-44 A quote at the start of a list item takes the list away
-> :orange_circle: P2 · S · :robot: · created 2026-12-21
+> [!bug] LAT-45 Code in numbered and task lists changes when it is saved
+> :orange_circle: P2 · S · :robot: · created 2026-12-22
 >
-> `- > quote` is read right, but once something in that column is edited it is written as `- ` with `  > quote` on the next line. Opened again, that is a paragraph with a hyphen and a quote, no list any more.
+> Two cases, both once something in that column is edited:
 >
-> Related to LAT-43
+> - Code below the text of a numbered item gets one more space in front of its lines, each time the file is opened, edited and saved. That breaks code where the indent matters, like Python or YAML.
+> - Code that starts a numbered or task item (`1. ` followed by the three backticks) is read as text, and gets a second closing line, which starts another code block.
+>
+> Tiptap has its own reader for these two kinds of list. Bullet lists are fine.
+>
+> Related to LAT-44 · LAT-46
+
+> [!bug] LAT-46 Empty lines in code inside a list get spaces
+> :white_circle: P3 · S · :robot: · created 2026-12-22
+>
+> An empty line in code inside a list item is written with the indent of the item, so the line ends in spaces. It means the same, but it is a needless change in the file.
+>
+> Related to LAT-45
 
 ## Backlog M
 
@@ -180,6 +192,22 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!bug] LAT-44 A quote at the start of a list item takes the list away
+> :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-22
+> Commit `145869d`
+>
+> `- > quote` is read right, but once something in that column is edited it is written as `- ` with `  > quote` on the next line. Opened again, that is a paragraph with a hyphen and a quote, no list any more.
+>
+> ---
+>
+> It was not only quotes: boxes, code, tables and lists at the start of an item had the same problem, and so did a list whose first item is empty. Tiptap writes a hyphen and a space on a line of their own for them, and does not read that as a list again.
+>
+> - The block now stands right behind the hyphen, as in the file. Where that would be read as something else (a separator, a numbered list), the hyphen has its own line without the space.
+> - Tried by typing in Chrome, and in tests for each kind of block.
+> - Left out: a separator or numbered list that starts an item inside another list, and an empty first line with text below it. They are written as before.
+>
+> Related to LAT-43 · LAT-45
 
 > [!bug] LAT-43 Wrapped list items lose the indent of their second line
 > :white_circle: P3 · S · :robot: · created 2026-12-21 · started 2026-12-21
