@@ -9,7 +9,7 @@ import { Code } from "@tiptap/extension-code"
 import { Heading } from "@tiptap/extension-heading"
 import { Highlight } from "@tiptap/extension-highlight"
 import { Link } from "@tiptap/extension-link"
-import { TaskItem, TaskList } from "@tiptap/extension-list"
+import { OrderedList, TaskItem, TaskList } from "@tiptap/extension-list"
 import { Paragraph } from "@tiptap/extension-paragraph"
 import { Subscript } from "@tiptap/extension-subscript"
 import { Superscript } from "@tiptap/extension-superscript"
@@ -169,11 +169,21 @@ const readsBoxes = {
 /** The link an image sits in, if any. */
 type LinkAttrs = { href?: string; title?: string | null }
 
-/** Blocks that are not read as such right behind the `-` of an item. */
+/**
+ * An empty line inside an item, as in code, gets the item's indent from
+ * Tiptap and nothing else. A line of the code that holds spaces has more.
+ */
+const withoutSpacesOnly = (written: string, indent: string) =>
+  written
+    .split("\n")
+    .map((line, i) => (i > 0 && line === indent ? "" : line))
+    .join("\n")
+
+/** Blocks that are not read as such right behind the marker of an item. */
 const NOT_BESIDE_MARKER = ["paragraph", "horizontalRule", "orderedList"]
 
 /**
- * Two things Tiptap writes differently from the file they were read from:
+ * Three things Tiptap writes differently from the file they were read from:
  *
  * - The first paragraph of an item can have more than one line. The others
  *   line up with the text behind the item's marker. (Tiptap does this itself
@@ -182,23 +192,74 @@ const NOT_BESIDE_MARKER = ["paragraph", "horizontalRule", "orderedList"]
  * - An item can start with another block, as in `- > quote`. In the editor
  *   there is an empty paragraph in front of it, which Tiptap writes as `- `
  *   on a line of its own. That is not read as a list again, only `-` is.
+ * - Empty lines get no spaces.
  */
 const writesItemsAsRead: Partial<NodeConfig> = {
   renderMarkdown(node, helpers, context) {
-    const written: string = this.parent?.(node, helpers, context) ?? ""
+    const raw: string = this.parent?.(node, helpers, context) ?? ""
+    const marker = /^\S+ /.exec(raw)?.[0] ?? ""
+    const written = withoutSpacesOnly(raw, " ".repeat(marker.length))
     const [first, second] = node.content ?? []
     if (first?.type !== "paragraph") return written
     const lines = written.split("\n")
     if (!first.content?.length) {
-      if (!lines[0].startsWith("- ")) return written
-      const beside = second && !NOT_BESIDE_MARKER.includes(second.type ?? "") && lines[1]?.trim() !== "-"
-      if (beside) return [`- ${lines[1].trimStart()}`, ...lines.slice(2)].join("\n")
+      const beside = second && !NOT_BESIDE_MARKER.includes(second.type ?? "") && lines[1].trim() !== "-"
+      if (beside) return [marker + lines[1].slice(marker.length), ...lines.slice(2)].join("\n")
       return [lines[0].trimEnd(), ...lines.slice(1)].join("\n")
     }
     const text = helpers.renderChildren([first]).split("\n")
     if (text.length < 2) return written
     const indent = " ".repeat(lines[0].length - text[0].length)
     return lines.map((line, i) => (i > 0 && i < text.length ? indent + line : line)).join("\n")
+  },
+}
+
+/**
+ * Lateral has no numbered tasks. The `[ ] ` of `1. [ ] text` is taken out of
+ * the text by the markdown reader, and put back here.
+ */
+function withBoxAsText(item: MarkdownToken): MarkdownToken {
+  if (!item.task) return item
+  const box = item.checked ? "[x] " : "[ ] "
+  const text = { type: "text", raw: box, text: box }
+  const [first, ...rest] = (item.tokens ?? []).filter((token) => token.type !== "checkbox")
+  const inside = first?.tokens?.filter((token) => token.type !== "checkbox")
+  const line = inside ? [{ ...first, tokens: [text, ...inside] }] : [{ ...text, tokens: [text] }, ...(first ? [first] : [])]
+  return { ...item, tokens: [...line, ...rest] }
+}
+
+/**
+ * Tiptap has its own reader for numbered lists, for lists with letters
+ * (`a.`), which markdown does not have. It takes one space too few from the
+ * lines below an item, which adds a space to code there each time the file is
+ * saved, and does not know an item that starts with a code block or a quote.
+ * The markdown reader does numbered lists right, so they are left to it,
+ * unless there is a list with letters inside.
+ */
+const LETTER_ITEM = /^[^\S\n]+[aAiI][.)][^\S\n]/m
+
+const readsNumbers: Partial<NodeConfig> = {
+  markdownTokenizer: OrderedList.config.markdownTokenizer && {
+    ...OrderedList.config.markdownTokenizer,
+    tokenize(src, tokens, lexer) {
+      if (/^[^\S\n]*\d/.test(src)) {
+        // The list goes on up to an empty line with unindented text below it.
+        const end = src.search(/\n[^\S\n]*\n(?=[^\s\d])/)
+        if (!LETTER_ITEM.test(end < 0 ? src : src.slice(0, end))) return undefined
+      }
+      return OrderedList.config.markdownTokenizer?.tokenize(src, tokens, lexer)
+    },
+  },
+  parseMarkdown(token, helpers) {
+    // Only the markdown reader says whether there are empty lines between items.
+    const items: MarkdownToken[] = token.items ?? []
+    if (!token.ordered || !items.some((item) => "loose" in item)) return this.parent?.(token, helpers) ?? []
+    const start = Number(token.start)
+    return {
+      type: "orderedList",
+      ...(start !== 1 && { attrs: { start } }),
+      content: helpers.parseChildren(items.map(withBoxAsText)),
+    }
   },
 }
 
@@ -219,6 +280,7 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
             return extension.extend(readAsSource) as typeof extension
           }
           if (extension.name === "listItem") return extension.extend(writesItemsAsRead) as typeof extension
+          if (extension.name === "orderedList") return extension.extend(readsNumbers) as typeof extension
           if (extension.name === "blockquote") return extension.extend(readsBoxes) as typeof extension
           return extension
         })
@@ -306,7 +368,11 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
     LineEnds,
     HorizontalRule,
     TaskList.extend({ markdownTokenizer: onlyAtTaskList(TaskList.config.markdownTokenizer) }),
-    TaskItem.configure({ nested: true }),
+    TaskItem.extend({
+      renderMarkdown(node, helpers, context) {
+        return withoutSpacesOnly(this.parent?.(node, helpers, context) ?? "", helpers.indent(""))
+      },
+    }).configure({ nested: true }),
     MarkdownImage,
     TableKit.configure({ table: false }),
     // The standard table export adds an empty line above and below, on top of

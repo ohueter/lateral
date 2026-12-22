@@ -172,3 +172,45 @@ describe("list items that start with another block", () => {
     expect(serializeMarkdown(read).trim()).toBe(md)
   })
 })
+
+describe("code in lists", () => {
+  test.each([
+    ["below a bullet", "- a\n  ```\n  x\n\n    y\n  ```\n- b"],
+    ["below a number", "1. a\n   ```py\n   x:\n\n     y\n   ```\n2. b"],
+    ["below a longer number", "10. a\n    ```\n    x\n    ```"],
+    ["below a task", "- [ ] a\n  ```\n  x\n\n  y\n  ```"],
+    ["at the start of a numbered item", "1. ```js\n   x\n   ```\n2. b"],
+    ["with a line that looks like an item", "1. a\n   ```\n   1. x\n   ```\n2. b"],
+    ["in a list in a list", "- a\n  1. b\n     ```\n     x\n\n     y\n     ```"],
+    ["in a quote", "> 1. a\n>    ```\n>    x\n>    ```"],
+    ["with spaces in an empty line", "- a\n  ```\n  x\n    \n  y\n  ```"],
+  ])("is written as it was: %s", (_name, md) => {
+    expect(serializeMarkdown(parseMarkdown(md)).trim()).toBe(md)
+  })
+
+  test.each([" ```\n x\n ```", "   ~~~\n   x\n   ~~~", "- a\n\n   ```\n   x\n   ```", "1. a\n\n    ```\n    x\n    ```"])(
+    "is not lost when its fence is indented: %j",
+    (md) => {
+      expect(JSON.stringify(parseMarkdown(md).content)).toContain('"text":"x"')
+    },
+  )
+})
+
+describe("numbered lists", () => {
+  test.each([
+    ["starting with a quote", "1. > q\n2. b"],
+    ["starting with bullets", "1. - a\n   - b"],
+    ["starting with a numbered list", "1.\n   1. a"],
+    ["starting with nothing", "1.\n2. b"],
+    ["with another first number", "3. a\n4. b"],
+    ["with boxes", "1. [ ] a\n2. [x] **b**"],
+    ["with lists inside", "1. a\n   1. b\n      - c\n2. d"],
+    ["with letters inside", "1. a\n   a. b\n   b. c"],
+    ["with letters", "a. b\nb. c"],
+    ["in a task", "- [ ] a\n  1. b"],
+  ])("are written as they were: %s", (_name, md) => {
+    const read = parseMarkdown(md)
+    expect(read.content.content?.[0].content).toHaveLength(1)
+    expect(serializeMarkdown(read).trim()).toBe(md)
+  })
+})

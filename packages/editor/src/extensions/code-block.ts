@@ -55,6 +55,16 @@ function fenceField(view: EditorView, line: Line): HTMLInputElement | null {
  * indent and outdent the code.
  */
 export const CodeBlock = CodeBlockLowlight.extend({
+  // Tiptap drops a code block whose backticks are indented, as they may be by
+  // up to three spaces. It would be missing in the document, and then in the
+  // file.
+  parseMarkdown(token, helpers) {
+    // The markdown reader takes the indent off the code only below ```.
+    const indent = /^ {1,3}(?=~~~)/.exec(token.raw ?? "")?.[0].length ?? 0
+    const text = (token.text ?? "").replace(new RegExp(`^ {0,${indent}}`, "gm"), "")
+    return helpers.createNode("codeBlock", { language: token.lang || null }, text ? [helpers.createTextNode(text)] : [])
+  },
+
   renderMarkdown(node, helpers) {
     const language = node.attrs?.language || ""
     const body = node.content ? helpers.renderChildren(node.content) : ""
