@@ -10,6 +10,7 @@ import {
   enterFence,
   inEdgeLine,
   lineBeside,
+  stepInTable,
   stretchByPlace,
 } from "@lateral/editor/extensions/line-step"
 
@@ -68,7 +69,7 @@ export function enterAtLineBreak(state: EditorState): Transaction | null {
  *
  * - Up and down keep the place across blocks, as far as the text reaches.
  *   They land in the text, behind the marker of a heading. They do so from
- *   one item of a list to the next as well.
+ *   one item of a list to the next as well, and through the rows of a table.
  * - Into a code block, the arrow keys go into its line of backticks first.
  * - With Shift, up and down stretch the selection from one block into the
  *   next, for the same reason.
@@ -132,8 +133,9 @@ export const BlockSteps = Extension.create({
             if (enterFence(view, edgeBeside($head, dir, vertical), dir, x)) return true
             if (!vertical) return false
             const line = lineBeside($head, dir)
-            if (!line) return false
-            arrive(view, line, x ?? goalX(view) ?? LINE_START)
+            const place = x ?? goalX(view) ?? LINE_START
+            if (!line) return stepInTable(view, $head, dir, place)
+            arrive(view, line, place)
             return true
           },
         },

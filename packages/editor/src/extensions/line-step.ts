@@ -124,7 +124,7 @@ export function stepLine(
   }
   if (anchor === null && enterFence(view, edgeBeside($pos, dir, true), dir, x)) return true
   const line = lineBeside($pos, dir)
-  if (!line) return false
+  if (!line) return anchor === null && stepInTable(view, $pos, dir, x)
   arrive(view, line, x, anchor)
   return true
 }
@@ -210,9 +210,8 @@ export function edgeBeside($head: ResolvedPos, dir: -1 | 1, vertical: boolean): 
  * paragraph, the next item of a list, or the list inside an item. Null if
  * there is none in the same column.
  *
- * A table and a code block are left out. They have their own ways of
- * moving up and down (for a code block's line of backticks, see
- * `enterFence`).
+ * A table and a code block are left out: see `stepInTable`, and
+ * `enterFence` for a code block's line of backticks.
  */
 export function lineBeside($head: ResolvedPos, dir: -1 | 1): TextSelection | null {
   for (let depth = $head.depth; depth > 0; depth--) {
@@ -228,6 +227,76 @@ export function lineBeside($head: ResolvedPos, dir: -1 | 1): TextSelection | nul
     if ($found.node(depth).type.name === "table") return null
   }
   return found
+}
+
+/** The nearest place around `$pos` inside a node of this type, or 0. */
+function depthOf($pos: ResolvedPos, ...types: string[]): number {
+  for (let depth = $pos.depth; depth > 0; depth--) {
+    if (types.includes($pos.node(depth).type.name)) return depth
+  }
+  return 0
+}
+
+/**
+ * Goes to the cell of a table's row that `x` is in, or the nearest one: into
+ * its first line from above (`dir` 1), its last from below (-1).
+ */
+function enterRow(view: EditorView, rowPos: number, dir: -1 | 1, x: number): boolean {
+  const { doc } = view.state
+  const row = doc.nodeAt(rowPos)
+  if (!row?.childCount) return false
+  let nearest = rowPos + 1
+  let distance = Number.POSITIVE_INFINITY
+  // Every distance to the start of the line is endless: the first cell stays.
+  row.forEach((_cell, offset) => {
+    const dom = view.nodeDOM(rowPos + 1 + offset)
+    if (!(dom instanceof HTMLElement)) return
+    const box = dom.getBoundingClientRect()
+    const away = Math.max(box.left - x, x - box.right, 0)
+    if (away < distance) [nearest, distance] = [rowPos + 1 + offset, away]
+  })
+  const cell = doc.nodeAt(nearest)
+  if (!cell) return false
+  const line = Selection.findFrom(doc.resolve(dir > 0 ? nearest + 1 : nearest + cell.nodeSize - 1), dir, true)
+  if (!line) return false
+  arrive(view, line, x)
+  return true
+}
+
+/**
+ * Steps up or down where a table is involved: into it, from one row to the
+ * next, and out of it. The cursor keeps to `x` as anywhere else. Browsers
+ * and the table's own keys each do this differently, and mostly go to the
+ * start of the cell. Returns false if there is no table here.
+ */
+export function stepInTable(view: EditorView, $head: ResolvedPos, dir: -1 | 1, x: number): boolean {
+  const { doc } = view.state
+  const table = depthOf($head, "table")
+  const cell = depthOf($head, "tableCell", "tableHeader")
+  let edge = dir < 0 ? $head.before() : $head.after()
+  if (table && cell) {
+    // Another paragraph in the same cell.
+    const inCell = Selection.findFrom(doc.resolve(edge), dir, true)
+    if (inCell && inCell.head > $head.start(cell) && inCell.head < $head.end(cell)) {
+      arrive(view, inCell, x)
+      return true
+    }
+    const row = $head.index(table) + dir
+    if (row >= 0 && row < $head.node(table).childCount) return enterRow(view, $head.posAtIndex(row, table), dir, x)
+    edge = dir < 0 ? $head.before(table) : $head.after(table)
+  }
+  const found = Selection.findFrom(doc.resolve(edge), dir, true)
+  // Not into another column, and a code block has its line of backticks.
+  if (!found || found.$head.index(0) !== $head.index(0) || found.$head.parent.type.spec.code) return false
+  if (!table && !depthOf(found.$head, "tableRow")) return false
+  goBeside(view, found, dir, x)
+  return true
+}
+
+/** Goes to `x` in the line `found`, or in the whole row if it is in a table. */
+export function goBeside(view: EditorView, found: Selection, dir: -1 | 1, x: number): void {
+  const row = depthOf(found.$head, "tableRow")
+  if (!row || !enterRow(view, found.$head.before(row), dir, x)) arrive(view, found, x)
 }
 
 /**

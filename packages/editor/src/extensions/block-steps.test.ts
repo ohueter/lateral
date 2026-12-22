@@ -3,7 +3,7 @@ import { Editor } from "@tiptap/core"
 import { Selection, TextSelection } from "@tiptap/pm/state"
 import { afterEach, describe, expect, test } from "vitest"
 import { BlockSteps, enterAtLineBreak } from "@lateral/editor/extensions/block-steps"
-import { edgeBeside, lineBeside as textLineBeside } from "@lateral/editor/extensions/line-step"
+import { edgeBeside, lineBeside as textLineBeside, stepInTable } from "@lateral/editor/extensions/line-step"
 import { Column, ColumnsDocument } from "@lateral/editor/extensions/column"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
 import { InlineSource } from "@lateral/editor/extensions/inline-source-plugin"
@@ -147,6 +147,53 @@ describe("up and down", () => {
     expect(beside("a", 1)).toBeNull()
     expect(beside("c", 1)).toBeNull()
     expect(beside("e", 1)).toBeNull()
+  })
+})
+
+describe("up and down through a table", () => {
+  // jsdom does no layout: two columns of cells, each 100 wide.
+  const step = (text: string, dir: -1 | 1, x: number) => {
+    const { view } = editor
+    view.coordsAtPos = () => ({ left: 0, right: 0, top: 0, bottom: 0 })
+    view.posAtCoords = () => null
+    view.dom.querySelectorAll("tr").forEach((row) =>
+      Array.from(row.children).forEach((cell, i) => {
+        cell.getBoundingClientRect = () => new DOMRect(i * 100, 0, 100, 20)
+      }),
+    )
+    const moved = stepInTable(view, editor.state.doc.resolve(block(text)), dir, x)
+    return moved && editor.state.selection.$head.parent.textContent
+  }
+  const TABLE = "one\n\n| c | d |\n| - | - |\n| e | f |\n\ntwo"
+
+  test("into the cell that is at the cursor's place, from above and below", () => {
+    editing(TABLE)
+    expect(step("one", 1, 50)).toBe("c")
+    expect(step("one", 1, 150)).toBe("d")
+    expect(step("one", 1, 900)).toBe("d")
+    expect(step("two", -1, 50)).toBe("e")
+    expect(step("two", -1, 150)).toBe("f")
+  })
+
+  test("from the start of a line into the first cell", () => {
+    editing(TABLE)
+    expect(step("one", 1, Number.NEGATIVE_INFINITY)).toBe("c")
+    expect(step("two", -1, Number.NEGATIVE_INFINITY)).toBe("e")
+  })
+
+  test("from row to row, and out of it", () => {
+    editing(TABLE)
+    expect(step("d", 1, 150)).toBe("f")
+    expect(step("f", -1, 150)).toBe("d")
+    expect(step("e", 1, 50)).toBe("two")
+    expect(step("d", -1, 150)).toBe("one")
+  })
+
+  test("not where there is no table, a code block, or another column", () => {
+    editing("one\n\ntwo\n\n| c |\n| - |\n\n```\ncode\n```\n\n## A\n\n| e |\n| - |")
+    expect(step("one", 1, 50)).toBe(false)
+    expect(step("c", 1, 50)).toBe(false)
+    expect(step("e", 1, 50)).toBe(false)
   })
 })
 

@@ -5,6 +5,7 @@ import type { EditorView } from "@tiptap/pm/view"
 import { common, createLowlight } from "lowlight"
 import { Check, Copy, createElement, type IconNode } from "lucide"
 import { aimFor, indexInField, LINE_START, xInField } from "@lateral/editor/extensions/goal-column"
+import { goBeside } from "@lateral/editor/extensions/line-step"
 import { fenceFor, isClosingFence, readOpeningFence, unfence } from "@lateral/editor/extensions/markers"
 import { copyText } from "@lateral/editor/extensions/clipboard"
 import { codeColours } from "@lateral/editor/extensions/code-colours"
@@ -315,12 +316,15 @@ export const CodeBlock = CodeBlockLowlight.extend({
           } else if (outward) {
             done()
             if (settle(line, caret)) return
-            if (vertical) aimFor(editor.view, placeOf(caret))
+            const x = vertical ? aimFor(editor.view, placeOf(caret)) : null
             const pos = getPos()
             if (pos === undefined) return
             const edge = line === "opening" ? pos : pos + current.nodeSize
             const found = Selection.findFrom(editor.state.doc.resolve(edge), line === "opening" ? -1 : 1, true)
-            if (found) toDocument(() => found)
+            if (found) {
+              toDocument(() => found)
+              if (x !== null) goBeside(editor.view, found, line === "opening" ? -1 : 1, x)
+            }
             // Nothing below the block: make a line to go to.
             else if (line === "closing") editor.chain().focus().exitCode().run()
           }
