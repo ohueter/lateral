@@ -76,16 +76,6 @@ A card names the cards it is linked to, always on both cards:
 > - [x] Needs LAT-1, markdown conversion in a Worker
 > - [x] Needs LAT-24, a column's anchor in the address
 
-> [!todo] LAT-5 Check the editor in Firefox and Edge
-> :orange_circle: P2 · M · created 2026-12-12
->
-> Only Chrome and Safari have been tried (NFR-1).
->
-> - [ ] Typing, markers, and up and down between blocks
-> - [ ] Dragging columns and blocks
-> - [ ] Several cursors
-> - [ ] Scroll-snap with a trackpad and a mouse wheel
-
 > [!bug] LAT-26 Momentum scrolling on phones
 > :orange_circle: P2 · M · created 2026-12-21
 >
@@ -172,7 +162,43 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
+> [!todo] LAT-5 Check the editor in Firefox and Edge
+> :orange_circle: P2 · M · created 2026-12-12 · started 2026-12-22
+>
+> Only Chrome and Safari have been tried (NFR-1).
+>
+> - [ ] Typing, markers, and up and down between blocks
+> - [ ] Dragging columns and blocks
+> - [ ] Several cursors
+> - [ ] Scroll-snap with a trackpad and a mouse wheel
+
 ## Review
+
+> [!bug] LAT-49 Square corners at the top of columns in Chrome
+> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+> Commit `d2e084c`
+>
+> The top corners of a column are square in Chrome. In Firefox and Safari's engine they are round, as meant. The bottom corners are round everywhere.
+>
+> ---
+>
+> The bar at the top of a column, which holds its grip, has a white background, and that covered the round corners. Firefox and Safari's engine cut it off at the column's edge, Chrome does not, because the column only cuts off sideways. The bar now has round corners itself.
+
+> [!bug] LAT-48 Typing `- [ ] ` does not make a task
+> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+> Commit `af6f5f0`
+>
+> `- [ ] task`, typed as in a markdown file, becomes a bullet with the text `[ ] task`, and is saved as `- \[ ] task`. Typing `[ ] ` without the hyphen works. The same in all browsers.
+>
+> ---
+>
+> Tiptap's rule for `[ ] ` works only outside a list, and `- ` has made one by then. Now `[ ] ` or `[x] ` at the start of a bullet makes a task of it.
+>
+> - In a list with more items, only this one becomes a task. It then stands between the bullets as a list of its own, or joins the tasks right beside it.
+> - What is nested below the bullet stays below the task.
+> - Backspace right after it gives back the typed `[ ] `, as with the other things that change while typing.
+> - Numbered lists stay as they are: Lateral has no numbered tasks.
+> - Tried in Chrome, Firefox and WebKit.
 
 ## Done
 
