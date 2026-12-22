@@ -18,6 +18,7 @@ import { Superscript } from "@tiptap/extension-superscript"
 import { renderTableToMarkdown, Table, TableKit } from "@tiptap/extension-table"
 import { StarterKit } from "@tiptap/starter-kit"
 import { LineEnds } from "@lateral/editor/extensions/line-ends"
+import { boxInBullet } from "@lateral/editor/extensions/task-typing"
 import { Callout, CalloutTitle, calloutFromQuote } from "@lateral/editor/extensions/callout"
 import { HorizontalRule } from "@lateral/editor/components/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension"
 import { CodeBlock } from "@lateral/editor/extensions/code-block"
@@ -413,6 +414,9 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
     HorizontalRule,
     TaskList.extend({ markdownTokenizer: onlyAtTaskList(TaskList.config.markdownTokenizer) }),
     TaskItem.extend({
+      addInputRules() {
+        return [...(this.parent?.() ?? []), boxInBullet()]
+      },
       renderMarkdown(node, helpers, context) {
         return withoutSpacesOnly(this.parent?.(node, separating(node, helpers), context) ?? "", helpers.indent(""))
       },
