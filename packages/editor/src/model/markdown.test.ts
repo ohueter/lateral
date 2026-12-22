@@ -150,3 +150,25 @@ describe("list items with wrapped lines", () => {
     expect(text("1. a\n   b")).toBe(text("1. a\nb"))
   })
 })
+
+describe("list items that start with another block", () => {
+  test.each([
+    ["a quote", "- > q\n  > r\n- b"],
+    ["a quote with text below", "- > q\n\n  p"],
+    ["a box", "- > [!note] T\n  > c"],
+    ["code", "- ```js\n  x\n  ```"],
+    ["a list", "- - a\n  - b"],
+    ["a list in a list", "- - - a"],
+    ["a task list", "- - [ ] a"],
+    ["a table", "- | a   | b   |\n  | --- | --- |\n  | 1   | 2   |"],
+    ["in a list below", "- a\n  - > q"],
+    ["in a quote", "> - > q"],
+    ["a separator", "-\n  ---"],
+    ["a numbered list", "-\n  1. a"],
+    ["nothing", "-\n- b"],
+  ])("are written as they were: %s", (_name, md) => {
+    const read = parseMarkdown(md)
+    expect(read.content.content?.[0].content).toHaveLength(1)
+    expect(serializeMarkdown(read).trim()).toBe(md)
+  })
+})

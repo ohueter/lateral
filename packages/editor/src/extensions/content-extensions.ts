@@ -169,21 +169,34 @@ const readsBoxes = {
 /** The link an image sits in, if any. */
 type LinkAttrs = { href?: string; title?: string | null }
 
+/** Blocks that are not read as such right behind the `-` of an item. */
+const NOT_BESIDE_MARKER = ["paragraph", "horizontalRule", "orderedList"]
+
 /**
- * The first paragraph of a list item can have more than one line. Tiptap
- * writes the others without an indent, which means the same but changes a
- * file that has one. They line up with the text behind the item's marker
- * here. (Tiptap does this itself for the items of task lists, and for
- * everything after the first paragraph.)
+ * Two things Tiptap writes differently from the file they were read from:
+ *
+ * - The first paragraph of an item can have more than one line. The others
+ *   line up with the text behind the item's marker. (Tiptap does this itself
+ *   for the items of task lists, and for everything after the first
+ *   paragraph.)
+ * - An item can start with another block, as in `- > quote`. In the editor
+ *   there is an empty paragraph in front of it, which Tiptap writes as `- `
+ *   on a line of its own. That is not read as a list again, only `-` is.
  */
-const indentsWrappedLines: Partial<NodeConfig> = {
+const writesItemsAsRead: Partial<NodeConfig> = {
   renderMarkdown(node, helpers, context) {
     const written: string = this.parent?.(node, helpers, context) ?? ""
-    const first = node.content?.[0]
+    const [first, second] = node.content ?? []
     if (first?.type !== "paragraph") return written
+    const lines = written.split("\n")
+    if (!first.content?.length) {
+      if (!lines[0].startsWith("- ")) return written
+      const beside = second && !NOT_BESIDE_MARKER.includes(second.type ?? "") && lines[1]?.trim() !== "-"
+      if (beside) return [`- ${lines[1].trimStart()}`, ...lines.slice(2)].join("\n")
+      return [lines[0].trimEnd(), ...lines.slice(1)].join("\n")
+    }
     const text = helpers.renderChildren([first]).split("\n")
     if (text.length < 2) return written
-    const lines = written.split("\n")
     const indent = " ".repeat(lines[0].length - text[0].length)
     return lines.map((line, i) => (i > 0 && i < text.length ? indent + line : line)).join("\n")
   },
@@ -205,7 +218,7 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
           if (["bold", "italic", "strike"].includes(extension.name)) {
             return extension.extend(readAsSource) as typeof extension
           }
-          if (extension.name === "listItem") return extension.extend(indentsWrappedLines) as typeof extension
+          if (extension.name === "listItem") return extension.extend(writesItemsAsRead) as typeof extension
           if (extension.name === "blockquote") return extension.extend(readsBoxes) as typeof extension
           return extension
         })
