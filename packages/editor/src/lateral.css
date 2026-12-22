@@ -408,7 +408,9 @@ body {
 
   .lateral-snap-marks > * {
     position: absolute;
-    top: 0;
+    /* Below what the header can cover: a browser does not snap to what it
+       takes to be out of view. */
+    top: var(--lateral-cover);
     height: 1px;
     pointer-events: none;
     scroll-snap-align: center;

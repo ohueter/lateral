@@ -1,3 +1,6 @@
+/// <reference types="node" />
+// Read from disk: the test runner gives stylesheets to imports as empty text.
+import { readFileSync } from "node:fs"
 import { expect, test } from "vitest"
 import { rowWatcher } from "@lateral/editor/ui/header-row"
 
@@ -45,4 +48,11 @@ test("stays hidden at the end, where a closing keyboard moves the position back"
 
 test("stays where there is hardly anything to scroll", () => {
   expect(scroll(rowWatcher(), [30, 60], 60)).toBe(false)
+})
+
+test("the marks that columns snap to stand below what the header can cover", () => {
+  const css = readFileSync(new URL("../lateral.css", import.meta.url), "utf8")
+  const marks = css.match(/\.lateral-snap-marks > \* \{[^}]*\}/)?.[0]
+  // A browser does not snap to what scroll-padding-top takes out of view.
+  expect(marks).toContain("top: var(--lateral-cover);")
 })
