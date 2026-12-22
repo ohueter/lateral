@@ -560,6 +560,9 @@ body {
   justify-content: center;
   height: 1.75rem;
   background: linear-gradient(var(--tt-bg-color) 60%, transparent);
+  /* Its background lies over the column's corners. Chrome does not cut it
+     off there. Smaller by the column's 1px border. */
+  border-radius: calc(var(--tt-radius-lg) - 1px) calc(var(--tt-radius-lg) - 1px) 0 0;
   user-select: none;
 }
 
