@@ -49,8 +49,10 @@ import { fromEditorContent, isTitle, Title, toEditorContent } from "@lateral/edi
 import { useMediaQuery } from "@lateral/editor/hooks/use-media-query"
 import { lucideIcon } from "@lateral/editor/ui/lucide-icon"
 import { SMALL_SCREEN } from "@lateral/editor/ui/breakpoints"
+import { slideHeaderRow } from "@lateral/editor/ui/header-row"
 import { onNextPress } from "@lateral/editor/ui/next-press"
 import { keepSnapMarks } from "@lateral/editor/ui/snap-marks"
+import { followVisibleWindow } from "@lateral/editor/ui/visible-window"
 import { type EditorHost, EditorHostContext } from "@lateral/editor/ui/editor-host"
 import { EditorToolbar, ToolbarExtras } from "@lateral/editor/ui/editor-toolbar"
 import { ColumnList } from "@lateral/editor/ui/column-list"
@@ -286,6 +288,13 @@ export function LateralEditor({
   // A swipe up or down stays in its column (see hold-column.ts).
   useEffect(() => {
     if (canvas) return holdColumnWhileSwiping(canvas)
+  }, [canvas])
+
+  // A phone's keyboard must not push the toolbar off the screen, and on a
+  // small screen the row above it makes room while reading (LAT-54).
+  useEffect(followVisibleWindow, [])
+  useEffect(() => {
+    if (canvas) return slideHeaderRow(canvas)
   }, [canvas])
 
   // On a touch screen the canvas snaps to marks (see snap-marks.ts).

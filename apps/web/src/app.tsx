@@ -127,7 +127,7 @@ export default function App() {
   const { DocumentPage } = code
   return (
     <div
-      className="flex h-dvh flex-col"
+      className="lateral-window"
       onDragOver={(event) => {
         // Only react to files from outside, not to blocks dragged in the editor.
         if (!event.dataTransfer.types.includes("Files")) return

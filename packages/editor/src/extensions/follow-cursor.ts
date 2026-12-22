@@ -5,6 +5,8 @@ import { centerColumn, isWhollyShown, scrollerOf, upDownScroller } from "@latera
 
 /** The canvas has arrived when it has not scrolled for this long, in ms. */
 const ARRIVED = 200
+/** The canvas getting shorter by this much, in px, is a phone's keyboard opening. */
+const KEYBOARD = 100
 /** How much room the cursor keeps to the top and the bottom of the window, in px. */
 const MARGIN = 5
 
@@ -34,6 +36,8 @@ function showCursorUpDown(view: EditorView) {
  * stop the canvas, which then snaps back to the column it came from. Chrome
  * also gives up on the way when a key is pressed at the wrong moment; then
  * the canvas sets off once more. Whoever scrolls or presses goes first.
+ *
+ * When a phone's keyboard opens, the cursor stays in view above it.
  */
 export const FollowCursor = Extension.create({
   name: "lateralFollowCursor",
@@ -91,6 +95,21 @@ export const FollowCursor = Extension.create({
           canvas.addEventListener("wheel", giveWay, { passive: true })
           canvas.addEventListener("pointerdown", giveWay, { passive: true })
 
+          let height = canvas.clientHeight
+          const sizes =
+            typeof ResizeObserver === "function"
+              ? new ResizeObserver(() => {
+                  const before = height
+                  height = canvas.clientHeight
+                  if (before - height < KEYBOARD || !view.hasFocus()) return
+                  // Only a cursor that was in view until now.
+                  const cursor = view.coordsAtPos(view.state.selection.head)
+                  const { top } = canvas.getBoundingClientRect()
+                  if (cursor.bottom > top && cursor.top < top + before) showCursorUpDown(view)
+                })
+              : null
+          sizes?.observe(canvas)
+
           const center = () => {
             pending = false
             travel()
@@ -139,6 +158,7 @@ export const FollowCursor = Extension.create({
             },
             destroy() {
               window.clearTimeout(arrival)
+              sizes?.disconnect()
               canvas.removeEventListener("scroll", onScroll)
               canvas.removeEventListener("wheel", giveWay)
               canvas.removeEventListener("pointerdown", giveWay)

@@ -75,6 +75,23 @@ body {
   scrollbar-color: var(--tt-scrollbar-color) transparent;
 }
 
+/* What holds the header and the canvas: as tall as the window, or as the part
+   of it that a phone's keyboard leaves (see visible-window.ts). */
+.lateral-window {
+  display: flex;
+  flex-direction: column;
+  height: var(--lateral-window-height, 100dvh);
+}
+
+/* On a small screen, scrolled down: up by the header's upper row, and as much
+   taller, so the toolbar stands at the top (see header-row.ts). In one step
+   and not by changing a height frame by frame, which would lay out the whole
+   document each time. */
+.lateral-window.is-lifted {
+  height: calc(var(--lateral-window-height, 100dvh) + var(--lateral-header-height));
+  transform: translateY(calc(-1 * var(--lateral-header-height)));
+}
+
 /* ---------- Header ---------- */
 
 /* One row: the name at the left, the toolbar in the middle of the window,
@@ -990,7 +1007,7 @@ body {
   right: 0.5rem;
   z-index: 51;
   max-width: calc(100vw - 1rem);
-  max-height: calc(100dvh - var(--lateral-header-total) - 1rem);
+  max-height: calc(var(--lateral-window-height, 100dvh) - var(--lateral-header-total) - 1rem);
 }
 
 /* Tiptap now renders the label's text for screen readers only, so the

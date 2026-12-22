@@ -36,6 +36,19 @@ export const BREAKPOINTS = {
 /** Lower than this, as a phone on its side: too low for the open corner. */
 export const SHORT_HEIGHT = 600
 
+/**
+ * On a small screen, the header's upper row (the name and its buttons) makes
+ * room while the text scrolls down. The toolbar below it always stays.
+ */
+export const HEADER_ROW = {
+  /** Scrolling down by this much in one go hides the row. */
+  hideAfter: 64,
+  /** Scrolling up by this much brings it back. Less, as it is asked for. */
+  showAfter: 24,
+  /** How long it takes to slide out or in, in ms. */
+  slideMs: 200,
+}
+
 /** The minimap of the columns, at the top right. */
 export const MINIMAP = {
   /** The largest the map gets. */

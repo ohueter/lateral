@@ -146,7 +146,7 @@ export function App() {
   if (!loaded || folder === null) return null
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="lateral-window">
       <LateralEditor
         initialContent={loaded.doc.content}
         initialTitle={loaded.doc.title}

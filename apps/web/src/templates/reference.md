@@ -195,6 +195,7 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 - **The column list** in the bottom right corner is the table of contents. Click a heading to go there, drag one to move its column.
 - **The minimap** below it shows the whole document. Click or drag in it to move the view.
 - **Add column** after the last column makes a new one. Where there is no room beside that column, as on a phone, it is the **+** above it. Typing `## ` in a line does too.
+- **On a small screen** the row with the document's buttons slides away while you scroll down, and comes back when you scroll up. The toolbar stays, also while the keyboard is open.
 - **Deleting a column's `##`** joins it to the column on its left.
 - **A width handle** also takes the keyboard: ← and → change the width, Enter gives the standard width back.
 
