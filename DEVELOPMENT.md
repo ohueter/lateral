@@ -245,7 +245,7 @@ A card names the cards it is linked to, always on both cards:
 
 > [!todo] LAT-54 On small screens, the title bar makes room while scrolling down
 > :orange_circle: P2 · M · :robot: · created 2026-12-22 · started 2026-12-22
-> Commits `f56f149`, `63fc585`
+> Commits `f56f149`, `63fc585`, `69723b6`
 >
 > Only on small screens, where the bar at the top has two rows: the name with its buttons, and the toolbar. When a column is scrolled down by more than a set threshold, the row with the name scrolls out of view. Scrolling up brings it back.
 > The toolbar never goes. It stays fixed at the top of the screen in all cases, as it is needed while the keyboard is open, for example to make a selected word bold.
@@ -258,6 +258,7 @@ A card names the cards it is linked to, always on both cards:
 > - "Small screen" is every window narrower than 860 px, where the bar has two rows, so also a narrow window on a computer and a narrow editor in VS Code.
 > - When the keyboard opens, the page takes the height that is left, and the text scrolls until the cursor is above the keyboard. That scrolling can hide the row with the name, like any other.
 > - The header lies over the text, and only the header moves. At first the text's scrolling area moved and grew with it, which ended a flick on an iPhone. Measured in the simulator: a flick that went 130 px now goes 554 px, as it does when the row is already hidden.
+> - That change stopped columns from snapping on touch screens, as the marks they snap to stood under the header. They stand below it now.
 >
 > Tried in the iOS Simulator (also selecting a word near the bottom and making it bold), Chrome as an Android phone, and narrow windows in Firefox and WebKit. On Android the keyboard was only simulated by making the page shorter. Not tried in VS Code.
 
