@@ -1,7 +1,7 @@
 import { Extension } from "@tiptap/core"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
-import { centerColumn, isWhollyShown, scrollerOf, upDownScroller } from "@lateral/editor/extensions/scroll"
+import { centerColumn, coverOf, isWhollyShown, scrollerOf, upDownScroller } from "@lateral/editor/extensions/scroll"
 
 /** The canvas has arrived when it has not scrolled for this long, in ms. */
 const ARRIVED = 200
@@ -15,7 +15,7 @@ function showCursorUpDown(view: EditorView) {
   const scroller = scrollerOf(view)
   const bounds = scroller.getBoundingClientRect()
   const cursor = view.coordsAtPos(view.state.selection.head)
-  const above = cursor.top - bounds.top - MARGIN
+  const above = cursor.top - (bounds.top + coverOf(scroller)) - MARGIN
   const below = cursor.bottom - (bounds.top + scroller.clientHeight) + MARGIN
   if (above < 0) upDownScroller(scroller).scrollTop += above
   else if (below > 0) upDownScroller(scroller).scrollTop += below
@@ -44,10 +44,23 @@ export const FollowCursor = Extension.create({
 
   addProseMirrorPlugins() {
     let onTheWay = false
+    // What of the canvas's top lies under the header counts as out of view.
+    // ProseMirror reads these each time it scrolls to the cursor.
+    let scroller: HTMLElement | null = null
+    const sides = (margin: number) => ({
+      get top() {
+        return margin + (scroller ? coverOf(scroller) : 0)
+      },
+      right: margin,
+      bottom: margin,
+      left: margin,
+    })
     return [
       new Plugin({
         key: new PluginKey("lateralFollowCursor"),
         props: {
+          scrollThreshold: sides(0),
+          scrollMargin: sides(MARGIN),
           handleScrollToSelection(view) {
             if (!onTheWay) return false
             showCursorUpDown(view)
@@ -91,6 +104,7 @@ export const FollowCursor = Extension.create({
             if (onTheWay) travel()
           }
           const canvas = scrollerOf(view)
+          scroller = canvas
           canvas.addEventListener("scroll", onScroll, { passive: true })
           canvas.addEventListener("wheel", giveWay, { passive: true })
           canvas.addEventListener("pointerdown", giveWay, { passive: true })

@@ -18,6 +18,16 @@ export function upDownScroller(scroller: HTMLElement): HTMLElement {
   return row && getComputedStyle(row).overflowY === "auto" ? row : scroller
 }
 
+/**
+ * How much of the canvas's top lies under the header, in px. On a small
+ * screen that is the height of the header's upper row, which slides away and
+ * comes back over the text (see .lateral-top in lateral.css). It counts as
+ * covered also while the row is away: it may come back at any time.
+ */
+export function coverOf(scroller: HTMLElement): number {
+  return parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0
+}
+
 /** How far the middle of this column is from the middle of what the canvas shows. */
 function offCentre(scroller: HTMLElement, column: Element): number {
   const rect = column.getBoundingClientRect()
@@ -69,9 +79,11 @@ export function goToColumn(
 export function goToBlock(scroller: HTMLElement, column: Element, block: Element) {
   const rect = block.getBoundingClientRect()
   const bounds = scroller.getBoundingClientRect()
-  const shown = rect.top >= bounds.top && rect.bottom <= bounds.bottom
+  const cover = coverOf(scroller)
+  const from = bounds.top + cover
+  const shown = rect.top >= from && rect.bottom <= bounds.bottom
   const { scrollTop } = upDownScroller(scroller)
-  const top = shown ? scrollTop : scrollTop + rect.top - bounds.top - scroller.clientHeight / 3
+  const top = shown ? scrollTop : scrollTop + rect.top - from - (scroller.clientHeight - cover) / 3
   scrollBoth(scroller, { left: scroller.scrollLeft + offCentre(scroller, column), top }, "smooth")
 }
 

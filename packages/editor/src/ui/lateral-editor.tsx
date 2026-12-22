@@ -379,15 +379,17 @@ export function LateralEditor({
   return (
     <EditorHostContext.Provider value={host}>
       <EditorContext.Provider value={context}>
-        <header className="lateral-header">
-          <div className="lateral-header-start">{headerStart}</div>
-          <EditorToolbar />
-          <div className="lateral-header-end">
-            <ToolbarExtras />
-            {headerEnd}
-          </div>
-        </header>
-        {children}
+        <div className="lateral-top">
+          <header className="lateral-header">
+            <div className="lateral-header-start">{headerStart}</div>
+            <EditorToolbar />
+            <div className="lateral-header-end">
+              <ToolbarExtras />
+              {headerEnd}
+            </div>
+          </header>
+          {children}
+        </div>
         <div className="lateral-canvas-wrap">
           <div ref={setCanvas} className="lateral-canvas">
             <div className="lateral-row">

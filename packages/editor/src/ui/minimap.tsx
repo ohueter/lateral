@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/react"
 import { useEffect, useRef } from "react"
 import { MINIMAP } from "@lateral/config/editor"
-import { centerColumn, nearestColumn, scrollBoth, upDownScroller } from "@lateral/editor/extensions/scroll"
+import { centerColumn, coverOf, nearestColumn, scrollBoth, upDownScroller } from "@lateral/editor/extensions/scroll"
 import { mapScale, type Scale, scrollFor, stepsAlong } from "@lateral/editor/ui/map-math"
 import { subscribeToTheme } from "@lateral/editor/ui/theme"
 
@@ -79,8 +79,8 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
 
     const columns = () => editor.view.dom.querySelectorAll(":scope > .lateral-column")
 
-    const contentSize = () => ({ width: scroller.scrollWidth, height: upDownScroller(scroller).scrollHeight })
-    const viewportSize = () => ({ width: scroller.clientWidth, height: scroller.clientHeight })
+    const contentSize = () => ({ width: scroller.scrollWidth, height: upDownScroller(scroller).scrollHeight - coverOf(scroller) })
+    const viewportSize = () => ({ width: scroller.clientWidth, height: scroller.clientHeight - coverOf(scroller) })
 
     const placeFrame = () => {
       const viewport = viewportSize()
@@ -126,7 +126,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       // Where the canvas's top left corner is on screen right now.
       const bounds = scroller.getBoundingClientRect()
       const originX = bounds.left - scroller.scrollLeft
-      const originY = bounds.top - upDownScroller(scroller).scrollTop
+      const originY = bounds.top + coverOf(scroller) - upDownScroller(scroller).scrollTop
       const all = Array.from(columns())
       const rects = all.map((column) => column.getBoundingClientRect())
 

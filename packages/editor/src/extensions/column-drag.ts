@@ -1,7 +1,7 @@
 import type { EditorView } from "@tiptap/pm/view"
 import { COLUMN_DRAG } from "@lateral/config/editor"
 import { moveColumn } from "@lateral/editor/extensions/moves"
-import { centerColumn, columnElements, edgePull, scrollerOf, speedUp, steadyScroll } from "@lateral/editor/extensions/scroll"
+import { centerColumn, columnElements, coverOf, edgePull, scrollerOf, speedUp, steadyScroll } from "@lateral/editor/extensions/scroll"
 import { firstColumnIndex, introduction } from "@lateral/editor/extensions/title"
 
 /**
@@ -127,7 +127,7 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
     y: event.clientY - bar.getBoundingClientRect().top,
   }
 
-  const ghost = createGhost(dragged, scroller.clientHeight)
+  const ghost = createGhost(dragged, scroller.clientHeight - coverOf(scroller))
   scroller.classList.add("is-dragging-column")
   // The stylesheet tints the two zones that scroll. It gets their width here.
   scroller.parentElement?.style.setProperty("--lateral-scroll-zone", `${EDGE}px`)
@@ -186,7 +186,7 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
     const moved = commit && !view.isDestroyed && moveColumn(tr, from, target)
     // Where the ghost flies to: the empty slot, or back home.
     const slot = dragged.getBoundingClientRect()
-    const landing = { left: slot.left, top: Math.max(slot.top, scroller.getBoundingClientRect().top) }
+    const landing = { left: slot.left, top: Math.max(slot.top, scroller.getBoundingClientRect().top + coverOf(scroller)) }
 
     if (moved) {
       // Take the transforms away and change the document in the same frame.

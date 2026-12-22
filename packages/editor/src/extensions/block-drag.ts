@@ -5,7 +5,7 @@ import { BLOCK_DRAG } from "@lateral/config/editor"
 import { isColumnHeading } from "@lateral/editor/extensions/column"
 import { requestFromEvent, TOUCH_SCREEN } from "@lateral/editor/extensions/grip-menu"
 import { dragRange, moveBlocks, type Range } from "@lateral/editor/extensions/moves"
-import { columnElements, pullOnceInside, scrollerOf, steadyScroll, upDownScroller } from "@lateral/editor/extensions/scroll"
+import { columnElements, coverOf, pullOnceInside, scrollerOf, steadyScroll, upDownScroller } from "@lateral/editor/extensions/scroll"
 
 /**
  * Drag handles for the blocks inside a column (FR-17, FR-18).
@@ -485,7 +485,7 @@ class BlockDragView {
     const bounds = this.scroller.getBoundingClientRect()
     this.scroll(
       MAX_SPEED * this.pull.x(x, bounds.left, bounds.right, EDGE),
-      MAX_SPEED * this.pull.y(y, bounds.top, bounds.bottom, EDGE),
+      MAX_SPEED * this.pull.y(y, bounds.top + coverOf(this.scroller), bounds.bottom, EDGE),
     )
     this.place()
     this.frame = requestAnimationFrame(this.tick)

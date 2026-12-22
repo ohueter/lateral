@@ -45,8 +45,6 @@ export const HEADER_ROW = {
   hideAfter: 64,
   /** Scrolling up by this much brings it back. Less, as it is asked for. */
   showAfter: 24,
-  /** How long it takes to slide out or in, in ms. */
-  slideMs: 200,
 }
 
 /** The minimap of the columns, at the top right. */

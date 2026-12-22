@@ -32,6 +32,10 @@
   /* The whole header: one row, or two where the toolbar has a row of its
      own (see below). */
   --lateral-header-total: var(--lateral-header-height);
+  /* How much of the canvas's top the header can cover, and how it slides
+     away (see .lateral-top). */
+  --lateral-cover: 0px;
+  --lateral-slide: 200ms ease-out;
   /* From the top of the canvas to the top of the columns: the room the
      document's title takes above the first column. */
   --lateral-title-band: 4rem;
@@ -83,13 +87,28 @@ body {
   height: var(--lateral-window-height, 100dvh);
 }
 
-/* On a small screen, scrolled down: up by the header's upper row, and as much
-   taller, so the toolbar stands at the top (see header-row.ts). In one step
-   and not by changing a height frame by frame, which would lay out the whole
-   document each time. */
-.lateral-window.is-lifted {
-  height: calc(var(--lateral-window-height, 100dvh) + var(--lateral-header-height));
-  transform: translateY(calc(-1 * var(--lateral-header-height)));
+/* The header, and a message below it such as "Offline". Where the header has
+   two rows, it lies over the canvas by the height of the upper one
+   (--lateral-cover). While the text scrolls down it slides up by as much and
+   uncovers the canvas (header-row.ts). Only this moves: Safari ends a flick
+   as soon as the element that scrolls changes its height or its place. */
+.lateral-top {
+  position: relative;
+  /* Above the grips (40) and the corner (30), below menus (50). */
+  z-index: 45;
+  flex: none;
+  background: var(--tt-bg-color);
+  transition: transform var(--lateral-slide);
+}
+
+.lateral-window.is-row-hidden .lateral-top {
+  transform: translateY(calc(-1 * var(--lateral-cover)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lateral-slide: 0s;
+  }
 }
 
 /* ---------- Header ---------- */
@@ -160,6 +179,7 @@ body {
 @media (width < theme(--breakpoint-phone)) {
   :root {
     --lateral-header-total: calc(var(--lateral-header-height) + var(--tt-toolbar-height));
+    --lateral-cover: var(--lateral-header-height);
   }
 
   .lateral-header {
@@ -334,6 +354,7 @@ body {
   overflow: auto;
   padding-left: var(--lateral-side-start);
   background: var(--lateral-canvas-bg);
+  scroll-padding-top: var(--lateral-cover);
   scroll-snap-type: x mandatory;
   overscroll-behavior: contain;
 }
@@ -400,6 +421,8 @@ body {
   position: relative;
   flex: 1;
   min-height: 0;
+  /* It begins under the header's upper row. */
+  margin-top: calc(-1 * var(--lateral-cover));
   display: flex;
   container-type: size;
 }
@@ -412,10 +435,14 @@ body {
   align-content: start;
   align-items: start;
   flex: none;
+  scroll-padding-top: var(--lateral-cover);
 }
 
 .lateral-editor-content {
   display: flex;
+  /* The text begins below the header. Not a padding of the row: where the row
+     is what scrolls, things that stick to its top would stick below that. */
+  padding-top: var(--lateral-cover);
 }
 
 /* Two rows: the title, and under it the columns side by side. The title
@@ -488,12 +515,12 @@ body {
   align-self: stretch;
   box-sizing: border-box;
   width: var(--lateral-side-end);
-  padding: var(--lateral-title-band) 0 1rem;
+  padding: calc(var(--lateral-cover) + var(--lateral-title-band)) 0 1rem;
 }
 
 .lateral-add-column {
   position: sticky;
-  top: var(--lateral-title-band);
+  top: calc(var(--lateral-cover) + var(--lateral-title-band));
   display: flex;
   align-items: center;
   gap: 0.375rem;
@@ -520,7 +547,7 @@ body {
 @container lateral-canvas-end (width < 10rem) {
   .lateral-add-column {
     position: absolute;
-    top: 1rem;
+    top: calc(var(--lateral-cover) + 1rem);
     right: 100%;
     justify-content: center;
     width: 2.5rem;
@@ -566,7 +593,7 @@ body {
   width: min(var(--lateral-own-width, var(--lateral-column-width)), var(--lateral-column-widest));
   /* At least as tall as the window shows, so a short column still looks
      like a column and is easy to drop things into. */
-  min-height: calc(100cqh - var(--lateral-title-band) - 1rem);
+  min-height: calc(100cqh - var(--lateral-cover) - var(--lateral-title-band) - 1rem);
   overflow-x: clip;
   scroll-snap-align: center;
   background: var(--tt-bg-color);
@@ -677,6 +704,16 @@ body {
      off there. Smaller by the column's 1px border. */
   border-radius: calc(var(--tt-radius-lg) - 1px) calc(var(--tt-radius-lg) - 1px) 0 0;
   user-select: none;
+}
+
+/* It sticks below the header, wherever that ends now. */
+.lateral-window .lateral-column-bar {
+  top: var(--lateral-cover);
+  transition: top var(--lateral-slide);
+}
+
+.lateral-window.is-row-hidden .lateral-column-bar {
+  top: 0;
 }
 
 .lateral-column-handle {
@@ -797,7 +834,7 @@ body {
    height when the column is longer than the window. */
 .lateral-column-resize svg {
   position: sticky;
-  top: calc(50cqh - 1rem);
+  top: calc(50cqh + var(--lateral-cover) / 2 - 1rem);
   display: block;
   /* In the middle of the grey tone, which is not the middle of the strip. */
   margin: 0 4px 0 2px;
@@ -1349,7 +1386,7 @@ body {
   align-items: flex-end;
   gap: 0.5rem;
   /* Never taller than the canvas: the list gives way and scrolls. */
-  max-height: calc(100% - 3rem);
+  max-height: calc(100% - var(--lateral-cover) - 3rem);
   /* The room between the two belongs to the canvas. */
   pointer-events: none;
   /* Both are this wide, always: the minimap's picture at its widest
