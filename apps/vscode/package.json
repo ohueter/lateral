@@ -2,7 +2,7 @@
   "name": "lateral",
   "displayName": "Lateral",
   "description": "Edit markdown files in columns: each second-level heading gets its own column on a wide canvas.",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publisher": "ohueter",
   "icon": "media/icon.png",
   "license": "MIT",
