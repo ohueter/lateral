@@ -157,12 +157,19 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
+## Review
+
 > [!bug] LAT-53 The Add column button cannot be reached on a phone
 > :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+> Commit `70a8b89`
 >
 > The canvas always comes back to the last column, so the button beside it stays off the screen. Where there is no room beside the last column, show it as an icon above that column, on the title's line. In a document with one column, the title and the button share the line.
-
-## Review
+>
+> ---
+>
+> The stylesheet measures the room beside the centred last column. With less than 10rem, which is every phone, a narrow window, or a wide last column, the button is a + above that column and scrolls away with the title's line. With more room it stays as it was.
+>
+> Found on the way and fixed with it: on phones and in narrow windows the view often did not follow the cursor into a new column, also after typing `## `.
 
 > [!todo] LAT-5 Check the editor in Firefox and Edge
 > :orange_circle: P2 · M · created 2026-12-12 · started 2026-12-22
