@@ -96,11 +96,13 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-7
 
-> [!todo] LAT-54 The title bar makes room while scrolling down
+> [!todo] LAT-54 On small screens, the title bar makes room while scrolling down
 > :orange_circle: P2 · M · created 2026-12-22
 >
-> When a column is scrolled down by more than a set threshold, the title bar at the top (with the toolbar) scrolls out of view. Scrolling up brings it back.
-> To decide before **Ready**: only on phones and small windows, where it takes the most room, or everywhere; and whether the toolbar stays while the cursor is in the text.
+> Only on small screens, where the bar at the top has two rows: the name with its buttons, and the toolbar. When a column is scrolled down by more than a set threshold, the row with the name scrolls out of view. Scrolling up brings it back.
+> The toolbar never goes. It stays fixed at the top of the screen in all cases, as it is needed while the keyboard is open, for example to make a selected word bold.
+>
+> Today it does go: on a phone, placing the cursor in a line close to the bottom of the screen opens the keyboard, which moves the toolbar out of view. Fix this too.
 
 ## Backlog L
 
