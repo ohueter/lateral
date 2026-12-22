@@ -187,8 +187,10 @@ A card names the cards it is linked to, always on both cards:
 > - Edge is not installed here. It has the same engine as Chrome.
 > - Scroll-snap was only tried with simulated wheel events. They have no fingers that touch and lift, so how a real trackpad feels in Firefox still needs a try by hand.
 
-> [!bug] LAT-49 Square corners at the top of columns in Chrome
-> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+## Done
+
+> [!done]- LAT-49 Square corners at the top of columns in Chrome
+> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22 · done 2026-12-22
 > Commit `d2e084c`
 >
 > The top corners of a column are square in Chrome. In Firefox and Safari's engine they are round, as meant. The bottom corners are round everywhere.
@@ -197,8 +199,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > The bar at the top of a column, which holds its grip, has a white background, and that covered the round corners. Firefox and Safari's engine cut it off at the column's edge, Chrome does not, because the column only cuts off sideways. The bar now has round corners itself.
 
-> [!bug] LAT-48 Typing `- [ ] ` does not make a task
-> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+> [!done]- LAT-48 Typing `- [ ] ` does not make a task
+> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22 · done 2026-12-22
 > Commit `af6f5f0`
 >
 > `- [ ] task`, typed as in a markdown file, becomes a bullet with the text `[ ] task`, and is saved as `- \[ ] task`. Typing `[ ] ` without the hyphen works. The same in all browsers.
@@ -212,8 +214,6 @@ A card names the cards it is linked to, always on both cards:
 > - Backspace right after it gives back the typed `[ ] `, as with the other things that change while typing.
 > - Numbered lists stay as they are: Lateral has no numbered tasks.
 > - Tried in Chrome, Firefox and WebKit.
-
-## Done
 
 > [!done]- LAT-47 A separator below text in a list item is lost
 > :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22 · done 2026-12-22
