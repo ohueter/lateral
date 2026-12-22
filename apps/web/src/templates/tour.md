@@ -13,7 +13,7 @@ Each second-level heading starts a new column. In the file it is just a line tha
 ### Make a column
 
 - Type `## ` at the start of a line. The text from there on moves into a new column.
-- Or use **Add column** after the last column.
+- Or use **Add column** after the last column. On a phone it is the **+** above that column.
 
 ### Remove a column
 

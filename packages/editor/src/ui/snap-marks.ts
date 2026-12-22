@@ -37,9 +37,17 @@ export function keepSnapMarks(editor: Editor, canvas: HTMLElement): () => void {
     cancelAnimationFrame(request)
     request = requestAnimationFrame(place)
   }
-  // Columns come, go, change places, or get another width.
+  // Columns come, go, change places, or get another width. At once, not with
+  // the next frame: the canvas may be about to go to a new column, and marks
+  // that change on the way would stop it.
+  const widths = () => editor.state.doc.children.map((node) => String(node.attrs.width)).join()
+  let placed = widths()
   const onTransaction = ({ transaction }: { transaction: { docChanged: boolean } }) => {
-    if (transaction.docChanged) placeSoon()
+    if (!transaction.docChanged) return
+    const next = widths()
+    if (next === placed) return
+    placed = next
+    place()
   }
   editor.on("transaction", onTransaction)
   const sizes = new ResizeObserver(placeSoon)

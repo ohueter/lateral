@@ -1,7 +1,23 @@
 import { Extension } from "@tiptap/core"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
-import { centerColumn, isWhollyShown, scrollerOf } from "@lateral/editor/extensions/scroll"
+import { centerColumn, isWhollyShown, scrollerOf, upDownScroller } from "@lateral/editor/extensions/scroll"
+
+/** The canvas has arrived when it has not scrolled for this long, in ms. */
+const ARRIVED = 200
+/** How much room the cursor keeps to the top and the bottom of the window, in px. */
+const MARGIN = 5
+
+/** Scrolls up or down by as much as the cursor is out of view. */
+function showCursorUpDown(view: EditorView) {
+  const scroller = scrollerOf(view)
+  const bounds = scroller.getBoundingClientRect()
+  const cursor = view.coordsAtPos(view.state.selection.head)
+  const above = cursor.top - bounds.top - MARGIN
+  const below = cursor.bottom - (bounds.top + scroller.clientHeight) + MARGIN
+  if (above < 0) upDownScroller(scroller).scrollTop += above
+  else if (below > 0) upDownScroller(scroller).scrollTop += below
+}
 
 /**
  * Keeps the column with the cursor on screen.
@@ -11,14 +27,29 @@ import { centerColumn, isWhollyShown, scrollerOf } from "@lateral/editor/extensi
  * column off, the canvas scrolls so that it is centred. A column the window
  * shows whole stays where it is: in a wide window, clicking the column
  * beside the middle one moves nothing.
+ *
+ * On its way there, nothing else moves the canvas sideways. The editor also
+ * scrolls to the cursor by itself, after every key and when an answer comes
+ * from the server; with the cursor's column still out of view, that would
+ * stop the canvas, which then snaps back to the column it came from. Chrome
+ * also gives up on the way when a key is pressed at the wrong moment; then
+ * the canvas sets off once more. Whoever scrolls or presses goes first.
  */
 export const FollowCursor = Extension.create({
   name: "lateralFollowCursor",
 
   addProseMirrorPlugins() {
+    let onTheWay = false
     return [
       new Plugin({
         key: new PluginKey("lateralFollowCursor"),
+        props: {
+          handleScrollToSelection(view) {
+            if (!onTheWay) return false
+            showCursorUpDown(view)
+            return true
+          },
+        },
         view(view) {
           const columnIndex = (v: EditorView) => v.state.selection.$head.index(0)
           let last = columnIndex(view)
@@ -31,11 +62,43 @@ export const FollowCursor = Extension.create({
           // after the button is released, so this is kept until it is.
           let clickedCut: Element | null = null
 
+          let arrival: number | undefined
+          const travel = () => {
+            onTheWay = true
+            window.clearTimeout(arrival)
+            arrival = window.setTimeout(() => {
+              onTheWay = false
+              if (view.isDestroyed || !again) return
+              again = false
+              const column = view.dom.children[columnIndex(view)]
+              if (column && !isWhollyShown(canvas, column)) {
+                travel()
+                centerColumn(canvas, column)
+              }
+            }, ARRIVED)
+          }
+          // Whether it may set off once more.
+          let again = false
+          const giveWay = () => {
+            onTheWay = again = false
+            window.clearTimeout(arrival)
+          }
+          const onScroll = () => {
+            if (onTheWay) travel()
+          }
+          const canvas = scrollerOf(view)
+          canvas.addEventListener("scroll", onScroll, { passive: true })
+          canvas.addEventListener("wheel", giveWay, { passive: true })
+          canvas.addEventListener("pointerdown", giveWay, { passive: true })
+
           const center = () => {
             pending = false
+            travel()
             const column = view.dom.children[columnIndex(view)]
             const scroller = scrollerOf(view)
             if (column && (column === clickedCut || !isWhollyShown(scroller, column))) {
+              // A column wider than the window is never shown whole.
+              again = column.clientWidth < scroller.clientWidth
               centerColumn(scroller, column)
             }
             clickedCut = null
@@ -69,9 +132,16 @@ export const FollowCursor = Extension.create({
               if (index === last) return
               last = index
               if (mouseDown) pending = true
-              else requestAnimationFrame(center)
+              else {
+                travel()
+                requestAnimationFrame(center)
+              }
             },
             destroy() {
+              window.clearTimeout(arrival)
+              canvas.removeEventListener("scroll", onScroll)
+              canvas.removeEventListener("wheel", giveWay)
+              canvas.removeEventListener("pointerdown", giveWay)
               view.dom.removeEventListener("pointerdown", onPointerDown, true)
               view.dom.removeEventListener("mousedown", onDown)
               window.removeEventListener("mouseup", onUp)

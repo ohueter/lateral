@@ -18,6 +18,7 @@ import "@lateral/editor/components/tiptap-node/image-node/image-node.css"
 import "@lateral/editor/components/tiptap-node/list-node/list-node.css"
 import "@lateral/editor/components/tiptap-node/paragraph-node/paragraph-node.css"
 
+import { Plus } from "lucide"
 import { BlockDrag } from "@lateral/editor/extensions/block-drag"
 import { GripMenu as GripMenuExtension } from "@lateral/editor/extensions/grip-menu"
 import { GripMenu } from "@lateral/editor/ui/grip-menu"
@@ -46,6 +47,7 @@ import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
 import { otherCursors } from "@lateral/editor/extensions/shared"
 import { fromEditorContent, isTitle, Title, toEditorContent } from "@lateral/editor/extensions/title"
 import { useMediaQuery } from "@lateral/editor/hooks/use-media-query"
+import { lucideIcon } from "@lateral/editor/ui/lucide-icon"
 import { SMALL_SCREEN } from "@lateral/editor/ui/breakpoints"
 import { onNextPress } from "@lateral/editor/ui/next-press"
 import { keepSnapMarks } from "@lateral/editor/ui/snap-marks"
@@ -55,6 +57,8 @@ import { ColumnList } from "@lateral/editor/ui/column-list"
 import { Minimap } from "@lateral/editor/ui/minimap"
 import { CornerToggle } from "@lateral/editor/ui/corner-toggle"
 import { holdColumnWhileSwiping } from "@lateral/editor/ui/hold-column"
+
+const PlusIcon = lucideIcon(Plus, "PlusIcon")
 
 /** A document edited together with others. */
 export interface Collaborative {
@@ -377,17 +381,23 @@ export function LateralEditor({
         {children}
         <div className="lateral-canvas-wrap">
           <div ref={setCanvas} className="lateral-canvas">
-            <EditorContent editor={editor} role="presentation" className="lateral-editor-content" />
-            <GripMenu editor={editor} />
-            <div className="lateral-canvas-end">
-              <button
-                type="button"
-                className="lateral-add-column"
-                onClick={() => editor?.chain().focus().addColumn().run()}
-              >
-                <span aria-hidden="true">+</span> Add column
-              </button>
+            <div className="lateral-row">
+              <EditorContent editor={editor} role="presentation" className="lateral-editor-content" />
+              {/* Beside the last column, or where there is no room for it, an
+                  icon above that column (see lateral.css). */}
+              <div className="lateral-canvas-end">
+                <button
+                  type="button"
+                  className="lateral-add-column"
+                  title="Add column"
+                  onClick={() => editor?.chain().focus().addColumn().run()}
+                >
+                  <PlusIcon className="lateral-add-column-icon" />
+                  <span className="lateral-add-column-label">Add column</span>
+                </button>
+              </div>
             </div>
+            <GripMenu editor={editor} />
           </div>
           <div className={cornerNarrow ? "lateral-corner is-collapsed" : "lateral-corner"}>
             {!small && <CornerToggle narrow={cornerNarrow} onToggle={() => setCornerFolded(!cornerFolded)} />}

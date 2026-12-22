@@ -14,7 +14,7 @@ export function scrollerOf(view: EditorView): HTMLElement {
  * (LAT-26).
  */
 export function upDownScroller(scroller: HTMLElement): HTMLElement {
-  const row = scroller.querySelector<HTMLElement>(":scope > .lateral-editor-content")
+  const row = scroller.querySelector<HTMLElement>(":scope > .lateral-row")
   return row && getComputedStyle(row).overflowY === "auto" ? row : scroller
 }
 
