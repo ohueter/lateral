@@ -76,11 +76,6 @@ A card names the cards it is linked to, always on both cards:
 > - [x] Needs LAT-1, markdown conversion in a Worker
 > - [x] Needs LAT-24, a column's anchor in the address
 
-> [!bug] LAT-26 Momentum scrolling on phones
-> :orange_circle: P2 · M · created 2026-12-21
->
-> Scrolling the canvas on a phone still does not feel right after a flick. Find out where it comes from (scroll-snap, Lateral's own scrolling code, or the browser) before fixing it.
-
 > [!todo] LAT-19 Front matter in a view left of the first column
 > :orange_circle: P2 · M · created 2026-12-21
 >
@@ -163,6 +158,50 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!bug] LAT-52 The tap that closes the list of columns or the minimap also places the cursor
+> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+> Commit `20b3b9b`
+>
+> On a phone, a tap on the text while the list of columns or the minimap is open closes it, places the cursor and opens the keyboard. That tap should only close it. Placing the cursor takes a second tap.
+>
+> ---
+>
+> The tap that closes them does nothing else, also on a grip, a link or a button. A swipe that starts there closes them and scrolls.
+
+> [!bug] LAT-51 A block picked up on a phone scrolls to the column on the left at once
+> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+> Commit `20b3b9b`
+>
+> The grips stand at the left edge of the screen, inside the zone that scrolls the canvas during a drag. The zone should only scroll once the finger has come into it from outside.
+>
+> ---
+>
+> As guessed on the phone: an edge now only scrolls once the finger has been outside its zone. The same goes for all four edges, and for a mouse.
+
+> [!bug] LAT-50 Holding a column's grip does not start the drag
+> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+> Commit `20b3b9b`
+>
+> On a phone, tapping and holding a column's grip does nothing until the finger moves a little. Holding it for 300 ms should pick the column up, as it does for a paragraph (LAT-9).
+>
+> ---
+>
+> Holding for 300 ms picks the column up; moving at once still drags it too. The grip also keeps the phone from selecting text and opening the keyboard during the drag, and after a column has moved.
+
+> [!bug] LAT-26 Momentum scrolling on phones
+> :orange_circle: P2 · M · :robot: · created 2026-12-21 · started 2026-12-22
+> Commit `20b3b9b`
+>
+> Scrolling the canvas on a phone still does not feel right after a flick. Find out where it comes from (scroll-snap, Lateral's own scrolling code, or the browser) before fixing it.
+>
+> Seen on a phone on 2026-12-22, in a longer column: the page follows the finger, but when the finger leaves, it slows down very quickly and stops, with no momentum.
+>
+> ---
+>
+> The cause was Safari, together with our scroll-snap: when a flick up or down is only slightly slanted, Safari also has to snap to a column, and ends the whole flick early (0.3 s instead of 2.6 s in the iOS Simulator).
+>
+> On touch screens the canvas now only scrolls sideways, and the row of columns inside it up and down. The browser keeps a finger to one of the two, so a flick goes on at the phone's own pace and does not drift sideways. Nothing changed where there is a mouse. Tried in the iOS Simulator and in Chrome as an Android phone, not on a real phone.
 
 > [!todo] LAT-5 Check the editor in Firefox and Edge
 > :orange_circle: P2 · M · created 2026-12-12 · started 2026-12-22
