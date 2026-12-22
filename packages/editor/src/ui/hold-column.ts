@@ -15,6 +15,9 @@ const { slop: SLOP, quietMs: QUIET } = SWIPE
  * until the scrolling has stopped. A sideways swipe moves between columns as
  * before.
  *
+ * The same goes for a trackpad: in Firefox and Safari a slightly slanted
+ * scroll down a long column could end in the next one.
+ *
  * Returns a function that stops it.
  */
 export function holdColumnWhileSwiping(canvas: HTMLElement): () => void {
@@ -22,6 +25,7 @@ export function holdColumnWhileSwiping(canvas: HTMLElement): () => void {
   let touching = false
   let held: HTMLElement | null = null
   let quiet = 0
+  let lastWheel = Number.NEGATIVE_INFINITY
 
   const release = () => {
     window.clearTimeout(quiet)
@@ -78,7 +82,18 @@ export function holdColumnWhileSwiping(canvas: HTMLElement): () => void {
   }
 
   const onScrollEnd = () => {
-    if (!touching) release()
+    // Between two turns of a wheel, Firefox and Safari call it the end too.
+    if (!touching && performance.now() - lastWheel > QUIET) release()
+  }
+
+  const onWheel = (event: WheelEvent) => {
+    // With Ctrl it zooms, with Shift a mouse wheel scrolls sideways.
+    if (event.ctrlKey || event.shiftKey) return
+    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+      lastWheel = performance.now()
+      if (!held) hold()
+      releaseWhenQuiet()
+    } else if (event.deltaX) release()
   }
 
   const passive = { passive: true }
@@ -86,6 +101,7 @@ export function holdColumnWhileSwiping(canvas: HTMLElement): () => void {
   canvas.addEventListener("touchmove", onTouchMove, passive)
   canvas.addEventListener("touchend", onTouchEnd, passive)
   canvas.addEventListener("touchcancel", onTouchEnd, passive)
+  canvas.addEventListener("wheel", onWheel, passive)
   canvas.addEventListener("scroll", onScroll, passive)
   canvas.addEventListener("scrollend", onScrollEnd)
   return () => {
@@ -94,6 +110,7 @@ export function holdColumnWhileSwiping(canvas: HTMLElement): () => void {
     canvas.removeEventListener("touchmove", onTouchMove)
     canvas.removeEventListener("touchend", onTouchEnd)
     canvas.removeEventListener("touchcancel", onTouchEnd)
+    canvas.removeEventListener("wheel", onWheel)
     canvas.removeEventListener("scroll", onScroll)
     canvas.removeEventListener("scrollend", onScrollEnd)
   }
