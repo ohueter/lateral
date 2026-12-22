@@ -174,8 +174,10 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
-> [!bug] LAT-47 A separator below text in a list item is lost
-> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+## Done
+
+> [!done]- LAT-47 A separator below text in a list item is lost
+> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22 · done 2026-12-22
 > Commit `c3cce19`
 >
 > A list item with text, an empty line and `---` is written without the empty line, once something in that column is edited. Opened again, markdown reads text with `---` right below it as a heading, and the separator is gone.
@@ -191,8 +193,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-45
 
-> [!bug] LAT-46 Empty lines in code inside a list get spaces
-> :white_circle: P3 · S · :robot: · created 2026-12-22 · started 2026-12-22
+> [!done]- LAT-46 Empty lines in code inside a list get spaces
+> :white_circle: P3 · S · :robot: · created 2026-12-22 · started 2026-12-22 · done 2026-12-22
 > Commit `7964286`
 >
 > An empty line in code inside a list item is written with the indent of the item, so the line ends in spaces. It means the same, but it is a needless change in the file.
@@ -203,8 +205,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-45
 
-> [!bug] LAT-45 Code in numbered and task lists changes when it is saved
-> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+> [!done]- LAT-45 Code in numbered and task lists changes when it is saved
+> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22 · done 2026-12-22
 > Commit `7964286`
 >
 > Two cases, both once something in that column is edited:
@@ -226,8 +228,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-44 · LAT-46 · LAT-47
 
-> [!bug] LAT-44 A quote at the start of a list item takes the list away
-> :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-22
+> [!done]- LAT-44 A quote at the start of a list item takes the list away
+> :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-22 · done 2026-12-22
 > Commit `145869d`
 >
 > `- > quote` is read right, but once something in that column is edited it is written as `- ` with `  > quote` on the next line. Opened again, that is a paragraph with a hyphen and a quote, no list any more.
@@ -242,8 +244,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-43 · LAT-45
 
-> [!bug] LAT-43 Wrapped list items lose the indent of their second line
-> :white_circle: P3 · S · :robot: · created 2026-12-21 · started 2026-12-21
+> [!done]- LAT-43 Wrapped list items lose the indent of their second line
+> :white_circle: P3 · S · :robot: · created 2026-12-21 · started 2026-12-21 · done 2026-12-22
 > Commit `c9ac3e7`
 >
 > `- one` with `  two` on the next line is written as `- one` and `two`, without the indent, once something in that column is edited. It means the same in markdown, but it is a needless change in the file.
@@ -258,8 +260,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-41 · LAT-44
 
-> [!bug] LAT-41 Editing a hard-wrapped paragraph adds line breaks to the file
-> :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-21
+> [!done]- LAT-41 Editing a hard-wrapped paragraph adds line breaks to the file
+> :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-21 · done 2026-12-22
 > Commit `7642ba7`
 >
 > Many markdown files wrap their lines at 80 characters. Lateral shows those line ends as line breaks, and once such a paragraph is edited it writes them with two spaces at the end, which makes them real line breaks everywhere else too, for example on GitHub. Paragraphs that are not edited stay as they are. Seen in VS Code for the Web with `start.md`.
@@ -277,8 +279,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-43
 
-> [!bug] LAT-40 Typing stays bold after switching bold off
-> :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-21
+> [!done]- LAT-40 Typing stays bold after switching bold off
+> :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-21 · done 2026-12-22
 > Commit `dd9b8eb`
 >
 > Type "hello ", press Cmd+B, type "bold", press Cmd+B again, type " plain": all of "bold plain" is bold. The toolbar shows bold as off in between, until the next character. The character probably goes in before the closing `**`. Found in LAT-7, but older.
@@ -289,8 +291,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > - Works for every formatting that is switched on and off, also in the middle of a word: both halves stay bold. With bold and italic together, only the one switched off ends.
 > - Tried with real keys in Chrome, and in tests, one of them with two people. Undo takes back the typed text and leaves the word bold.
-
-## Done
 
 > [!done]- LAT-8 Load the editor only when a document is opened
 > :white_circle: P3 · M · created 2026-12-12 · started 2026-12-21 · done 2026-12-21
