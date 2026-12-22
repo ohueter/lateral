@@ -214,3 +214,36 @@ describe("numbered lists", () => {
     expect(serializeMarkdown(read).trim()).toBe(md)
   })
 })
+
+describe("blocks below each other in a list item", () => {
+  test.each([
+    ["text and a separator", "- a\n\n  ---\n- b"],
+    ["a separator between texts", "1. a\n\n   ---\n\n   b"],
+    ["a separator in a task", "- [ ] a\n\n  ---"],
+    ["text and a list from 3", "- a\n\n  3. b"],
+    ["two quotes", "- a\n  > q\n\n  > r"],
+    ["a list and a table", "- a\n  - b\n\n  | x   |\n  | --- |\n  | y   |"],
+    ["a table and a list", "- a\n  | x   |\n  | --- |\n  | y   |\n\n  3. b"],
+    ["a table in a task", "- [ ] a\n\n  | x   |\n  | --- |\n  | y   |"],
+    ["what needs no empty line", "- a\n  - b\n  ```\n  x\n  ```\n  > q"],
+    ["inside a list in a list", "- a\n  - b\n\n    ---"],
+  ])("are written as they were: %s", (_name, md) => {
+    const read = parseMarkdown(md)
+    expect(serializeMarkdown(read).trim()).toBe(md)
+    expect(read.content.content?.[0].content).toHaveLength(1)
+  })
+
+  test("a separator below text is still one after saving", () => {
+    const saved = serializeMarkdown(parseMarkdown("- a\n\n  ---\n\n  b"))
+    expect(JSON.stringify(parseMarkdown(saved).content)).toContain("horizontalRule")
+  })
+
+  test.each(["- a\n  ```\n  x\n  ```\n  **b** c", "1. a\n   > q\n\n   **b** c", "- a\n  ### h\n  **b** c"])(
+    "text below another block keeps its formatting: %j",
+    (md) => {
+      const read = JSON.stringify(parseMarkdown(md).content)
+      expect(read).toContain('"marks":[{"type":"bold"}]')
+      expect(read).not.toContain("**")
+    },
+  )
+})

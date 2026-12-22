@@ -1,7 +1,9 @@
 import type {
   Extensions,
+  JSONContent,
   MarkdownLexerConfiguration,
   MarkdownParseHelpers,
+  MarkdownRendererHelpers,
   MarkdownToken,
   NodeConfig,
 } from "@tiptap/core"
@@ -179,11 +181,40 @@ const withoutSpacesOnly = (written: string, indent: string) =>
     .map((line, i) => (i > 0 && line === indent ? "" : line))
     .join("\n")
 
+const isQuote = (node: JSONContent) => node.type === "blockquote" || node.type === "callout"
+
+/**
+ * Whether two blocks of an item need an empty line between them. Without one
+ * the second would be read as part of the first, or, for `---` below text,
+ * make a heading of it. Tiptap only writes one in front of a paragraph.
+ */
+function needsEmptyLine(item: JSONContent, above: JSONContent, below: JSONContent): boolean {
+  if (above.type === "paragraph" && !above.content?.length) return false
+  if (below.type === "paragraph") return false // has one already
+  if (above.type === "table") return true
+  if (below.type === "horizontalRule") return above.type === "paragraph"
+  // Only a list that starts with 1 can stand right below text.
+  if (below.type === "orderedList") return (below.attrs?.start ?? 1) !== 1
+  // Below the text of a task, Tiptap does not see a table.
+  if (below.type === "table") return above.type !== "paragraph" || item.type === "taskItem"
+  return isQuote(above) && isQuote(below)
+}
+
+/** The helpers for writing an item, with an empty line where one is needed. */
+const separating = (node: JSONContent, helpers: MarkdownRendererHelpers): MarkdownRendererHelpers => ({
+  ...helpers,
+  renderChild(child, index) {
+    const written = helpers.renderChild?.(child, index) ?? helpers.renderChildren([child])
+    const above = node.content?.[index - 1]
+    return above && needsEmptyLine(node, above, child) ? `\n${written}` : written
+  },
+})
+
 /** Blocks that are not read as such right behind the marker of an item. */
 const NOT_BESIDE_MARKER = ["paragraph", "horizontalRule", "orderedList"]
 
 /**
- * Three things Tiptap writes differently from the file they were read from:
+ * Four things Tiptap writes differently from the file they were read from:
  *
  * - The first paragraph of an item can have more than one line. The others
  *   line up with the text behind the item's marker. (Tiptap does this itself
@@ -193,10 +224,23 @@ const NOT_BESIDE_MARKER = ["paragraph", "horizontalRule", "orderedList"]
  *   there is an empty paragraph in front of it, which Tiptap writes as `- `
  *   on a line of its own. That is not read as a list again, only `-` is.
  * - Empty lines get no spaces.
+ * - Some blocks need an empty line between them.
  */
-const writesItemsAsRead: Partial<NodeConfig> = {
+const itemsAsInFile: Partial<NodeConfig> = {
+  // In an item without empty lines, text below another block comes as "text"
+  // instead of "paragraph" from the markdown reader. Tiptap takes that for
+  // plain text, and `**bold**` there would be read as stars.
+  parseMarkdown(token, helpers) {
+    const isLine = (part: MarkdownToken) => part.type === "text" && !!part.tokens
+    const tokens = token.tokens ?? []
+    const read = tokens.slice(1).some(isLine)
+      ? { ...token, tokens: tokens.map((part) => (isLine(part) ? { ...part, type: "paragraph" } : part)) }
+      : token
+    return this.parent?.(read, helpers) ?? []
+  },
+
   renderMarkdown(node, helpers, context) {
-    const raw: string = this.parent?.(node, helpers, context) ?? ""
+    const raw: string = this.parent?.(node, separating(node, helpers), context) ?? ""
     const marker = /^\S+ /.exec(raw)?.[0] ?? ""
     const written = withoutSpacesOnly(raw, " ".repeat(marker.length))
     const [first, second] = node.content ?? []
@@ -279,7 +323,7 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
           if (["bold", "italic", "strike"].includes(extension.name)) {
             return extension.extend(readAsSource) as typeof extension
           }
-          if (extension.name === "listItem") return extension.extend(writesItemsAsRead) as typeof extension
+          if (extension.name === "listItem") return extension.extend(itemsAsInFile) as typeof extension
           if (extension.name === "orderedList") return extension.extend(readsNumbers) as typeof extension
           if (extension.name === "blockquote") return extension.extend(readsBoxes) as typeof extension
           return extension
@@ -370,7 +414,7 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
     TaskList.extend({ markdownTokenizer: onlyAtTaskList(TaskList.config.markdownTokenizer) }),
     TaskItem.extend({
       renderMarkdown(node, helpers, context) {
-        return withoutSpacesOnly(this.parent?.(node, helpers, context) ?? "", helpers.indent(""))
+        return withoutSpacesOnly(this.parent?.(node, separating(node, helpers), context) ?? "", helpers.indent(""))
       },
     }).configure({ nested: true }),
     MarkdownImage,
