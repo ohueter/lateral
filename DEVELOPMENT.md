@@ -162,17 +162,30 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
+## Review
+
 > [!todo] LAT-5 Check the editor in Firefox and Edge
 > :orange_circle: P2 · M · created 2026-12-12 · started 2026-12-22
+> Commits `988a5d5`, `6b03f6f`
 >
 > Only Chrome and Safari have been tried (NFR-1).
 >
-> - [ ] Typing, markers, and up and down between blocks
-> - [ ] Dragging columns and blocks
-> - [ ] Several cursors
+> - [x] Typing, markers, and up and down between blocks
+> - [x] Dragging columns and blocks
+> - [x] Several cursors
 > - [ ] Scroll-snap with a trackpad and a mouse wheel
-
-## Review
+>
+> ---
+>
+> About 45 checks with real key presses and mouse moves, run in Chrome, Firefox 162 and WebKit 27.2 (Safari's engine), and compared: typing and formatting, the arrow keys, selecting with the mouse, copy and paste, undo, code, tables, dragging columns and blocks, the menus, the list of columns, the minimap, column widths, several cursors, and two people in one document. Two things came out:
+>
+> - Up and down through a table lost the cursor's place, and each browser did it a little differently. Now they keep it into a table, from row to row and out of it, and from a code block's line of backticks too.
+> - In Firefox and WebKit, scrolling down with a slight slant could end in the next column. The hold that a swipe on a phone has now works for a trackpad and a mouse wheel too.
+>
+> Not done:
+>
+> - Edge is not installed here. It has the same engine as Chrome.
+> - Scroll-snap was only tried with simulated wheel events. They have no fingers that touch and lift, so how a real trackpad feels in Firefox still needs a try by hand.
 
 > [!bug] LAT-49 Square corners at the top of columns in Chrome
 > :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
