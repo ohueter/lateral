@@ -84,6 +84,8 @@ export const COLUMN_RESIZE = {
 export const COLUMN_DRAG = {
   /** How far the pointer moves before a press on the grip is a drag; less is a click, which opens the menu. */
   dragStart: 4,
+  /** A finger that holds the grip still this long picks the column up. As long as for a block. */
+  touchHoldMs: 300,
   /** How close to the canvas's edge the canvas starts to scroll. */
   scrollEdge: 96,
   /**

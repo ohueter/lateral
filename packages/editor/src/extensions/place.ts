@@ -8,7 +8,7 @@ import {
   ySyncPluginKey,
 } from "@tiptap/y-tiptap"
 import * as Y from "yjs"
-import { centerColumn, columnElements, nearestColumn, scrollerOf } from "@lateral/editor/extensions/scroll"
+import { centerColumn, columnElements, nearestColumn, scrollerOf, upDownScroller } from "@lateral/editor/extensions/scroll"
 import { COLUMN } from "@lateral/editor/model/columns"
 import type { Place } from "@lateral/editor/model/place"
 
@@ -24,7 +24,7 @@ export function placeOf(view: EditorView): Place {
   return {
     cursor: cursorOf(view),
     column: { id: typeof id === "string" ? id : null, index },
-    top: scroller.scrollTop,
+    top: upDownScroller(scroller).scrollTop,
   }
 }
 
@@ -44,7 +44,7 @@ export function goToPlace(view: EditorView, place: Place) {
   const element = columnElements(view)[index]
   const scroller = scrollerOf(view)
   if (element) centerColumn(scroller, element, "instant")
-  scroller.scrollTo({ top: place.top, behavior: "instant" })
+  upDownScroller(scroller).scrollTo({ top: place.top, behavior: "instant" })
 }
 
 /** The columns of the document, in order (without the title). */

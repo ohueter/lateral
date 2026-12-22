@@ -92,35 +92,47 @@ export const Column = Node.create({
         '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
         '<circle cx="3" cy="6" r="1.3"/><circle cx="8" cy="6" r="1.3"/><circle cx="13" cy="6" r="1.3"/>' +
         '<circle cx="3" cy="10" r="1.3"/><circle cx="8" cy="10" r="1.3"/><circle cx="13" cy="10" r="1.3"/></svg>'
-      // Pressing the grip and moving drags the column; a click, a tap or
-      // Enter opens its menu (LAT-27), and so does a right click. The
+      // Pressing the grip and moving drags the column, and so does a finger
+      // that holds it still for a moment (LAT-50); a click, a tap or Enter
+      // opens its menu (LAT-27), and so does a right click. The
       // introduction has no grip, so no menu either.
       let dragged = false
-      let pointerType = "mouse"
       handle.addEventListener("pointerdown", (event) => {
         dragged = false
-        pointerType = event.pointerType
         if (event.button !== 0) return
         // Keep the focus where it is and the browser from selecting text.
         event.preventDefault()
         const start = { x: event.clientX, y: event.clientY }
-        const onMove = (move: PointerEvent) => {
-          if (Math.hypot(move.clientX - start.x, move.clientY - start.y) < COLUMN_DRAG.dragStart) return
+        const begin = (at: PointerEvent) => {
           stop()
           const pos = getPos()
-          if (typeof pos !== "number") return
+          if (typeof pos !== "number" || !dom.isConnected) return
           dragged = true
-          startColumnDrag(editor.view, pos, move)
+          startColumnDrag(editor.view, pos, at)
+        }
+        const onMove = (move: PointerEvent) => {
+          if (Math.hypot(move.clientX - start.x, move.clientY - start.y) >= COLUMN_DRAG.dragStart) begin(move)
+        }
+        const hold =
+          event.pointerType === "mouse" ? undefined : window.setTimeout(() => begin(event), COLUMN_DRAG.touchHoldMs)
+        // A finger's tap: there is no click after it, see "touchstart" below.
+        const onUp = (up: PointerEvent) => {
+          stop()
+          if (event.pointerType !== "mouse") openMenu(up, true)
         }
         const stop = () => {
+          window.clearTimeout(hold)
           window.removeEventListener("pointermove", onMove)
-          window.removeEventListener("pointerup", stop)
+          window.removeEventListener("pointerup", onUp)
           window.removeEventListener("pointercancel", stop)
         }
         window.addEventListener("pointermove", onMove)
-        window.addEventListener("pointerup", stop)
+        window.addEventListener("pointerup", onUp)
         window.addEventListener("pointercancel", stop)
       })
+      // Without this, an iPhone takes a finger held still on the grip as the
+      // start of selecting text, and opens the keyboard during the drag.
+      handle.addEventListener("touchstart", (event) => event.preventDefault(), { passive: false })
       const openMenu = (event: MouseEvent, touch: boolean) => {
         const pos = getPos()
         if (typeof pos !== "number" || dom.dataset.kind === "intro") return
@@ -128,12 +140,13 @@ export const Column = Node.create({
       }
       handle.addEventListener("contextmenu", (event) => {
         event.preventDefault()
+        // A finger held still drags; some phones call that a right click too.
+        if (dragged) return
         openMenu(event, false)
       })
       handle.addEventListener("click", (event) => {
         if (dragged) return
-        // Enter or Space on the grip comes as a click without a pointer.
-        openMenu(event, event.detail > 0 && pointerType !== "mouse")
+        openMenu(event, false)
       })
       bar.append(handle)
 

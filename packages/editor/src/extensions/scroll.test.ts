@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { edgePull, isWhollyShown, speedUp, steadyScroll } from "@lateral/editor/extensions/scroll"
+import { edgePull, isWhollyShown, pullOnceInside, speedUp, steadyScroll } from "@lateral/editor/extensions/scroll"
 
 describe("edgePull", () => {
   // A canvas from 100 to 1100, pulling within 100px of an edge.
@@ -20,6 +20,26 @@ describe("edgePull", () => {
     expect(pull(100)).toBe(-1)
     expect(pull(20)).toBe(-1)
     expect(pull(1300)).toBe(1)
+  })
+})
+
+describe("pullOnceInside", () => {
+  test("an edge the drag began at does not pull until the pointer comes back", () => {
+    const pull = pullOnceInside()
+    const at = (position: number) => pull(position, 0, 400, 72)
+    expect(at(16)).toBe(0)
+    expect(at(4)).toBe(0)
+    expect(at(71)).toBe(0)
+    // The other edge was never left, so it pulls at once.
+    expect(at(400)).toBe(1)
+    expect(at(36)).toBe(-0.5)
+  })
+
+  test("a drag that begins in the middle pulls at both edges", () => {
+    const pull = pullOnceInside()
+    expect(pull(200, 0, 400, 72)).toBe(0)
+    expect(pull(0, 0, 400, 72)).toBe(-1)
+    expect(pull(400, 0, 400, 72)).toBe(1)
   })
 })
 

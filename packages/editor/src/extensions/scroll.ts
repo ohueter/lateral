@@ -5,6 +5,19 @@ export function scrollerOf(view: EditorView): HTMLElement {
   return (view.dom.closest(".lateral-canvas") as HTMLElement | null) ?? view.dom
 }
 
+/**
+ * The element that scrolls up and down: the canvas itself, or on a touch
+ * screen the row of columns inside it (see "On a touch screen" in
+ * lateral.css). There the canvas only scrolls sideways, so that the browser
+ * keeps a finger to one of the two directions, and a flick goes on at its
+ * own pace: Safari stops a flick early where it also snaps to a column
+ * (LAT-26).
+ */
+export function upDownScroller(scroller: HTMLElement): HTMLElement {
+  const row = scroller.querySelector<HTMLElement>(":scope > .lateral-editor-content")
+  return row && getComputedStyle(row).overflowY === "auto" ? row : scroller
+}
+
 /** How far the middle of this column is from the middle of what the canvas shows. */
 function offCentre(scroller: HTMLElement, column: Element): number {
   const rect = column.getBoundingClientRect()
@@ -46,7 +59,7 @@ export function goToColumn(
   column: Element,
   behavior: ScrollBehavior = "smooth",
 ) {
-  scroller.scrollTo({ left: scroller.scrollLeft + offCentre(scroller, column), top: 0, behavior })
+  scrollBoth(scroller, { left: scroller.scrollLeft + offCentre(scroller, column), top: 0 }, behavior)
 }
 
 /**
@@ -57,8 +70,17 @@ export function goToBlock(scroller: HTMLElement, column: Element, block: Element
   const rect = block.getBoundingClientRect()
   const bounds = scroller.getBoundingClientRect()
   const shown = rect.top >= bounds.top && rect.bottom <= bounds.bottom
-  const top = shown ? scroller.scrollTop : scroller.scrollTop + rect.top - bounds.top - scroller.clientHeight / 3
-  scroller.scrollTo({ left: scroller.scrollLeft + offCentre(scroller, column), top, behavior: "smooth" })
+  const { scrollTop } = upDownScroller(scroller)
+  const top = shown ? scrollTop : scrollTop + rect.top - bounds.top - scroller.clientHeight / 3
+  scrollBoth(scroller, { left: scroller.scrollLeft + offCentre(scroller, column), top }, "smooth")
+}
+
+/** Scrolls the canvas to a place, sideways and up and down. */
+export function scrollBoth(scroller: HTMLElement, to: { left: number; top: number }, behavior: ScrollBehavior) {
+  const upDown = upDownScroller(scroller)
+  if (upDown === scroller) return scroller.scrollTo({ ...to, behavior })
+  scroller.scrollTo({ left: to.left, behavior })
+  upDown.scrollTo({ top: to.top, behavior })
 }
 
 /** The columns as they stand on the canvas, from left to right. */
@@ -94,6 +116,23 @@ export function edgePull(position: number, start: number, end: number, edge: num
 }
 
 /**
+ * The same pull, but an edge only pulls once the pointer has been out of its
+ * zone. On a phone the grips stand inside the zone of the left edge: a block
+ * picked up there must not scroll the canvas right away (LAT-51). One of
+ * these is made for each drag and for each direction.
+ */
+export function pullOnceInside(): typeof edgePull {
+  let leftStart = false
+  let leftEnd = false
+  return (position, start, end, edge) => {
+    leftStart ||= position >= start + edge
+    leftEnd ||= position <= end - edge
+    const pull = edgePull(position, start, end, edge)
+    return (pull < 0 && !leftStart) || (pull > 0 && !leftEnd) ? 0 : pull
+  }
+}
+
+/**
  * Turns a pull into a speed that starts gently and ends twice as fast: near
  * the start of the edge zone it rises as a straight line would, and at the
  * edge it reaches 2 (or -2).
@@ -106,10 +145,12 @@ export function speedUp(pull: number): number {
  * Scrolls an element at a speed given in pixels per second. Call the result
  * once per frame. The speed is the same on a 60 Hz and on a 120 Hz screen,
  * because the distance is worked out from the time since the last call.
+ * `upDown` is the element that scrolls up and down, if it is another one.
  */
 export function steadyScroll(
   scroller: Pick<HTMLElement, "scrollLeft" | "scrollTop">,
   now: () => number = () => performance.now(),
+  upDown: Pick<HTMLElement, "scrollTop"> = scroller,
 ) {
   let last: number | null = null
   // Parts of a pixel that have not been scrolled yet.
@@ -128,6 +169,6 @@ export function steadyScroll(
     rest.x -= x
     rest.y -= y
     if (x !== 0) scroller.scrollLeft += x
-    if (y !== 0) scroller.scrollTop += y
+    if (y !== 0) upDown.scrollTop += y
   }
 }

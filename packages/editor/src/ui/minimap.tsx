@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/react"
 import { useEffect, useRef } from "react"
 import { MINIMAP } from "@lateral/config/editor"
-import { centerColumn, nearestColumn } from "@lateral/editor/extensions/scroll"
+import { centerColumn, nearestColumn, scrollBoth, upDownScroller } from "@lateral/editor/extensions/scroll"
 import { mapScale, type Scale, scrollFor, stepsAlong } from "@lateral/editor/ui/map-math"
 import { subscribeToTheme } from "@lateral/editor/ui/theme"
 
@@ -79,12 +79,12 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
 
     const columns = () => editor.view.dom.querySelectorAll(":scope > .lateral-column")
 
-    const contentSize = () => ({ width: scroller.scrollWidth, height: scroller.scrollHeight })
+    const contentSize = () => ({ width: scroller.scrollWidth, height: upDownScroller(scroller).scrollHeight })
     const viewportSize = () => ({ width: scroller.clientWidth, height: scroller.clientHeight })
 
     const placeFrame = () => {
       const viewport = viewportSize()
-      const top = scroller.scrollTop * scale.y
+      const top = upDownScroller(scroller).scrollTop * scale.y
       if (collapsedRef.current && slots) {
         // The slots slide along as the canvas scrolls sideways, so a column
         // slides in while the one before slides out; the frame stands still
@@ -126,7 +126,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       // Where the canvas's top left corner is on screen right now.
       const bounds = scroller.getBoundingClientRect()
       const originX = bounds.left - scroller.scrollLeft
-      const originY = bounds.top - scroller.scrollTop
+      const originY = bounds.top - upDownScroller(scroller).scrollTop
       const all = Array.from(columns())
       const rects = all.map((column) => column.getBoundingClientRect())
 
@@ -211,7 +211,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
     const jump = (event: PointerEvent) => {
       const rect = picture.getBoundingClientRect()
       const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }
-      scroller.scrollTo({ ...scrollFor(point, scale, viewportSize(), contentSize()), behavior: "instant" })
+      scrollBoth(scroller, scrollFor(point, scale, viewportSize(), contentSize()), "instant")
     }
 
     // A press on the narrow map: where it started, and whether it has moved
@@ -226,7 +226,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
         pull = {
           x: event.clientX,
           y: event.clientY,
-          top: scroller.scrollTop,
+          top: upDownScroller(scroller).scrollTop,
           moved: false,
         }
         return
@@ -250,7 +250,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
         scroller.classList.add("is-panning")
       }
       if (scale.x <= 0 || scale.y <= 0) return
-      scroller.scrollTo({ top: pull.top + dy / scale.y, behavior: "instant" })
+      upDownScroller(scroller).scrollTo({ top: pull.top + dy / scale.y, behavior: "instant" })
     }
     const onEnd = (event: PointerEvent) => {
       if (!root.hasPointerCapture(event.pointerId)) return
@@ -274,7 +274,9 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
     const slices = new ResizeObserver(placeFrame)
     slices.observe(slice)
     editor.on("update", drawAfterEdit)
-    scroller.addEventListener("scroll", placeFrame, { passive: true })
+    // On a touch screen the row inside scrolls up and down, which the canvas
+    // only hears of while the event is on its way there.
+    scroller.addEventListener("scroll", placeFrame, { passive: true, capture: true })
     root.addEventListener("pointerdown", onDown)
     root.addEventListener("pointermove", onMove)
     root.addEventListener("pointerup", onEnd)
@@ -289,7 +291,7 @@ export function Minimap({ editor, scroller, collapsed = false, onOpen }: Minimap
       slices.disconnect()
       drawRef.current = null
       editor.off("update", drawAfterEdit)
-      scroller.removeEventListener("scroll", placeFrame)
+      scroller.removeEventListener("scroll", placeFrame, { capture: true })
       root.removeEventListener("pointerdown", onDown)
       root.removeEventListener("pointermove", onMove)
       root.removeEventListener("pointerup", onEnd)

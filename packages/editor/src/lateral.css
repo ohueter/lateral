@@ -337,6 +337,47 @@ body {
   scroll-snap-align: none;
 }
 
+/* On a touch screen: the canvas scrolls sideways, and the row of columns
+   inside it up and down. The browser then keeps a finger to the direction
+   it started in, and a flick goes on at the phone's own pace. In one element
+   that scrolls both ways, Safari ends a flick up or down early, because it
+   also has to snap to a column (LAT-26). The canvas cannot snap to columns
+   that are in another scrolling element, so it snaps to marks that stand
+   where the columns are (snap-marks.ts). Code that scrolls up and down asks
+   upDownScroller() for the right element (scroll.ts). */
+.lateral-snap-marks {
+  display: none;
+}
+
+@media (hover: none) {
+  .lateral-canvas {
+    position: relative;
+    align-items: stretch;
+    overflow: auto hidden;
+    padding-left: 0;
+  }
+
+  .lateral-editor-content {
+    align-items: flex-start;
+    overflow: hidden auto;
+    /* The room beside the first column scrolls up and down with a finger too. */
+    padding-left: var(--lateral-side-start);
+    overscroll-behavior: auto contain;
+  }
+
+  .lateral-snap-marks {
+    display: block;
+  }
+
+  .lateral-snap-marks > * {
+    position: absolute;
+    top: 0;
+    height: 1px;
+    pointer-events: none;
+    scroll-snap-align: center;
+  }
+}
+
 /* Holds the canvas and what floats above it. Its height is the measure for
    the shortest a column can be (100cqh below). */
 .lateral-canvas-wrap {
@@ -577,6 +618,11 @@ body {
   cursor: grab;
   opacity: 0;
   touch-action: none;
+  /* A finger holds it still to drag it. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   transition:
     opacity var(--lateral-fade),
     background-color var(--lateral-fade);

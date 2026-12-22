@@ -5,7 +5,7 @@ import { BLOCK_DRAG } from "@lateral/config/editor"
 import { isColumnHeading } from "@lateral/editor/extensions/column"
 import { requestFromEvent, TOUCH_SCREEN } from "@lateral/editor/extensions/grip-menu"
 import { dragRange, moveBlocks, type Range } from "@lateral/editor/extensions/moves"
-import { columnElements, edgePull, scrollerOf, steadyScroll } from "@lateral/editor/extensions/scroll"
+import { columnElements, pullOnceInside, scrollerOf, steadyScroll, upDownScroller } from "@lateral/editor/extensions/scroll"
 
 /**
  * Drag handles for the blocks inside a column (FR-17, FR-18).
@@ -123,6 +123,7 @@ class BlockDragView {
     hold: number
   } | null = null
   private dragging = false
+  private pull = { x: pullOnceInside(), y: pullOnceInside() }
   private pointer = { x: 0, y: 0 }
   private frame = 0
   // On a touch screen: the grip beside every block, and the block each is for.
@@ -396,7 +397,8 @@ class BlockDragView {
     this.handle.classList.remove("is-visible")
     this.scroller.classList.add("is-dragging-block")
     this.view.dispatch(this.view.state.tr.setMeta(blockDragKey, range))
-    this.scroll = steadyScroll(this.scroller)
+    this.scroll = steadyScroll(this.scroller, undefined, upDownScroller(this.scroller))
+    this.pull = { x: pullOnceInside(), y: pullOnceInside() }
     this.frame = requestAnimationFrame(this.tick)
   }
 
@@ -477,13 +479,13 @@ class BlockDragView {
   }
 
   // While dragging near an edge, scroll the canvas, so every place can be
-  // reached.
+  // reached. An edge the drag began at only counts once the pointer comes back.
   private tick = () => {
     const { x, y } = this.pointer
     const bounds = this.scroller.getBoundingClientRect()
     this.scroll(
-      MAX_SPEED * edgePull(x, bounds.left, bounds.right, EDGE),
-      MAX_SPEED * edgePull(y, bounds.top, bounds.bottom, EDGE),
+      MAX_SPEED * this.pull.x(x, bounds.left, bounds.right, EDGE),
+      MAX_SPEED * this.pull.y(y, bounds.top, bounds.bottom, EDGE),
     )
     this.place()
     this.frame = requestAnimationFrame(this.tick)

@@ -47,6 +47,8 @@ import { otherCursors } from "@lateral/editor/extensions/shared"
 import { fromEditorContent, isTitle, Title, toEditorContent } from "@lateral/editor/extensions/title"
 import { useMediaQuery } from "@lateral/editor/hooks/use-media-query"
 import { SMALL_SCREEN } from "@lateral/editor/ui/breakpoints"
+import { onNextPress } from "@lateral/editor/ui/next-press"
+import { keepSnapMarks } from "@lateral/editor/ui/snap-marks"
 import { type EditorHost, EditorHostContext } from "@lateral/editor/ui/editor-host"
 import { EditorToolbar, ToolbarExtras } from "@lateral/editor/ui/editor-toolbar"
 import { ColumnList } from "@lateral/editor/ui/column-list"
@@ -266,7 +268,7 @@ export function LateralEditor({
 
   // On a small screen the list of columns and the minimap stand as a narrow
   // strip until one of them is tapped; a press in the canvas makes them
-  // narrow again. Elsewhere they start open, and a button above them makes
+  // narrow again, and does nothing else (LAT-52). Elsewhere they start open, and a button above them makes
   // them narrow and opens them again (a tap on the strip opens them too).
   const small = useMediaQuery(SMALL_SCREEN)
   const [cornerOpen, setCornerOpen] = useState(false)
@@ -274,16 +276,18 @@ export function LateralEditor({
   const cornerNarrow = small ? !cornerOpen : cornerFolded
   const openCorner = () => (small ? setCornerOpen(true) : setCornerFolded(false))
   useEffect(() => {
-    if (!canvas) return
-    const close = () => setCornerOpen(false)
-    canvas.addEventListener("pointerdown", close)
-    return () => canvas.removeEventListener("pointerdown", close)
-  }, [canvas])
+    if (canvas && small && cornerOpen) return onNextPress(canvas, () => setCornerOpen(false))
+  }, [canvas, small, cornerOpen])
 
   // A swipe up or down stays in its column (see hold-column.ts).
   useEffect(() => {
     if (canvas) return holdColumnWhileSwiping(canvas)
   }, [canvas])
+
+  // On a touch screen the canvas snaps to marks (see snap-marks.ts).
+  useEffect(() => {
+    if (editor && canvas) return keepSnapMarks(editor, canvas)
+  }, [editor, canvas])
 
   // The room beside the first and the last column follows their widths.
   useEffect(() => {
@@ -347,13 +351,13 @@ export function LateralEditor({
       if (document.visibilityState === "hidden") now()
     }
     editor.on("selectionUpdate", soon)
-    canvas.addEventListener("scroll", soon, { passive: true })
+    canvas.addEventListener("scroll", soon, { passive: true, capture: true })
     window.addEventListener("pagehide", now)
     document.addEventListener("visibilitychange", hidden)
     return () => {
       now()
       editor.off("selectionUpdate", soon)
-      canvas.removeEventListener("scroll", soon)
+      canvas.removeEventListener("scroll", soon, { capture: true })
       window.removeEventListener("pagehide", now)
       document.removeEventListener("visibilitychange", hidden)
     }

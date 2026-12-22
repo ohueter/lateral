@@ -195,7 +195,8 @@ export function startColumnDrag(view: EditorView, columnPos: number, event: Poin
       for (const el of columns) el.style.transform = ""
       dragged.classList.remove("is-being-dragged")
       view.dispatch(tr)
-      view.focus()
+      // On a phone, the keyboard would come up and cover half of it.
+      if (event.pointerType === "mouse") view.focus()
       const index = target > from ? target - 1 : target
       requestAnimationFrame(() => {
         const column = columnElements(view)[index]

@@ -1,5 +1,5 @@
 import { SWIPE } from "@lateral/config/editor"
-import { nearestColumn } from "@lateral/editor/extensions/scroll"
+import { nearestColumn, upDownScroller } from "@lateral/editor/extensions/scroll"
 
 const { slop: SLOP, quietMs: QUIET } = SWIPE
 
@@ -36,6 +36,9 @@ export function holdColumnWhileSwiping(canvas: HTMLElement): () => void {
   }
 
   const hold = () => {
+    // On a touch screen the canvas does not scroll up and down itself, so a
+    // swipe up or down cannot move it sideways.
+    if (upDownScroller(canvas) !== canvas) return
     const column = nearestColumn(canvas, canvas.querySelectorAll<HTMLElement>(".lateral-column"))
     if (column === held) return
     release()
