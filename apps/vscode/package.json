@@ -110,7 +110,7 @@
     "build:dev": "vite build --mode development && vite build -c vite.host.config.ts --mode development",
     "watch": "vite build --watch --mode development & vite build -c vite.host.config.ts --watch --mode development",
     "web": "vscode-test-web --browser=none --port=5180 --extensionDevelopmentPath=. web-workspace",
-    "package": "pnpm build && mkdir -p dist && vsce package --no-dependencies -o dist/lateral.vsix",
+    "package": "pnpm build && mkdir -p dist && vsce package --no-dependencies -o dist/",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest"

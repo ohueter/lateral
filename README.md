@@ -145,12 +145,13 @@ A new package needs a line in both, and its own `package.json` and
 | --- | --- |
 | `pnpm --filter ./apps/vscode build` | Builds the extension into `apps/vscode/build/` |
 | `pnpm --filter ./apps/vscode watch` | Builds again after every change, with source maps |
-| `pnpm --filter ./apps/vscode package` | Builds `apps/vscode/dist/lateral.vsix`, the file to install |
+| `pnpm --filter ./apps/vscode package` | Builds `apps/vscode/dist/lateral-<version>.vsix`, the file to install |
 | `pnpm --filter ./apps/vscode web` | Runs VS Code for the Web with the built extension on http://localhost:5180 |
 
 `apps/vscode/build/` holds the extension's built files, which F5 runs and
-which go into the package. `apps/vscode/dist/` holds only the package,
-`lateral.vsix`, the file that is handed out.
+which go into the package. `apps/vscode/dist/` holds only the packages
+that are handed out, one for each version: `lateral-0.1.10.vsix`. The version is
+the one in `apps/vscode/package.json`.
 
 To try it, open this folder in VS Code and press F5. A second VS Code window
 opens with the extension; open a markdown file there and click the Lateral
@@ -161,7 +162,7 @@ webview's console.
 To install it for good:
 
 ```bash
-code --install-extension apps/vscode/dist/lateral.vsix
+code --install-extension apps/vscode/dist/lateral-0.1.10.vsix
 ```
 
 `apps/vscode/README.md` is what users see; it explains what happens to the
