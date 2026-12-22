@@ -84,6 +84,19 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-22
 
+> [!todo] LAT-61 Revisit when the introduction is shown
+> :orange_circle: P2 · S · created 2026-12-22
+>
+> In a new document, **Add column** should add a column next to the introduction. Today the new column takes its place: an empty introduction goes away as soon as the cursor leaves it (FR-13).
+> Test and revisit the idea in general: when the introduction is there, when it goes, and how it comes back. Cases to try: a new document, Add column, typing `## `, Enter in the title, deleting all its text, undo, a file that starts with a `##` heading, and two people in one document.
+
+> [!bug] LAT-62 A wide table scrolls sideways inside its column
+> :white_circle: P3 · S · :robot: · created 2026-12-22
+>
+> Nothing in a column should scroll sideways, but a table that is wider than its column does (`.tableWrapper` in `lateral.css`). It should fit instead, as decided for LAT-55 to LAT-57.
+>
+> Related to LAT-55, LAT-56, LAT-57
+
 ## Backlog M
 
 > [!todo] LAT-32 Markdown for `Accept: text/markdown`
@@ -136,27 +149,27 @@ A card names the cards it is linked to, always on both cards:
 >
 > Show formulas written in LaTeX as formulas, in a line and as a block of their own.
 > The library for it is probably large. It is loaded only when a document needs it, so all other documents stay as fast as they are.
-> The column gets wider by itself to fit the content.
+> The column gets wider by itself to fit the content. Nothing in a column scrolls sideways: where the column cannot get wider, as on a phone, the content is made smaller to fit.
 >
-> Related to LAT-56, LAT-57
+> Related to LAT-56, LAT-57, LAT-62
 
 > [!todo] LAT-56 Show Mermaid diagrams
 > :white_circle: P3 · M · created 2026-12-22
 >
 > Show a code block with the language `mermaid` as its diagram.
 > The library for it is probably large. It is loaded only when a document needs it, so all other documents stay as fast as they are.
-> The column gets wider by itself to fit the content.
+> The column gets wider by itself to fit the content. Nothing in a column scrolls sideways: where the column cannot get wider, as on a phone, the content is made smaller to fit.
 >
-> Related to LAT-55, LAT-57
+> Related to LAT-55, LAT-57, LAT-62
 
 > [!todo] LAT-57 Show musical scores (ABC notation)
 > :white_circle: P3 · M · created 2026-12-22
 >
 > Show a code block with the language `abc` as sheet music.
 > The library for it is probably large. It is loaded only when a document needs it, so all other documents stay as fast as they are.
-> The column gets wider by itself to fit the content.
+> The column gets wider by itself to fit the content. Nothing in a column scrolls sideways: where the column cannot get wider, as on a phone, the content is made smaller to fit.
 >
-> Related to LAT-55, LAT-56
+> Related to LAT-55, LAT-56, LAT-62
 
 ## Backlog L
 
