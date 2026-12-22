@@ -90,10 +90,10 @@ A card names the cards it is linked to, always on both cards:
 > In a new document, **Add column** should add a column next to the introduction. Today the new column takes its place: an empty introduction goes away as soon as the cursor leaves it (FR-13).
 > Test and revisit the idea in general: when the introduction is there, when it goes, and how it comes back. Cases to try: a new document, Add column, typing `## `, Enter in the title, deleting all its text, undo, a file that starts with a `##` heading, and two people in one document.
 
-> [!bug] LAT-62 A wide table scrolls sideways inside its column
+> [!bug] LAT-62 A table with many columns scrolls sideways
 > :white_circle: P3 · S · :robot: · created 2026-12-22
 >
-> Nothing in a column should scroll sideways, but a table that is wider than its column does (`.tableWrapper` in `lateral.css`). It should fit instead, as decided for LAT-55 to LAT-57.
+> Nothing in a column should scroll sideways, but a table does when its own columns no longer fit: each keeps at least 25 px. Measured in Chrome: on a phone a table of 16 columns scrolls and one of 8 fits; on a desktop one of 40 scrolls and one of 16 fits. Code blocks always wrap. The table should fit instead, as decided for LAT-55 to LAT-57.
 >
 > Related to LAT-55, LAT-56, LAT-57
 
