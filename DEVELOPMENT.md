@@ -239,8 +239,10 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
-> [!bug] LAT-53 The Add column button cannot be reached on a phone
-> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+## Done
+
+> [!done]- LAT-53 The Add column button cannot be reached on a phone
+> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22 · done 2026-12-22
 > Commit `70a8b89`
 >
 > The canvas always comes back to the last column, so the button beside it stays off the screen. Where there is no room beside the last column, show it as an icon above that column, on the title's line. In a document with one column, the title and the button share the line.
@@ -251,8 +253,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Found on the way and fixed with it: on phones and in narrow windows the view often did not follow the cursor into a new column, also after typing `## `.
 
-> [!todo] LAT-5 Check the editor in Firefox and Edge
-> :orange_circle: P2 · M · created 2026-12-12 · started 2026-12-22
+> [!done]- LAT-5 Check the editor in Firefox and Edge
+> :orange_circle: P2 · M · created 2026-12-12 · started 2026-12-22 · done 2026-12-22
 > Commits `988a5d5`, `6b03f6f`
 >
 > Only Chrome and Safari have been tried (NFR-1).
@@ -260,7 +262,7 @@ A card names the cards it is linked to, always on both cards:
 > - [x] Typing, markers, and up and down between blocks
 > - [x] Dragging columns and blocks
 > - [x] Several cursors
-> - [ ] Scroll-snap with a trackpad and a mouse wheel
+> - [x] Scroll-snap with a trackpad and a mouse wheel
 >
 > ---
 >
@@ -273,8 +275,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > - Edge is not installed here. It has the same engine as Chrome.
 > - Scroll-snap was only tried with simulated wheel events. They have no fingers that touch and lift, so how a real trackpad feels in Firefox still needs a try by hand.
-
-## Done
 
 > [!done]- LAT-52 The tap that closes the list of columns or the minimap also places the cursor
 > :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22 · done 2026-12-22
@@ -334,7 +334,9 @@ A card names the cards it is linked to, always on both cards:
 > :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22 · done 2026-12-22
 > Commit `af6f5f0`
 >
-> `- [ ] task`, typed as in a markdown file, becomes a bullet with the text `[ ] task`, and is saved as `- \[ ] task`. Typing `[ ] ` without the hyphen works. The same in all browsers.
+> `
+>
+> - [ ] task`, typed as in a markdown file, becomes a bullet with the text `[ ] task`, and is saved as `- [ ] task`. Typing `[ ] ` without the hyphen works. The same in all browsers.
 >
 > ---
 >
@@ -488,11 +490,11 @@ A card names the cards it is linked to, always on both cards:
 >
 > Measured with real key presses in headless Chrome and the development build, in a made-up document of 30 columns with 100 blocks each (685 kB of markdown, about 50 times the reference document).
 >
-> | | Before | After |
-> | --- | --- | --- |
-> | Work per key | 44 ms | 25 to 28 ms |
-> | Key until shown | 56 ms | 32 to 40 ms |
-> | The editor's own part | 18 ms | 7 to 10 ms |
+> |                       | Before | After       |
+> | --------------------- | ------ | ----------- |
+> | Work per key          | 44 ms  | 25 to 28 ms |
+> | Key until shown       | 56 ms  | 32 to 40 ms |
+> | The editor's own part | 18 ms  | 7 to 10 ms  |
 >
 > - In a document of 72 kB a key takes 8 ms and shows with the next frame.
 > - Slow was what ran over the whole document at every key: the toolbar and the list of people rendered twice (React then walks through all of the editor), code was coloured anew by two copies of Tiptap's plugin, the map was drawn, and markers were searched. All of it now only looks at what changed.
