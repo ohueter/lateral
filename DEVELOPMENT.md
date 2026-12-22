@@ -243,8 +243,10 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
-> [!todo] LAT-54 On small screens, the title bar makes room while scrolling down
-> :orange_circle: P2 · M · :robot: · created 2026-12-22 · started 2026-12-22
+## Done
+
+> [!done]- LAT-54 On small screens, the title bar makes room while scrolling down
+> :orange_circle: P2 · M · :robot: · created 2026-12-22 · started 2026-12-22 · done 2026-12-22
 > Commits `f56f149`, `63fc585`, `69723b6`
 >
 > Only on small screens, where the bar at the top has two rows: the name with its buttons, and the toolbar. When a column is scrolled down by more than a set threshold, the row with the name scrolls out of view. Scrolling up brings it back.
@@ -261,8 +263,6 @@ A card names the cards it is linked to, always on both cards:
 > - That change stopped columns from snapping on touch screens, as the marks they snap to stood under the header. They stand below it now.
 >
 > Tried in the iOS Simulator (also selecting a word near the bottom and making it bold), Chrome as an Android phone, and narrow windows in Firefox and WebKit. On Android the keyboard was only simulated by making the page shorter. Not tried in VS Code.
-
-## Done
 
 > [!done]- LAT-53 The Add column button cannot be reached on a phone
 > :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22 · done 2026-12-22
