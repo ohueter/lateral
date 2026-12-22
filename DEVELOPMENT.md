@@ -64,22 +64,10 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-37
 
-> [!bug] LAT-45 Code in numbered and task lists changes when it is saved
+> [!bug] LAT-47 A separator below text in a list item is lost
 > :orange_circle: P2 · S · :robot: · created 2026-12-22
 >
-> Two cases, both once something in that column is edited:
->
-> - Code below the text of a numbered item gets one more space in front of its lines, each time the file is opened, edited and saved. That breaks code where the indent matters, like Python or YAML.
-> - Code that starts a numbered or task item (`1. ` followed by the three backticks) is read as text, and gets a second closing line, which starts another code block.
->
-> Tiptap has its own reader for these two kinds of list. Bullet lists are fine.
->
-> Related to LAT-44 · LAT-46
-
-> [!bug] LAT-46 Empty lines in code inside a list get spaces
-> :white_circle: P3 · S · :robot: · created 2026-12-22
->
-> An empty line in code inside a list item is written with the indent of the item, so the line ends in spaces. It means the same, but it is a needless change in the file.
+> A list item with text, an empty line and `---` is written without the empty line, once something in that column is edited. Opened again, markdown reads text with `---` right below it as a heading, and the separator is gone.
 >
 > Related to LAT-45
 
@@ -192,6 +180,41 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!bug] LAT-46 Empty lines in code inside a list get spaces
+> :white_circle: P3 · S · :robot: · created 2026-12-22 · started 2026-12-22
+> Commit `7964286`
+>
+> An empty line in code inside a list item is written with the indent of the item, so the line ends in spaces. It means the same, but it is a needless change in the file.
+>
+> ---
+>
+> Empty lines in an item are now written empty, in all three kinds of list. A line of code that really holds spaces keeps them.
+>
+> Related to LAT-45
+
+> [!bug] LAT-45 Code in numbered and task lists changes when it is saved
+> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+> Commit `7964286`
+>
+> Two cases, both once something in that column is edited:
+>
+> - Code below the text of a numbered item gets one more space in front of its lines, each time the file is opened, edited and saved. That breaks code where the indent matters, like Python or YAML.
+> - Code that starts a numbered or task item (`1. ` followed by the three backticks) is read as text, and gets a second closing line, which starts another code block.
+>
+> Tiptap has its own reader for these two kinds of list. Bullet lists are fine.
+>
+> ---
+>
+> Numbered lists are now read by the markdown reader that Lateral uses for everything else, not by Tiptap's own. Lists with letters (`a.`) still use Tiptap's, also when they are inside a numbered list.
+>
+> - Items that start with code, a quote or bullets are now read as such in numbered lists, and a line like `1. x` inside code no longer ends the code.
+> - `  1. b` indented by only two spaces below `1. a` is now the next item, no longer a list inside it. GitHub reads it the same way.
+> - Found on the way: a code block whose backticks are indented by one to three spaces was missing in the document, anywhere in a file, and would then be missing in the saved file. Fixed too.
+> - Left as it is: `- [ ] ` followed by backticks. By GitHub's rules this is text, so Lateral reads it as text too, and still adds the closing line. Code below a task is fine.
+> - Compared the reading of 68 real files before and after. 11 of them changed again when saved a second time, now 2, for reasons outside lists. Also tried in Chrome.
+>
+> Related to LAT-44 · LAT-46 · LAT-47
 
 > [!bug] LAT-44 A quote at the start of a list item takes the list away
 > :orange_circle: P2 · S · :robot: · created 2026-12-21 · started 2026-12-22
