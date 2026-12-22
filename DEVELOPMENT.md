@@ -98,6 +98,17 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-55, LAT-56, LAT-57
 
+> [!bug] LAT-63 On an iPhone, holding a finger below a column's text jumps to the next column
+> :white_circle: P3 · S · :robot: · created 2026-12-22
+>
+> Holding a finger on the empty space under the last paragraph makes Safari select the line break between this column and the next, and the view goes to the next column. It should select nothing, or the last word of this column.
+> Once, holding a word selected everything from the end of the introduction up to that word. Five more tries did not show it again.
+
+> [!bug] LAT-64 With many people in a document, the search button covers the name on a phone
+> :white_circle: P3 · S · :robot: · created 2026-12-22
+>
+> Seen with six people on an iPhone: their circles push the search button over "Lateral". Show fewer circles and a number for the rest.
+
 ## Backlog M
 
 > [!todo] LAT-32 Markdown for `Accept: text/markdown`
@@ -229,15 +240,24 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
+## Review
+
 > [!todo] LAT-54 On small screens, the title bar makes room while scrolling down
 > :orange_circle: P2 · M · :robot: · created 2026-12-22 · started 2026-12-22
+> Commit `f56f149`
 >
 > Only on small screens, where the bar at the top has two rows: the name with its buttons, and the toolbar. When a column is scrolled down by more than a set threshold, the row with the name scrolls out of view. Scrolling up brings it back.
 > The toolbar never goes. It stays fixed at the top of the screen in all cases, as it is needed while the keyboard is open, for example to make a selected word bold.
 >
 > Today it does go: on a phone, placing the cursor in a line close to the bottom of the screen opens the keyboard, which moves the toolbar out of view. Fix this too.
-
-## Review
+>
+> ---
+>
+> - Scrolling down by more than 64 px slides the row with the name away; scrolling up by more than 24 px, or reaching the top, brings it back. A document always opens with the row there.
+> - "Small screen" is every window narrower than 860 px, where the bar has two rows, so also a narrow window on a computer and a narrow editor in VS Code.
+> - When the keyboard opens, the page takes the height that is left, and the text scrolls until the cursor is above the keyboard. That scrolling can hide the row with the name, like any other.
+>
+> Tried in the iOS Simulator (also selecting a word near the bottom and making it bold), Chrome as an Android phone, and narrow windows in Firefox and WebKit. On Android the keyboard was only simulated by making the page shorter. Not tried in VS Code.
 
 ## Done
 
