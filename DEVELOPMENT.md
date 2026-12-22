@@ -64,13 +64,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-37
 
-> [!bug] LAT-47 A separator below text in a list item is lost
-> :orange_circle: P2 · S · :robot: · created 2026-12-22
->
-> A list item with text, an empty line and `---` is written without the empty line, once something in that column is edited. Opened again, markdown reads text with `---` right below it as a heading, and the separator is gone.
->
-> Related to LAT-45
-
 ## Backlog M
 
 > [!todo] LAT-32 Markdown for `Accept: text/markdown`
@@ -180,6 +173,23 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!bug] LAT-47 A separator below text in a list item is lost
+> :orange_circle: P2 · S · :robot: · created 2026-12-22 · started 2026-12-22
+> Commit `c3cce19`
+>
+> A list item with text, an empty line and `---` is written without the empty line, once something in that column is edited. Opened again, markdown reads text with `---` right below it as a heading, and the separator is gone.
+>
+> ---
+>
+> Not only separators: all pairs of blocks in the three kinds of list were tried (432 combinations), and more of them merged. Examples are two quotes, a list with a table below it, and text with a list that starts at 3.
+>
+> - Such pairs now get an empty line between them. All others are written as before, so files do not change without need.
+> - Two task lists right below each other still become one. Markdown has no way to keep them apart.
+> - Found on the way: in an item without empty lines, text below code, a quote or a heading was read as plain text. `**bold**` there showed its stars, and was saved as text with stars. Fixed too.
+> - The 68 real files from LAT-45 are read and written exactly as before. Also tried in Chrome.
+>
+> Related to LAT-45
 
 > [!bug] LAT-46 Empty lines in code inside a list get spaces
 > :white_circle: P3 · S · :robot: · created 2026-12-22 · started 2026-12-22
