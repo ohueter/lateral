@@ -64,6 +64,26 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-37
 
+> [!todo] LAT-58 Test and revisit how images are shown
+> :orange_circle: P2 · S · created 2026-12-22
+>
+> Find out what happens with images today, in the browser, on a phone and in VS Code, then decide what to improve.
+> What the code says: an image with a web address is shown. A path to a file is shown in VS Code, if the file is next to the document; on the website it becomes a placeholder with the image's text and path. An image that does not load gets the same placeholder. The path in the file is never changed (FR-27).
+> To try: large and very wide images, SVG, animated GIFs, images inside links, tables and boxes, addresses that fail or are slow, and pasting or dropping an image file.
+>
+> Related to LAT-59
+
+> [!todo] LAT-60 Compare Lateral with the Markdown Guide
+> :orange_circle: P2 · S · created 2026-12-22
+>
+> Go through these three lists, note for each feature whether Lateral shows it, only keeps it as source text, or breaks it, and decide together which of the missing ones to build. Each one to build becomes a card.
+>
+> - [ ] Basic syntax: https://www.markdownguide.org/basic-syntax/
+> - [ ] Extended syntax: https://www.markdownguide.org/extended-syntax/
+> - [ ] Hacks: https://www.markdownguide.org/hacks/
+>
+> Related to LAT-22
+
 ## Backlog M
 
 > [!todo] LAT-32 Markdown for `Accept: text/markdown`
@@ -104,6 +124,40 @@ A card names the cards it is linked to, always on both cards:
 >
 > Today it does go: on a phone, placing the cursor in a line close to the bottom of the screen opens the keyboard, which moves the toolbar out of view. Fix this too.
 
+> [!todo] LAT-59 Toolbar tools for tables, images and boxes
+> :orange_circle: P2 · M · created 2026-12-22
+>
+> Buttons in the toolbar that create a table, an image and an alert box. Today all three are made by typing or pasting markdown.
+>
+> Related to LAT-58
+
+> [!todo] LAT-55 Show LaTeX formulas
+> :white_circle: P3 · M · created 2026-12-22
+>
+> Show formulas written in LaTeX as formulas, in a line and as a block of their own.
+> The library for it is probably large. It is loaded only when a document needs it, so all other documents stay as fast as they are.
+> The column gets wider by itself to fit the content.
+>
+> Related to LAT-56, LAT-57
+
+> [!todo] LAT-56 Show Mermaid diagrams
+> :white_circle: P3 · M · created 2026-12-22
+>
+> Show a code block with the language `mermaid` as its diagram.
+> The library for it is probably large. It is loaded only when a document needs it, so all other documents stay as fast as they are.
+> The column gets wider by itself to fit the content.
+>
+> Related to LAT-55, LAT-57
+
+> [!todo] LAT-57 Show musical scores (ABC notation)
+> :white_circle: P3 · M · created 2026-12-22
+>
+> Show a code block with the language `abc` as sheet music.
+> The library for it is probably large. It is loaded only when a document needs it, so all other documents stay as fast as they are.
+> The column gets wider by itself to fit the content.
+>
+> Related to LAT-55, LAT-56
+
 ## Backlog L
 
 > [!todo] LAT-10 Edit documents without a connection
@@ -115,6 +169,8 @@ A card names the cards it is linked to, always on both cards:
 > :white_circle: P3 · L · created 2026-12-21
 >
 > Today `[^1]` markers and their text are shown as source text and written back unchanged, not linked to each other. Show markers as numbers, link them to their text, and keep the text in a sensible place: a marker and its text may be in different columns. Writing back only the changed columns must handle that, as it does for link definitions.
+>
+> Related to LAT-60
 
 > [!todo] LAT-11 MCP server for the web version
 > :orange_circle: P2 · L · created 2026-12-21
