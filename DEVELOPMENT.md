@@ -103,6 +103,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > Holding a finger on the empty space under the last paragraph makes Safari select the line break between this column and the next, and the view goes to the next column. It should select nothing, or the last word of this column.
 > Once, holding a word selected everything from the end of the introduction up to that word. Five more tries did not show it again.
+> Both were seen in the iOS Simulator only. It could not be reproduced on a real iPhone (2026-12-22).
 
 > [!bug] LAT-64 With many people in a document, the search button covers the name on a phone
 > :white_circle: P3 · S · :robot: · created 2026-12-22
