@@ -105,6 +105,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > A request for a document's address with the header `Accept: text/markdown` gets the markdown file, not the page. With a column's name (LAT-24), only that column. The part after `#` is never sent, by any client (browsers, curl, fetch, HTTP libraries), so the column is named another way, for example `?column=a6s6fd`, the column's id from LAT-24. An address copied with an anchor still works, and gives the whole document. Needs markdown on the server (LAT-1).
 >
+> Before **Ready**: Check and re-dicide if we want to identify columns via anchor in a hash or as query param. Both should be updated in the background when the document scrolls. Also check if paragraphs can get their own unique id that can serve as jumping point.
+>
 > It should be checked if it would be advantageous to refactor the editor code into "headless" (polymorphic server- and client-code) and purely client-side code before adding this feature.
 >
 > - [x] Needs LAT-1, markdown conversion in a Worker
