@@ -45,13 +45,17 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
     // the widths.
     const placeKey = `lateral.place:${document.uri.toString()}`
 
+    const root = vscode.workspace.getWorkspaceFolder(document.uri)?.uri
+    // The top folder's address ends in "/" already.
+    const address = (uri: vscode.Uri) => webview.asWebviewUri(uri).toString().replace(/\/*$/, "/")
+
     const load = (undone = false) => {
       const message: ToWebview = {
         type: "load",
         text: document.getText(),
         fileName: document.uri.path.split("/").pop() ?? "",
         widths: this.context.workspaceState.get<(number | null)[]>(widthsKey) ?? [],
-        folder: `${webview.asWebviewUri(folder).toString()}/`,
+        images: { folder: address(folder), root: root ? address(root) : null },
         place: this.context.workspaceState.get<Place>(placeKey) ?? null,
         undone,
       }

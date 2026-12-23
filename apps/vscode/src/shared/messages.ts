@@ -1,4 +1,5 @@
 import type { Place } from "@lateral/editor/model/place"
+import type { ImageFolders } from "@lateral/vscode/shared/images"
 
 /**
  * The messages between the extension, which runs in VS Code, and the
@@ -15,8 +16,8 @@ export type ToWebview = {
   fileName: string
   /** The kept column widths, by column, null for the standard width. */
   widths: (number | null)[]
-  /** An address for the file's folder, ending in "/", for pictures next to the file. */
-  folder: string
+  /** Where the file's pictures are. */
+  images: ImageFolders
   /** Where the person was when the file was last open in Lateral, if known. */
   place: Place | null
   /** The change is an undo or redo: the editor puts the cursor where it is. */

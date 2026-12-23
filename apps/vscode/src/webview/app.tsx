@@ -7,6 +7,7 @@ import { readSource, type SourceFile, writeSource } from "@lateral/editor/model/
 import type { Place } from "@lateral/editor/extensions/place"
 import type { EditorHost } from "@lateral/editor/ui/editor-host"
 import { LateralEditor } from "@lateral/editor/ui/lateral-editor"
+import { type ImageFolders, imageAddress } from "@lateral/vscode/shared/images"
 import type { ToWebview } from "@lateral/vscode/shared/messages"
 import { vscode } from "@lateral/vscode/webview/vscode-api"
 
@@ -32,7 +33,7 @@ export function App() {
   const [newer, setNewer] = useState<{ content: JSONContent; title: string; atChange: boolean } | undefined>(
     undefined,
   )
-  const [folder, setFolder] = useState<string | null>(null)
+  const [images, setImages] = useState<ImageFolders | null>(null)
 
   // The newest state of the document, readable without rendering again.
   const source = useRef<SourceFile | null>(null)
@@ -84,7 +85,7 @@ export function App() {
     const onMessage = (event: MessageEvent<ToWebview>) => {
       const message = event.data
       if (message.type !== "load") return
-      setFolder(message.folder)
+      setImages(message.images)
       // The text this webview sent itself, coming back: nothing to do.
       if (message.text === known.current) return
 
@@ -143,7 +144,7 @@ export function App() {
     }
   }, [flush])
 
-  if (!loaded || folder === null) return null
+  if (!loaded || images === null) return null
 
   return (
     <div className="lateral-window">
@@ -153,7 +154,7 @@ export function App() {
         newerContent={newer}
         initialPlace={place}
         onPlaceChange={(next) => vscode.postMessage({ type: "place", place: next })}
-        host={vsCodeHost(folder)}
+        host={vsCodeHost(images)}
         onTitleChange={(next) => {
           title.current = next
           writeSoon()
@@ -174,22 +175,14 @@ const JUMPS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home"
 const HISTORY = "lateral-history"
 
 /** What VS Code changes about the editor. */
-function vsCodeHost(folder: string): EditorHost {
+function vsCodeHost(images: ImageFolders): EditorHost {
   const history = (command: "undo" | "redo") => window.dispatchEvent(new CustomEvent(HISTORY, { detail: command }))
   return {
     themeButton: false,
     undo: () => history("undo"),
     redo: () => history("redo"),
     openLink: (href) => vscode.postMessage({ type: "openLink", href }),
-    imageSource: (src) => {
-      // Only paths next to the file; a path from the root has no meaning here.
-      if (!src || src.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(src)) return null
-      try {
-        return new URL(src, folder).toString()
-      } catch {
-        return null
-      }
-    },
+    imageSource: (src) => imageAddress(src, images),
   }
 }
 

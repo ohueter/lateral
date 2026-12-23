@@ -49,6 +49,7 @@
   --lateral-accent-soft: oklch(0.36 0.12 285);
   /* Behind an image's caption, and what stands in for an image. */
   --lateral-image-back: var(--tt-gray-light-100);
+  --lateral-image-caption: var(--tt-gray-light-700);
 }
 
 .dark {
@@ -57,6 +58,7 @@
   --lateral-accent: var(--tt-brand-color-400);
   --lateral-accent-soft: oklch(0.82 0.09 287);
   --lateral-image-back: var(--tt-gray-dark-100);
+  --lateral-image-caption: var(--tt-gray-dark-700);
 }
 
 html,
@@ -1029,7 +1031,7 @@ body {
   padding: 0.375rem 0.75rem 0.5rem;
   font-size: 0.875rem;
   line-height: 1.4;
-  color: var(--lateral-muted);
+  color: var(--lateral-image-caption);
   overflow-wrap: anywhere;
 }
 
