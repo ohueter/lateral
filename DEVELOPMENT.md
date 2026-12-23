@@ -248,7 +248,7 @@ A card names the cards it is linked to, always on both cards:
 
 > [!todo] LAT-58 Test and revisit how images are shown
 > :orange_circle: P2 · M · created 2026-12-22 · started 2026-12-23
-> Commits `77d6214`, `b115678`
+> Commits `77d6214`, `b115678`, `b893b51`
 >
 > Find out what happens with images today, in the browser, on a phone and in VS Code, then decide what to improve.
 > What the code says: an image with a web address is shown. A path to a file is shown in VS Code, if the file is next to the document; on the website it becomes a placeholder with the image's text and path. An image that does not load gets the same placeholder. The path in the file is never changed (FR-27).
@@ -289,6 +289,13 @@ A card names the cards it is linked to, always on both cards:
 > - The title is the caption of an image that stands alone, and of its placeholder.
 > - An image that loads slowly says so, and one that can't be loaded says "Image not found". The text below still moves when a slow image arrives, as its size is not known before.
 > - On a phone, the field stays above the keyboard. If someone else changes the document while the field is open, what was typed stays.
+>
+> Changed after a first review (`b893b51`):
+>
+> - A large image turns grey while it is edited, and the characters around the words are toned down, as in a link. Between words the markdown stands in the line like a link's, without a box or a frame.
+> - The mouse selects text in the field; before, it dragged the image. Cmd+A selects the field's text, not the document.
+> - The caption and its image are one card with a grey background.
+> - A local image that stands alone has a placeholder as wide as the column, about three lines high. The same one shows while an image loads and when it can't be found.
 >
 > Tried in Chrome, Firefox and WebKit, the iOS Simulator, and VS Code for the web. Not tried on a real phone, or in VS Code on the desktop. In a shared document a link around an image is still lost (LAT-67).
 
