@@ -13,17 +13,33 @@ test("other schemes are not opened", () => {
 })
 
 test("paths are files next to the markdown file", () => {
-  expect(linkTarget("other.md")).toEqual({ kind: "file", path: "other.md", markdown: true })
+  expect(linkTarget("other.md")).toEqual({ kind: "file", from: "folder", path: "other.md", markdown: true })
   expect(linkTarget("../docs/Read%20me.markdown#part")).toEqual({
     kind: "file",
+    from: "folder",
     path: "../docs/Read me.markdown",
     markdown: true,
   })
-  expect(linkTarget("pictures/cat.png")).toEqual({ kind: "file", path: "pictures/cat.png", markdown: false })
+  expect(linkTarget("pictures/cat.png")).toEqual({
+    kind: "file",
+    from: "folder",
+    path: "pictures/cat.png",
+    markdown: false,
+  })
 })
 
-test("a place in the same file, or a path from the root, is not opened", () => {
+test("a path with a slash in front starts at the workspace folder", () => {
+  expect(linkTarget("/docs/Read%20me.md#part")).toEqual({
+    kind: "file",
+    from: "workspace",
+    path: "docs/Read me.md",
+    markdown: true,
+  })
+})
+
+test("a place in the same file, or on the web without a scheme, is not opened", () => {
   expect(linkTarget("#heading")).toEqual({ kind: "none" })
-  expect(linkTarget("/absolute.md")).toEqual({ kind: "none" })
+  expect(linkTarget("//example.org/page.md")).toEqual({ kind: "none" })
+  expect(linkTarget("/")).toEqual({ kind: "none" })
   expect(linkTarget("")).toEqual({ kind: "none" })
 })

@@ -95,7 +95,7 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
           case "place":
             return void this.context.workspaceState.update(placeKey, message.place)
           case "openLink":
-            return void openLink(folder, message.href)
+            return void openLink(message.href, folder, root)
           case "history":
             // After the edits that came before it. Undo acts on the editor
             // in front, which is this one: the person pressed the key in it.
@@ -123,13 +123,18 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
   }
 }
 
-/** Opens a link from the file: web addresses outside, markdown files in Lateral. */
-async function openLink(folder: vscode.Uri, href: string) {
+/**
+ * Opens a link from the file: web addresses outside, markdown files in
+ * Lateral. `root` is the workspace folder, if the file is in one.
+ */
+async function openLink(href: string, folder: vscode.Uri, root: vscode.Uri | undefined) {
   const target = linkTarget(href)
   if (target.kind === "web") {
     await vscode.env.openExternal(vscode.Uri.parse(target.address, true))
   } else if (target.kind === "file") {
-    const uri = vscode.Uri.joinPath(folder, target.path)
+    const base = target.from === "workspace" ? root : folder
+    if (!base) return
+    const uri = vscode.Uri.joinPath(base, target.path)
     await vscode.commands.executeCommand("vscode.openWith", uri, target.markdown ? VIEW_TYPE : "default")
   }
 }
