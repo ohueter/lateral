@@ -1,12 +1,13 @@
-import type {
-  Extensions,
-  JSONContent,
-  MarkdownLexerConfiguration,
-  MarkdownParseHelpers,
-  MarkdownRendererHelpers,
-  MarkdownToken,
-  MarkdownTokenizer,
-  NodeConfig,
+import {
+  Extension,
+  type Extensions,
+  type JSONContent,
+  type MarkdownLexerConfiguration,
+  type MarkdownParseHelpers,
+  type MarkdownRendererHelpers,
+  type MarkdownToken,
+  type MarkdownTokenizer,
+  type NodeConfig,
 } from "@tiptap/core"
 import { Code } from "@tiptap/extension-code"
 import { Heading } from "@tiptap/extension-heading"
@@ -63,43 +64,87 @@ const readAsSource = { addInputRules: () => [], addPasteRules: () => [] }
 /**
  * Reads `<sup>text</sup>` as one piece, the way Tiptap reads `<u>`. Without
  * it the two tags are separate pieces of HTML, and typed text could not be
- * read as superscript.
+ * read as superscript. What is between the tags is markdown.
  */
-function tagTokenizer(name: string, tag: string, { nested = true } = {}) {
-  const opening = new RegExp(`^<${tag}>`, "i")
-  const openingInside = new RegExp(`<${tag}[\\s>]`, "i")
+function tagTokenizer(name: string, tags: readonly string[], { nested = true } = {}) {
+  const opening = new RegExp(`^<(${tags.join("|")})\\s*>`, "i")
+  const anyOpening = new RegExp(`<(?:${tags.join("|")})\\s*>`, "i")
   return {
     name,
     level: "inline" as const,
-    start: (src: string) => src.toLowerCase().indexOf(`<${tag}>`),
+    start: (src: string) => src.search(anyOpening),
     tokenize(src: string, _tokens: MarkdownToken[], lexer: MarkdownLexerConfiguration) {
-      if (!opening.test(src)) return undefined
-      const from = tag.length + 2
-      // The end tag counts where it is not escaped and not inside code.
-      const delimiters = new RegExp(`\\\\[\\s\\S]|\`+|<\\/${tag}>`, "gi")
+      const open = opening.exec(src)
+      if (!open) return undefined
+      const [{ length: from }, tag] = open
+      // Tags count where they are not escaped and not inside code.
+      const delimiters = new RegExp(`\\\\[\\s\\S]|\`+|<\\/${tag}\\s*>|<${tag}(?:\\s[^<>]*)?>`, "gi")
       delimiters.lastIndex = from
+      let depth = 1
       for (let match = delimiters.exec(src); match; match = delimiters.exec(src)) {
         if (match[0].startsWith("`")) {
           const code = /^(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/.exec(src.slice(match.index))
           if (code) delimiters.lastIndex = match.index + code[0].length
-        } else if (!match[0].startsWith("\\")) {
+        } else if (match[0].startsWith("</")) {
+          depth -= 1
+          if (depth > 0) continue
           const text = src.slice(from, match.index)
           if (!text) return undefined
-          // Without nesting, an outer pair stays source text: its own tags
-          // are left to the next reader, and the keys inside are read.
-          if (!nested && openingInside.test(text)) return undefined
           return {
             type: name,
             raw: src.slice(0, delimiters.lastIndex),
             text,
+            tag: tag.toLowerCase(),
             tokens: lexer.inlineTokens(text),
           }
+        } else if (match[0].startsWith("<")) {
+          // Without nesting, an outer pair stays source text: its own tags
+          // are left to the next reader, and the keys inside are read.
+          if (!nested) return undefined
+          depth += 1
         }
       }
       return undefined
     },
   }
 }
+
+/** HTML tags that say the same as markdown's own characters. */
+const FORMATTING_TAGS: Record<string, string> = {
+  b: "bold",
+  strong: "bold",
+  i: "italic",
+  em: "italic",
+  s: "strike",
+  del: "strike",
+  strike: "strike",
+  mark: "highlight",
+  code: "code",
+}
+
+/**
+ * Reads `<b>text</b>` and the like as formatting. Tiptap leaves them to the
+ * browser, for which `**` and `[` between the tags are only characters, and
+ * which is not there on the server (LAT-82).
+ */
+const FormattingTags = Extension.create({
+  name: "formattingTags",
+  markdownTokenName: "formattingTags",
+  markdownTokenizer: (() => {
+    const reader = tagTokenizer("formattingTags", Object.keys(FORMATTING_TAGS))
+    return {
+      ...reader,
+      tokenize(...args: Parameters<typeof reader.tokenize>) {
+        const token = reader.tokenize(...args)
+        // Around nothing the tags stay text (LAT-74).
+        return token?.text.trim() ? token : undefined
+      },
+    }
+  })(),
+  parseMarkdown(token, helpers) {
+    return helpers.applyMark(FORMATTING_TAGS[token.tag as string], helpers.parseInline(token.tokens || []))
+  },
+})
 
 /**
  * Tiptap's reader for task lists is tried at the start of every block, and
@@ -480,7 +525,7 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
     Highlight.extend(readAsSource),
     // Markdown has no syntax for these two, so they are written as HTML tags.
     Subscript.extend({
-      markdownTokenizer: tagTokenizer("subscript", "sub"),
+      markdownTokenizer: tagTokenizer("subscript", ["sub"]),
       parseMarkdown(token, helpers) {
         return helpers.applyMark("subscript", helpers.parseInline(token.tokens || []))
       },
@@ -489,7 +534,7 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
       },
     }),
     Superscript.extend({
-      markdownTokenizer: tagTokenizer("superscript", "sup"),
+      markdownTokenizer: tagTokenizer("superscript", ["sup"]),
       parseMarkdown(token, helpers) {
         return helpers.applyMark("superscript", helpers.parseInline(token.tokens || []))
       },
@@ -497,12 +542,13 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
         return `<sup>${helpers.renderChildren(node)}</sup>`
       },
     }),
+    FormattingTags,
     HtmlBlock,
     RawInline,
     // After RawInline: the markdown reader tries the last one first, and
     // RawInline keeps any `<kbd>` this one does not read.
     Key.extend({
-      markdownTokenizer: tagTokenizer("kbd", "kbd", { nested: false }),
+      markdownTokenizer: tagTokenizer("kbd", ["kbd"], { nested: false }),
       parseMarkdown(token, helpers) {
         return helpers.applyMark("kbd", helpers.parseInline(token.tokens || []))
       },

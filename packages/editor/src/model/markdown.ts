@@ -281,7 +281,7 @@ const sameMark = (a: PieceMark, b: PieceMark) =>
  * the outermost first. What is open already stays outside, and of what
  * begins at the same place, what goes on longest: `**[a *b* c](u) more**`.
  * Where formatting overlaps, the inner one is closed with the outer one and
- * opened again: `*a **b*** **c**`.
+ * opened again: `*a **b*** **c**`. Code is always the innermost.
  *
  * Tiptap's writer looks only one piece ahead, and would write
  * `[**a *b* c](u) more**` and `*a **b* c**`, which are not read back.
@@ -306,10 +306,12 @@ function nested(node: JSONContent): JSONContent {
     const marks = piece.marks ?? []
     const ended = open.findIndex((mark) => !has(marks, mark))
     if (ended !== -1) open = open.slice(0, ended)
+    // Inside code there is no formatting: where more begins, the code begins again in it.
+    if (open.at(-1)?.type === "code" && marks.some((mark) => !has(open, mark))) open = open.slice(0, -1)
     const begins = marks
       .filter((mark) => !has(open, mark))
       .map((mark) => ({ mark, until: until(mark, i) }))
-      .sort((a, b) => b.until - a.until || rank(a.mark) - rank(b.mark) || b.mark.type.localeCompare(a.mark.type))
+      .sort((a, b) => Number(a.mark.type === "code") - Number(b.mark.type === "code") || b.until - a.until || rank(a.mark) - rank(b.mark) || b.mark.type.localeCompare(a.mark.type))
       .map(({ mark }) => mark)
     since = [...since.slice(0, open.length), ...begins.map(() => i)]
     open = [...open, ...begins]

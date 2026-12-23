@@ -276,3 +276,26 @@ test("below text, a number is no list unless it is 1", () => {
   const md = "one\n4. four\n"
   expect(serializeMarkdown(parseMarkdown(md))).toBe(md)
 })
+
+// LAT-82: what is between these tags came out as text, markers and all.
+test.each([
+  ["<b>a [x](u)</b>", "**a [x](u)**"],
+  ["<strong>*x*</strong>", "***x***"],
+  ["<em>a **b** c</em>", "*a **b** c*"],
+  ["<i>a `b`</i>", "*a `b`*"],
+  ["<del>*x*</del> <s>y</s>", "*~~x~~* ~~y~~"],
+  ["<mark>*x*</mark>", "*==x==*"],
+  ["<code>*x* &lt; y_z_a</code>", "*`x`*` < y_z_a`"],
+  ["<b>:tada: ![i](p.png)</b>", "**:tada: ![i](p.png)**"],
+  ["<b>a <i>*b*</i> <b>c</b> d</b>", "**a *b* c d**"],
+  ["<b>a `</b>` c</b >", "**a `</b>` c**"],
+  ["<b> a </b>c", "**a** c"],
+  ["<b> </b> <b>open", "<b> </b> <b>open"],
+  ['<b class="k">*x*</b>', '<b class="k">*x*</b>'],
+  ["*`x`*` y`", "*`x`*` y`"],
+  ["`y `**`x`**", "`y `**`x`**"],
+  ["[**`a`**`b`](u) `c`", "[**`a`**`b`](u) `c`"],
+])("markdown between formatting tags is read: %s", (md, written) => {
+  expect(serializeMarkdown(parseMarkdown(`${md}\n`))).toBe(`${written}\n`)
+  expect(serializeMarkdown(parseMarkdown(`${written}\n`))).toBe(`${written}\n`)
+})
