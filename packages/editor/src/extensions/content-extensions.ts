@@ -416,19 +416,12 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
           },
         }
       },
-      // Tiptap puts the link on text only. A picture inside a link, like the
-      // badges at the top of many README files, would lose it.
       // An address without brackets stays text (see model/addresses.ts).
       parseMarkdown(token, helpers) {
         const raw = token.raw ?? ""
         if (!raw.startsWith("[")) return helpers.parseInline([{ type: "text", raw, text: raw }])
         const attrs: LinkAttrs = { href: token.href, title: token.title || null }
-        const content = helpers.parseInline(token.tokens || []).map((node) =>
-          node.type === "image"
-            ? { ...node, marks: [...(node.marks ?? []), { type: "link", attrs }] }
-            : node,
-        )
-        return helpers.applyMark("link", content, attrs)
+        return helpers.applyMark("link", helpers.parseInline(token.tokens || []), attrs)
       },
       // An address with a space or an unpaired bracket in it would not be
       // read back as it was.

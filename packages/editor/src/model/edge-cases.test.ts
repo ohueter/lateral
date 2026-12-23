@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { JSONContent } from "@tiptap/core"
 import { describe, expect, test } from "vitest"
 import { isValidContent } from "@lateral/editor/extensions/schema"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
@@ -58,12 +59,49 @@ describe("content that used to change", () => {
     expect(settled(markdown)).toBe(markdown)
   })
 
-  test("a linked image next to linked text", () => {
-    const markdown = "See [the ![logo](l.png) page](https://example.com) here.\n"
-    // Written as three links in a row, which reads the same.
-    expect(settled(markdown)).toBe(
-      "See [the](https://example.com) [![logo](l.png)](https://example.com) [page](https://example.com) here.\n",
-    )
+  test.each([
+    ["an image between the words of a link", "See [the ![logo](l.png) page](https://example.com) here.\n"],
+    ["an image at the start of a link", "[![icon](i.svg) Docs](docs.md) and [![icon](j.svg)](k.md)\n"],
+    ["a link with an image in bold", "**[a ![p](p.png) b](u) more** c\n"],
+    ["an image in bold and italic", "**x ![p](p.png) *y ![q](q.png)*** ![r](r.png)\n"],
+    ["only an image in bold", "**![p](p.png)**\n"],
+    ["an image of two lines", "![a\nb](p.png) x\n"],
+    ["a pipe in an image in a table", "| a                    | b   |\n| -------------------- | --- |\n| ![p\\|q](u.png)       | x   |\n| [a ![p](p.png) b](u) | y   |\n"],
+    ["an emoji in a table", "| a        | b   |\n| -------- | --- |\n| :tada: x | y   |\n"],
+  ])("%s stays as it is", (_name, markdown) => expect(settled(markdown)).toBe(markdown))
+
+  test("formatting goes off an image that has a letter right beside it", () => {
+    const image = { type: "image", attrs: { src: "p.png", alt: "p" }, marks: [{ type: "italic" }] }
+    const line = (...content: JSONContent[]) => {
+      const doc = parseMarkdown("x")
+      doc.content = { type: "doc", content: [{ type: "column", content: [{ type: "paragraph", content }] }] }
+      return serializeMarkdown(doc)
+    }
+    expect(line({ type: "text", text: "x" }, image)).toBe("x![p](p.png)\n")
+    expect(line({ type: "text", text: "x " }, image)).toBe("x *![p](p.png)*\n")
+  })
+
+  // The order in which formatting is opened and closed.
+  test.each([
+    "**[a *b* c](u) more**",
+    "**[a `b`](u) more** c",
+    "*[a **b**](u) more*",
+    "[**a *b***](u) c",
+    "~~**a *b* c** more~~",
+    "***a** b* **c *d***",
+    "[a **b**](u) **c** d",
+  ])("%s is written as it was", (markdown) => expect(settled(markdown + "\n")).toBe(markdown + "\n"))
+
+  test("formatting that overlaps is closed and opened again", () => {
+    const [bold, italic] = [{ type: "bold" }, { type: "italic" }]
+    const doc = parseMarkdown("x")
+    const content = [
+      { type: "text", text: "a ", marks: [italic] },
+      { type: "text", text: "b", marks: [italic, bold] },
+      { type: "text", text: " c", marks: [bold] },
+    ]
+    doc.content = { type: "doc", content: [{ type: "column", content: [{ type: "paragraph", content }] }] }
+    expect(serializeMarkdown(doc)).toBe("*a **b*** **c**\n")
   })
 
   test.each([
