@@ -51,13 +51,6 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog S
 
-> [!bug] LAT-74 A tag that is never closed is lost when a file is opened
-> :red_circle: P1 · S · :robot: · created 2026-12-23
->
-> Open a file with `a <b> c`: the `<b>` is not shown, and once the file is edited and saved it is gone from the file. The same with `<i>`, and when such text is pasted. `Array<string>` is kept. A tag the editor knows, but which has no end, should stay text.
->
-> Related to LAT-73
-
 > [!todo] LAT-68 Move to top and Move to bottom in a block's menu
 > :orange_circle: P2 · S · created 2026-12-23
 >
@@ -160,13 +153,6 @@ A card names the cards it is linked to, always on both cards:
 > :orange_circle: P2 · S · created 2026-12-18
 >
 > Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
-
-> [!bug] LAT-78 A table whose rows do not fit its header is damaged when a file is opened
-> :red_circle: P1 · S · :robot: · created 2026-12-23
->
-> Markdown wants as many cells in the first row as in the line of dashes below it. If the first row has more, as in `Text | a | b |` above `| - | - |`, it is no table, and all of it should stay text. Lateral makes a table of `a` and `b`, and puts each letter of `Text` on a line of its own. A row further down with more cells than the header loses them.
->
-> Related to LAT-73
 
 ## Backlog M
 
@@ -339,14 +325,17 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
+## Review
+
 > [!todo] LAT-73 What pasting does to text
 > :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23
+> Commit `8331d38`
 >
 > The editor should behave as much like a plain text editor as possible. It may do more only where nobody expects anything from a plain text editor, such as pasting tables or images. Web addresses should not be turned into links.
 >
 > ---
 >
-> How it is today (2026-12-23), tried in Chrome. Nothing is changed yet. **Lateral** is our own code, **Tiptap** what the library does by default.
+> How it was before the change below (2026-12-23), tried in Chrome. **Lateral** is our own code, **Tiptap** what the library does by default.
 >
 > Plain text, as from a text editor, a terminal or the address bar:
 >
@@ -380,9 +369,40 @@ A card names the cards it is linked to, always on both cards:
 > | 16  | A web address is typed, then a space | Becomes a link                                                                             | Tiptap  |
 > | 17  | A file with a web address is opened  | The address is a link, as markdown has it. With the cursor in it, it shows as `[url](url)` | Lateral |
 >
+> **Built this way:** the file has the characters that were pasted. The paragraph the cursor is in is read again with the pasted text in it, as if the file had been changed.
+>
+> - Changed: rows 2, 3, 6, 7, 8, 11, 13, 14, 16 and 17. A web address is plain text that looks like a link; Cmd+click opens it. Documents online from before are changed once, when they are opened.
+> - As before: rows 1, 4, 5, 9, 10, 12 and 15. In row 9, `\*no\*` no longer turns italic.
+> - A list item, a quote or a box stays around all of what is pasted.
+> - Exceptions: a block of code pasted into a line gets lines of its own. In the empty title of a column, a pasted heading takes its place and other blocks go below it. In a table cell, line breaks become `<br>`.
+>
+> Tried in Chrome, Firefox and WebKit in shared documents, and from the text editor of VS Code for the web. Not tried on a phone or in VS Code on the desktop.
+>
 > Related to LAT-58, LAT-66, LAT-74, LAT-78
 
-## Review
+> [!bug] LAT-74 A tag that is never closed is lost when a file is opened
+> :red_circle: P1 · S · :robot: · created 2026-12-23 · started 2026-12-23
+> Commit `8331d38`
+>
+> Open a file with `a <b> c`: the `<b>` is not shown, and once the file is edited and saved it is gone from the file. The same with `<i>`, and when such text is pasted. `Array<string>` is kept. A tag the editor knows, but which has no end, should stay text.
+>
+> ---
+>
+> Such a tag stays text, and so does a pair of tags around nothing.
+>
+> Related to LAT-73
+
+> [!bug] LAT-78 A table whose rows do not fit its header is damaged when a file is opened
+> :red_circle: P1 · S · :robot: · created 2026-12-23 · started 2026-12-23
+> Commit `8331d38`
+>
+> Markdown wants as many cells in the first row as in the line of dashes below it. If the first row has more, as in `Text | a | b |` above `| - | - |`, it is no table, and all of it should stay text. Lateral makes a table of `a` and `b`, and puts each letter of `Text` on a line of its own. A row further down with more cells than the header loses them.
+>
+> ---
+>
+> With another number of cells in the header it is text. A row with more cells than the header gives the header empty ones, so nothing is lost.
+>
+> Related to LAT-73
 
 ## Done
 
