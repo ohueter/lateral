@@ -235,7 +235,7 @@ export function atEachCursor<T>(editor: Editor, action: () => T, each: Each = "c
   try {
     for (const step of steps) tr.step(step)
     view.updateState(start)
-    tr.setMeta(REPLAYED, true).setMeta("preventAutolink", true)
+    tr.setMeta(REPLAYED, true)
   } catch {
     // The changes do not fit together a second time. Keep them as they were
     // made: right, but undone one cursor at a time.

@@ -231,9 +231,9 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 
 - **Copy gives markdown** as plain text: what the file would have. Word processors and mail programs get the formatted copy instead.
 - **Ctrl+A and copy** gives the whole file, beginning with the `# Title` line.
-- **Pasted plain text is read as markdown.** A pasted `##` heading starts a new column; a `#` heading pasted into an empty document becomes its title.
-- **Ctrl+Shift+V** pastes without formatting: the characters as they are.
-- **A pasted web address becomes a link.** Inside `[text](` or `![text](` it stays an address, so a link or a picture can be written by hand.
+- **Pasted plain text is read as markdown,** and the file has exactly the characters you pasted. On an empty line, `- text` is a list; in the middle of a line it stays a dash. A pasted `##` heading starts a new column; a `#` heading pasted into an empty document becomes its title.
+- **Formatted text,** as from a web page, keeps its formatting. **Ctrl+Shift+V** pastes only its text.
+- **A web address stays the text it is,** typed or pasted. It looks like a link and Ctrl+click opens it. For a link with a text of its own, write `[text](` and paste the address there.
 - Pasting into a code block keeps the characters as they are.
 
 ## Sharing and apps

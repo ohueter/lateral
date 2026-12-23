@@ -30,7 +30,8 @@ import { ImageSources } from "@lateral/editor/extensions/image"
 import { replaceContent } from "@lateral/editor/extensions/replace-content"
 import { goToColumn, scrollerOf } from "@lateral/editor/extensions/scroll"
 import { goToPlace, type Place, placeOf } from "@lateral/editor/extensions/place"
-import { PasteAddress } from "@lateral/editor/extensions/paste-address"
+import { Paste } from "@lateral/editor/extensions/paste"
+import { Addresses } from "@lateral/editor/extensions/addresses"
 import { PLACE_REPORT_DELAY_MS } from "@lateral/config/editor"
 import { columnForAnchor } from "@lateral/editor/model/anchors"
 import { LinkClick, openInNewTab } from "@lateral/editor/extensions/link-click"
@@ -181,7 +182,8 @@ export function LateralEditor({
       }),
       BlockSteps,
       CopyMarkdown,
-      PasteAddress,
+      Paste,
+      Addresses,
       MultiCursor,
       MoveLines,
       // Undo is the shared document's when editing together, or the app's

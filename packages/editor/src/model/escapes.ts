@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core"
+import { ADDRESS } from "@lateral/editor/model/addresses"
 
 /**
  * Writes text with as few changes as markdown allows.
@@ -9,9 +10,7 @@ import type { JSONContent } from "@tiptap/core"
  * `&`, which makes `see [1] & [2]` come out as `see \[1\] &amp; \[2\]`.
  *
  * Here a character is written as it is wherever the text is still read back
- * the same. The same goes for a web address that is its own link:
- * `https://example.com` is written like that, and not as
- * `[https://example.com](https://example.com)`.
+ * the same.
  *
  * Nothing is decided by rules about markdown. Each choice is tried out, and
  * kept if the reader makes the same of the result as of the careful
@@ -59,19 +58,19 @@ const careful = (ch: string): Form => (ch in NAMES ? "name" : "backslash")
 const written = (ch: string, form: Form) =>
   form === "plain" ? ch : form === "backslash" ? `\\${ch}` : NAMES[ch]
 
-type Marks = NonNullable<JSONContent["marks"]>
-
 /** One text in a line, and how it is to be written. */
 interface Piece {
   /** The text in the copy that is written. */
   node: JSONContent
   text: string
-  marks: Marks
   /** Its special characters in order, and how each is written. */
   chars: string[]
   forms: Form[]
-  /** Whether a link is written as the bare address. null if it is not one that could be. */
-  bare: boolean | null
+  /**
+   * How each is written with every care. In a web address that is as it is:
+   * a backslash there would be part of the address.
+   */
+  careful: Form[]
 }
 
 /** The texts of one paragraph, heading or the like. */
@@ -81,30 +80,28 @@ interface Line {
   alone: JSONContent
 }
 
-/** Whether a link with this text says where it goes, as `www.example.com` does. */
-export function isOwnAddress(text: string, link: { href?: unknown; title?: unknown }): boolean {
-  if (link.title) return false
-  return link.href === text || link.href === `http://${text}` || link.href === `mailto:${text}`
+/** How the special characters of a text are written with every care. */
+function carefulForms(text: string, linked: boolean): Form[] {
+  // In the text of a link, an address is no address.
+  const addresses = linked ? [] : [...text.matchAll(ADDRESS)].filter(([address]) => !/^[^:/]+@/.test(address))
+  return [...text.matchAll(SPECIALS)].map(({ 0: ch, index }) =>
+    addresses.some((found) => index >= found.index && index < found.index + found[0].length) ? "plain" : careful(ch),
+  )
 }
 
 /** Puts a piece into the copy the way it is to be written. */
 function put(piece: Piece) {
   let i = 0
   piece.node.text = piece.text.replace(SPECIALS, (ch) => held(written(ch, piece.forms[i++])))
-  const marks = piece.bare ? piece.marks.filter((mark) => mark.type !== "link") : piece.marks
-  if (marks.length) piece.node.marks = marks
-  else delete piece.node.marks
 }
 
 function carefully(piece: Piece) {
-  piece.forms = piece.chars.map(careful)
-  if (piece.bare !== null) piece.bare = false
+  piece.forms = [...piece.careful]
   put(piece)
 }
 
 function plainly(piece: Piece) {
   piece.forms = piece.chars.map(() => "plain")
-  if (piece.bare !== null) piece.bare = true
   put(piece)
 }
 
@@ -121,10 +118,9 @@ function prepare(block: JSONContent, markdown: Markdown): { tree: JSONContent; l
       const marks = child.marks ?? []
       if (code || marks.some((mark) => markdown.isCode(mark.type))) return child
       const chars = text.match(SPECIALS) ?? []
-      const link = marks.find((mark) => mark.type === "link")
-      const bare = link && isOwnAddress(text, link.attrs ?? {}) ? false : null
-      if (!chars.length && bare === null) return child
-      const piece: Piece = { node: { ...child }, text, marks, chars, forms: [], bare }
+      if (!chars.length) return child
+      const linked = marks.some((mark) => mark.type === "link")
+      const piece: Piece = { node: { ...child }, text, chars, forms: [], careful: carefulForms(text, linked) }
       pieces.push(piece)
       return piece.node
     })
@@ -168,20 +164,13 @@ function lean(block: JSONContent, markdown: Markdown): JSONContent {
     // From the end, so the backslash goes in front of the first of a pair:
     // `\*not italic*`, as someone would write it.
     for (const piece of line.pieces.toReversed()) {
-      if (piece.bare !== null) {
-        piece.bare = true
-        put(piece)
-        if (!same()) {
-          piece.bare = false
-          put(piece)
-        }
-      }
       for (let i = piece.chars.length - 1; i >= 0; i--) {
         const ch = piece.chars[i]
+        if (piece.careful[i] === "plain") continue
         for (const form of formsOf(ch)) {
           piece.forms[i] = form
           put(piece)
-          if (form === careful(ch) || same()) break
+          if (form === piece.careful[i] || same()) break
         }
       }
     }

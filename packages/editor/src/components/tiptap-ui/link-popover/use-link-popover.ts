@@ -8,6 +8,7 @@ import { useEditorHost } from "@lateral/editor/ui/editor-host"
 // --- Icons ---
 import { LinkIcon } from "@lateral/editor/components/tiptap-icons/link-icon"
 
+import { isAddress } from "@lateral/editor/model/addresses"
 // --- Lib ---
 import {
   isMarkInSchema,
@@ -143,7 +144,10 @@ export function useLinkHandler(props: LinkHandlerProps) {
 
     let chain = editor.chain().focus()
 
-    chain = chain.extendMarkRange("link").setLink({ href: url })
+    // Lateral: a web address of its own is plain text, as in the file.
+    if (!shouldInsertText || !isAddress(url)) {
+      chain = chain.extendMarkRange("link").setLink({ href: url })
+    }
 
     if (shouldInsertText) {
       chain = chain.insertContent({ type: "text", text: url })

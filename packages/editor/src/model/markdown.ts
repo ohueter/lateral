@@ -102,11 +102,13 @@ function repaired(doc: JSONContent): JSONContent {
 let manager: MarkdownManager | null = null
 
 function markdownManager(): MarkdownManager {
-  manager ??= marksOnEmoji(
-    new MarkdownManager({
-      extensions: flatExtensions(),
-      markedOptions: { gfm: true },
-    }),
+  manager ??= keepsLoneTags(
+    marksOnEmoji(
+      new MarkdownManager({
+        extensions: flatExtensions(),
+        markedOptions: { gfm: true },
+      }),
+    ),
   )
   return manager
 }
@@ -133,6 +135,25 @@ function withoutLineIndents(node: JSONContent, inItem = false): JSONContent {
   }
   const isItem = LIST_ITEMS.has(node.type ?? "")
   return { ...node, content: node.content.map((child) => withoutLineIndents(child, isItem)) }
+}
+
+type ReadHtml = (token: { raw?: string; block?: boolean }) => JSONContent | JSONContent[] | null
+
+/**
+ * HTML of which nothing would be left in the document stays text: a tag
+ * that is never closed, as in `a <b> c`, or one around nothing. Tiptap's
+ * reader drops it, and with it a piece of the file.
+ */
+function keepsLoneTags(reader: MarkdownManager): MarkdownManager {
+  const patched = reader as unknown as { parseHTMLToken: ReadHtml }
+  const read = patched.parseHTMLToken.bind(reader)
+  patched.parseHTMLToken = (token) => {
+    const found = read(token)
+    const text = token.raw?.trim()
+    if (token.block || !text || (Array.isArray(found) ? found.length : found)) return found
+    return { type: "text", text }
+  }
+  return reader
 }
 
 /** Reads markdown text into blocks, with what Tiptap's reader gets wrong put right. */

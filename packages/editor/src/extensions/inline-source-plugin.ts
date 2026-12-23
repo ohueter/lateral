@@ -2,7 +2,8 @@ import { Mark as TiptapMark } from "@tiptap/core"
 import { Fragment, Slice, type Mark, type MarkType, type Node as PMNode } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { AddMarkStep, Mapping, RemoveMarkStep } from "@tiptap/pm/transform"
-import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
+import { Decoration, type EditorView } from "@tiptap/pm/view"
+import { drawnInText } from "@lateral/editor/extensions/drawn-in-text"
 import {
   codeTicks,
   constructsIn,
@@ -91,7 +92,7 @@ function keepOthers(
 }
 
 /** Whether markdown is read in this block at all: not in code, not in the title. */
-const reads = (block: PMNode, syntax: MarkType) =>
+export const reads = (block: PMNode, syntax: MarkType) =>
   block.isTextblock && !block.type.spec.code && block.type.allowsMarkType(syntax)
 
 function lineOf(block: PMNode, start: number): Line {
@@ -357,9 +358,10 @@ function switchedOff(state: EditorState): Kind[] {
     .filter(isKind)
 }
 
-export const inlineSourceKey = new PluginKey("lateralInlineSource")
+/** Set on a change whose text was read as markdown already, as pasted text is (see paste.ts). */
+export const ALREADY_READ = "lateralAlreadyRead"
 
-const codeTicksKey = new PluginKey<DecorationSet>("lateralCodeTicks")
+export const inlineSourceKey = new PluginKey("lateralInlineSource")
 
 /** One end of a piece of code: its backticks, drawn and not in the document. */
 function tickWidget(pos: number, ticks: string, end: "open" | "close", marks: readonly Mark[]): Decoration {
@@ -380,8 +382,9 @@ function tickWidget(pos: number, ticks: string, end: "open" | "close", marks: re
  * The backticks of the code in one textblock whose backticks are not text,
  * which is all code but where the cursor is.
  */
-function codeTickWidgets(block: PMNode, start: number, syntax: MarkType): Decoration[] {
-  if (!reads(block, syntax)) return []
+function codeTickWidgets(block: PMNode, start: number): Decoration[] {
+  const syntax = block.type.schema.marks[SYNTAX_MARK]
+  if (!syntax || !reads(block, syntax)) return []
   const found: Decoration[] = []
   interface Run {
     from: number
@@ -421,42 +424,6 @@ function codeTickWidgets(block: PMNode, start: number, syntax: MarkType): Decora
   })
   finish()
   return found
-}
-
-/** The drawn backticks of every piece of code in the document. */
-function allCodeTicks(doc: PMNode, syntax: MarkType): DecorationSet {
-  const found: Decoration[] = []
-  doc.descendants((node, pos) => {
-    if (!node.isTextblock) return true
-    found.push(...codeTickWidgets(node, pos + 1, syntax))
-    return false
-  })
-  return DecorationSet.create(doc, found)
-}
-
-/** The drawn backticks after a change: those of the textblocks it touched are found again. */
-function nextCodeTicks(tr: Transaction, set: DecorationSet, syntax: MarkType): DecorationSet {
-  let next = set.map(tr.mapping, tr.doc)
-  const size = tr.doc.content.size
-  const blocks = new Map<number, PMNode>()
-  tr.mapping.maps.forEach((map, i) => {
-    const rest = tr.mapping.slice(i + 1)
-    map.forEach((_oldFrom, _oldTo, from, to) => {
-      const a = Math.max(0, rest.map(from, -1) - 1)
-      const b = Math.min(size, rest.map(to, 1) + 1)
-      tr.doc.nodesBetween(a, b, (node, pos) => {
-        if (!node.isTextblock) return true
-        blocks.set(pos, node)
-        return false
-      })
-    })
-  })
-  for (const [pos, node] of blocks) {
-    const from = pos + 1
-    const to = from + node.content.size
-    next = next.remove(next.find(from, to)).add(tr.doc, codeTickWidgets(node, from, syntax))
-  }
-  return next
 }
 
 /** The block the cursor is in, if markdown is read there. */
@@ -666,22 +633,7 @@ export const InlineSource = TiptapMark.create<{ owners: MarkerOwners }>({
     return [
       // The backticks of code where the cursor is not: drawn, so that they
       // are not part of the document (see inline-source.ts).
-      new Plugin({
-        key: codeTicksKey,
-        state: {
-          init: (_, state) => {
-            const syntax = state.schema.marks[SYNTAX_MARK]
-            return syntax ? allCodeTicks(state.doc, syntax) : DecorationSet.empty
-          },
-          apply(tr, set, _old, state) {
-            const syntax = state.schema.marks[SYNTAX_MARK]
-            return tr.docChanged && syntax ? nextCodeTicks(tr, set, syntax) : set
-          },
-        },
-        props: {
-          decorations: (state) => codeTicksKey.getState(state),
-        },
-      }),
+      drawnInText("lateralCodeTicks", codeTickWidgets),
 
       new Plugin({
         key: inlineSourceKey,
@@ -709,7 +661,7 @@ export const InlineSource = TiptapMark.create<{ owners: MarkerOwners }>({
             return null
           }
           waiting = null
-          if (since.text) {
+          if (since.text && !transactions.some((tr) => tr.getMeta(ALREADY_READ))) {
             const read = readTyped(state, since, who)
             // The markers follow in a change of their own, which undo skips.
             if (read) {

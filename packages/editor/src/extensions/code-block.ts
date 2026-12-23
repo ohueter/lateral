@@ -77,9 +77,10 @@ export const CodeBlock = CodeBlockLowlight.extend({
     // Tiptap's own colouring reads the whole document after every change;
     // codeColours reads only what changed. Extending an extension runs its
     // plugins more than once, so ours is taken out of the parent's too.
+    // And what is pasted from VS Code is text, not always code (see paste.ts).
     const others = (this.parent?.() ?? []).filter((plugin) => {
       const { key } = plugin as unknown as { key: string }
-      return !key.startsWith("lowlight") && !key.startsWith("lateralCodeColours")
+      return !["lowlight", "lateralCodeColours", "codeBlockVSCodeHandler"].some((name) => key.startsWith(name))
     })
     return [...others, codeColours(this.name, highlighter)]
   },

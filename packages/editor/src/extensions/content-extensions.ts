@@ -5,6 +5,7 @@ import type {
   MarkdownParseHelpers,
   MarkdownRendererHelpers,
   MarkdownToken,
+  MarkdownTokenizer,
   NodeConfig,
 } from "@tiptap/core"
 import { Code } from "@tiptap/extension-code"
@@ -34,12 +35,14 @@ import { linkEnd } from "@lateral/editor/model/syntax"
  * loaded again. Tiptap escapes characters inside a line, but not the ones
  * that only mean something at the start of one: `# `, `- `, `1. `, `---`.
  */
-export function escapeLineStart(line: string): string {
+export function escapeLineStart(line: string, index = 0): string {
+  // Below text, only a list that starts with 1 is one.
+  const number = index > 0 ? /^(\s*0*1)([.)])(?=\s|$)/ : /^(\s*\d+)([.)])(?=\s|$)/
   return (
     line
       .replace(/^(\s*)(#{1,6})(?=\s|$)/, "$1\\$2")
       .replace(/^(\s*)([-+])(?=\s|$)/, "$1\\$2")
-      .replace(/^(\s*\d+)([.)])(?=\s|$)/, "$1\\$2")
+      .replace(number, "$1\\$2")
       // A line of only `-` or `=` turns the line above it into a heading.
       .replace(/^(\s*)((?:-+|=+)\s*)$/, "$1\\$2")
       // Three or more `-`, `_` or `*`, with or without spaces, draw a line.
@@ -48,19 +51,13 @@ export function escapeLineStart(line: string): string {
 }
 
 /**
- * Whether markdown reads this text as a link without any brackets: a web
- * address with `http://`, `https://` or `www.` in front, or a mail address.
- */
-export function isWrittenAddress(text: string): boolean {
-  return /^(?:https?:\/\/|www\.)\S/i.test(text) || /^[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$/.test(text)
-}
-
-/**
  * Formatting is read from the text as it is typed (see inline-source.ts),
  * markers and all. Tiptap's own rules would take the markers away the
- * moment the closing one is typed.
+ * moment the closing one is typed. Pasted text is read by Lateral as well
+ * (see paste.ts): Tiptap's rules see formatting where markdown has none, as
+ * in `5 * 3 * 2`.
  */
-const readAsSource = { addInputRules: () => [] }
+const readAsSource = { addInputRules: () => [], addPasteRules: () => [] }
 
 /**
  * Reads `<sup>text</sup>` as one piece, the way Tiptap reads `<u>`. Without
@@ -122,33 +119,68 @@ function onlyAtTaskList<T extends { tokenize: (src: string, ...rest: never[]) =>
   }
 }
 
+/** The line of dashes below a table's header. */
+const DELIMITERS = /^[ \t|:]*-[ \t|:-]*$/
+
+/** How many cells a line of a table has. A `|` behind a backslash or in code separates nothing. */
+function cellsIn(line: string): number {
+  const cells = line
+    .replace(/\\[\s\S]|(`+)(?:(?!`)[\s\S]|(?!\1(?!`))`+)*?\1(?!`)/g, "x")
+    .trim()
+    .split("|")
+  if (cells.length > 1 && !cells[0].trim()) cells.shift()
+  if (cells.length > 1 && !cells[cells.length - 1].trim()) cells.pop()
+  return cells.length
+}
+
 /**
  * Tiptap's reader for tables also splits the whole rest of the document
  * into lines: to look at two lines for its start, which is asked at every
  * paragraph, and to count a table's lines. It only ever needs the text up
  * to the first empty line, so it gets no more (the two characters of the
  * empty line included, for the count).
+ *
+ * A table's header has as many cells as the line of dashes below it.
+ * Otherwise it is text.
  */
-function onlyTheTable<
-  T extends
-    | { start?: unknown; tokenize: (src: string, ...rest: never[]) => unknown }
-    | undefined,
->(tokenizer: T): T {
-  if (!tokenizer) return tokenizer
-  const { start } = tokenizer
+function onlyTheTable(tokenizer: MarkdownTokenizer): MarkdownTokenizer {
+  // Reading a table to measure it asks this reader again.
+  let measuring = false
   return {
     ...tokenizer,
-    start:
-      typeof start === "function"
-        ? (src: string) => {
-            const first = src.indexOf("\n")
-            const second = first < 0 ? -1 : src.indexOf("\n", first + 1)
-            return start(second < 0 ? src : src.slice(0, second))
-          }
-        : start,
-    tokenize: (src: string, ...rest: never[]) => {
+    // Where a table begins below text, the markdown reader finds itself.
+    // Tiptap's own answer to this took a line apart letter by letter when it
+    // only looked like the start of a table.
+    start: () => -1,
+    tokenize(src, tokens, lexer) {
       const blank = src.indexOf("\n\n")
-      return tokenizer.tokenize(blank < 0 ? src : src.slice(0, blank + 2), ...rest)
+      const upTo = blank < 0 ? src : src.slice(0, blank + 2)
+      const lines = upTo.split("\n")
+      if (lines.length < 2 || !DELIMITERS.test(lines[1]) || !lines[1].includes("|")) return undefined
+      const width = cellsIn(lines[1])
+      if (cellsIn(lines[0]) !== width) return undefined
+
+      if (measuring || !lines.slice(2).some((line) => cellsIn(line) > width)) {
+        return tokenizer.tokenize(upTo, tokens, lexer)
+      }
+      const read = (text: string) => {
+        measuring = true
+        try {
+          const token = tokenizer.tokenize(text, tokens, lexer) ?? lexer.blockTokens(text)[0]
+          return token?.type === "table" ? token : undefined
+        } finally {
+          measuring = false
+        }
+      }
+
+      // A row has more cells than the header. Markdown leaves them out; here
+      // the header gets empty ones, so that nothing is lost from the file.
+      const count = read(upTo)?.raw?.trimEnd().split("\n").length ?? 0
+      const missing = Math.max(0, ...lines.slice(2, count).map(cellsIn)) - width
+      if (missing <= 0) return tokenizer.tokenize(upTo, tokens, lexer)
+      const wider = (line: string, cell: string) => `${line.trimEnd().replace(/([^\\|])$/, "$1 |")}${cell.repeat(missing)}`
+      const token = read([wider(lines[0], "  |"), wider(lines[1], " - |"), ...lines.slice(2, count)].join("\n"))
+      return token && { ...token, raw: lines.slice(0, count).join("\n") }
     },
   }
 }
@@ -284,6 +316,8 @@ function withBoxAsText(item: MarkdownToken): MarkdownToken {
 const LETTER_ITEM = /^[^\S\n]+[aAiI][.)][^\S\n]/m
 
 const readsNumbers: Partial<NodeConfig> = {
+  // Its only plugin makes lists of pasted text, which paste.ts does.
+  addProseMirrorPlugins: () => [],
   markdownTokenizer: OrderedList.config.markdownTokenizer && {
     ...OrderedList.config.markdownTokenizer,
     tokenize(src, tokens, lexer) {
@@ -362,6 +396,10 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
       },
     }),
     Link.extend({
+      // A web address stays the text it is, typed or pasted.
+      addPasteRules: () => [],
+      // What is typed at the end of a link's text belongs to it.
+      inclusive: true,
       // On hover a link shows its address, below its own title if it has
       // one. Read back, as from a paste, the address goes again: it was
       // never part of the title.
@@ -380,7 +418,10 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
       },
       // Tiptap puts the link on text only. A picture inside a link, like the
       // badges at the top of many README files, would lose it.
+      // An address without brackets stays text (see model/addresses.ts).
       parseMarkdown(token, helpers) {
+        const raw = token.raw ?? ""
+        if (!raw.startsWith("[")) return helpers.parseInline([{ type: "text", raw, text: raw }])
         const attrs: LinkAttrs = { href: token.href, title: token.title || null }
         const content = helpers.parseInline(token.tokens || []).map((node) =>
           node.type === "image"
@@ -400,9 +441,8 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
     // text and can be edited (see inline-source.ts).
     }).configure({
       openOnClick: false,
-      // Only what a markdown file would have as a link too. A pasted
-      // `example.com` stays text, and is not given an `http://` nobody wrote.
-      shouldAutoLink: isWrittenAddress,
+      autolink: false,
+      linkOnPaste: false,
     }),
     Paragraph.extend({
       // Tiptap returns an image that is alone in its paragraph without the
@@ -417,6 +457,8 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
       },
       renderMarkdown(node, helpers, context) {
         const text: string = this.parent?.(node, helpers, context) ?? ""
+        // In a table a line begins with `|`. Nothing behind that starts a list.
+        if (context?.parentType?.startsWith("table")) return text
         return text.split("\n").map(escapeLineStart).join("\n")
       },
     }),
@@ -436,7 +478,7 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
     // The standard table export adds an empty line above and below, on top of
     // the ones every block gets. Leave those out.
     Table.extend({
-      markdownTokenizer: onlyTheTable(Table.config.markdownTokenizer),
+      markdownTokenizer: Table.config.markdownTokenizer && onlyTheTable(Table.config.markdownTokenizer),
       renderMarkdown: (node, helpers) => renderTableToMarkdown(node, helpers).trim(),
     }),
     Highlight.extend(readAsSource),

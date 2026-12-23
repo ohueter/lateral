@@ -195,3 +195,46 @@ describe("typed text that looks like markdown", () => {
     expect(again.content.content?.[0].content?.[0].content?.[0].text).toBe("C #")
   })
 })
+
+// LAT-74: Tiptap's reader dropped these.
+test.each(["a <b> c", "a </b> c", "x <i>y", "a <b></b> c", "Array<string> z", "a <u> b <s>c"])(
+  "a tag that is never closed, or is around nothing, stays: %s",
+  (md) => {
+    const doc = parseMarkdown(`${md}\n`)
+    expect(doc.content.content?.[0].content?.[0].type).toBe("paragraph")
+    expect(serializeMarkdown(doc)).toBe(`${md}\n`)
+  },
+)
+
+// LAT-78: these came out letter by letter, or without the cells too many.
+describe("tables whose rows do not fit the header", () => {
+  test.each([
+    "Text | a | b |\n| - | - |\n| 1 | 2 |",
+    "x| a | b |\n| - | - |",
+    "| a |\n| - | - |",
+  ])("with another number of cells in the header it is text: %j", (md) => {
+    const doc = parseMarkdown(`${md}\n`)
+    expect(JSON.stringify(doc.content)).not.toContain('"table"')
+    expect(serializeMarkdown(doc)).toBe(`${md}\n`)
+  })
+
+  test.each([
+    ["| a | b |\n| - | - |\n| 1 | 2 | 3 |\n| 4 |", "| a   | b   |     |\n| --- | --- | --- |\n| 1   | 2   | 3   |\n| 4   |     |     |"],
+    ["a | b\n- | -\n1 | 2 | 3 | 4", "| a   | b   |     |     |\n| --- | --- | --- | --- |\n| 1   | 2   | 3   | 4   |"],
+    ["| `a|b` | c |\n| - | - |\n| 1 | `x|y` |", "| `a\\|b` | c      |\n| ------ | ------ |\n| 1      | `x\\|y` |"],
+    ["| a | b |\n| - | - |\n| 1 | 2 |\n> q | 3 | 4 | 5", "| a   | b   |\n| --- | --- |\n| 1   | 2   |\n\n> q | 3 | 4 | 5"],
+    ["Text\n| a | b |\n| - | - |\n| 1 | 2 |\n\nmore", "Text\n\n| a   | b   |\n| --- | --- |\n| 1   | 2   |\n\nmore"],
+  ])("cells too many are kept, and only they widen the table: %j", (md, written) => {
+    expect(serializeMarkdown(parseMarkdown(`${md}\n`))).toBe(`${written}\n`)
+  })
+})
+
+test("in a table cell, nothing at the start of a line needs a backslash", () => {
+  const md = "| a          |\n| ---------- |\n| - x<br>- y |\n"
+  expect(serializeMarkdown(parseMarkdown(md))).toBe(md)
+})
+
+test("below text, a number is no list unless it is 1", () => {
+  const md = "one\n4. four\n"
+  expect(serializeMarkdown(parseMarkdown(md))).toBe(md)
+})

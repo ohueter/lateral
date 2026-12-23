@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test } from "vitest"
-import { isWrittenAddress } from "@lateral/editor/extensions/content-extensions"
+import { isAddress } from "@lateral/editor/model/addresses"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
 
 const paragraph = (text: string) => ({
@@ -60,7 +60,7 @@ test.each([
   ["~~not struck~~", "\\~~not struck~~"],
   ["`not code`", "\\`not code`"],
   ["[not a link](x)", "\\[not a link](x)"],
-  ["<b>not html</b>", "\\<b>not html\\</b>"],
+  ["<b>not html</b>", "\\<b>not html</b>"],
   ["&copy; is not a sign", "\\&copy; is not a sign"],
   ["a \\* b", "a \\\\* b"],
   ["> not a quote", "\\> not a quote"],
@@ -95,16 +95,20 @@ test("text in a table cell is written as it is too", () => {
   )
 })
 
-// A link that only says where it goes is written as that address.
+// A web address is plain text, and written as it stands.
 test.each([
   "see https://example.com/a_b?c=1&d=2 for more",
   "see www.example.com for more",
   "write to someone@example.com today",
   "**https://example.com**",
+  "<https://example.com/a> and <someone@example.com>",
+  "[https://example.com](https://example.com) and https://example.com",
+  "https://example.com/*a* and *b\\*",
+  "a_https://example.com/b_c_ and _d",
 ])("%j stays as it is", (md) => {
   const doc = parseMarkdown(md)
-  expect(JSON.stringify(doc.content)).toContain('"link"')
-  expect(serializeMarkdown(doc)).toBe(`${md}\n`)
+  expect(serializeMarkdown(doc)).toBe(`${md.replace("*b\\*", "\\*b*")}\n`)
+  if (!md.includes("](")) expect(JSON.stringify(doc.content)).not.toContain('"link"')
 })
 
 test.each([
@@ -126,11 +130,11 @@ test("an address at the end of a sentence keeps its full stop outside", () => {
   expect(JSON.stringify(parseMarkdown(serializeMarkdown(doc)).content)).toBe(JSON.stringify(doc.content))
 })
 
-test("only an address a file would read as a link becomes one when pasted", () => {
+test("only what a file has as a link too is an address", () => {
   for (const yes of ["https://example.com/a", "http://example.com", "www.example.com", "someone@example.com"]) {
-    expect(isWrittenAddress(yes)).toBe(true)
+    expect(isAddress(yes)).toBe(true)
   }
   for (const no of ["example.com", "example.com/page", "readme.md", "a.b"]) {
-    expect(isWrittenAddress(no)).toBe(false)
+    expect(isAddress(no)).toBe(false)
   }
 })

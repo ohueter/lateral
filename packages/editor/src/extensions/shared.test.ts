@@ -14,7 +14,7 @@ import { moveColumn } from "@lateral/editor/extensions/moves"
 import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
 import { Title } from "@lateral/editor/extensions/title"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
-import { fromSharedDocument, toSharedDocument } from "@lateral/editor/model/shared-document"
+import { fromSharedDocument, toSharedDocument, withPlainAddresses } from "@lateral/editor/model/shared-document"
 
 const editors: Editor[] = []
 afterEach(() => {
@@ -301,4 +301,19 @@ describe("editing together", () => {
       expect(paragraphWith(b, "bold")).toBe("The bold word")
     })
   })
+})
+
+test("addresses that were links to themselves are plain text once an older document is opened", () => {
+  const shared = toSharedDocument(parseMarkdown("## A\n\nsee https://example.org/a and [b](https://b.org)"))
+  const text = () => {
+    const [column] = shared.getXmlFragment(SHARED.content).toArray().slice(-1) as Y.XmlElement[]
+    return (column.get(1) as Y.XmlElement).get(0) as Y.XmlText
+  }
+  text().format(4, 21, { link: { href: "https://example.org/a" } })
+  withPlainAddresses(shared)
+  // Made by this version: a link there is meant to be one.
+  expect(file(shared)).toContain("[https://example.org/a](https://example.org/a)")
+  shared.getMap(SHARED.meta).delete("plainAddresses")
+  withPlainAddresses(shared)
+  expect(file(shared)).toBe("## A\n\nsee https://example.org/a and [b](https://b.org)")
 })
