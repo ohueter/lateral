@@ -1036,6 +1036,15 @@ body {
 
 /* ---------- Content the template has no styles for ---------- */
 
+/* A quote is a little lighter than the text around it. A box is not. */
+.tiptap.ProseMirror.lateral-editor blockquote:not([data-callout]) {
+  color: var(--tt-gray-light-700);
+}
+
+.dark .tiptap.ProseMirror.lateral-editor blockquote:not([data-callout]) {
+  color: var(--tt-gray-dark-800);
+}
+
 .tiptap.ProseMirror.lateral-editor .lateral-image {
   position: relative;
 }
