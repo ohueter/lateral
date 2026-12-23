@@ -226,8 +226,9 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 | Tab, Shift+Tab       | Move a list item in or out, or indent code    |
 | Enter in the title   | Go to the start of the text                   |
 
+- **Undo goes back word by word,** however quickly or slowly you typed. Enter, a change between typing and deleting, moving the cursor and saving begin a new step; pasting, formatting and moving something are steps of their own.
 - **A bracket around a selection:** select text and type `(`, `[`, `{`, `<`, `"` or `'` to put it around. `*`, `_`, `~` and `` ` `` make it italic, struck out or code; a second `*` makes it bold. `>` makes the whole paragraph a quote, and three backticks over a whole paragraph make it a code block. Undo takes back one of these at a time.
-- **With several cursors,** typing, deleting, the arrow keys, Enter, Tab, formatting, copy and paste happen at every cursor. One undo takes it all back.
+- **With several cursors,** typing, deleting, the arrow keys, Enter, Tab, formatting, copy and paste happen at every cursor. Undo works at all of them together.
 
 ## Copy and paste
 

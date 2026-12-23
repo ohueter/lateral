@@ -256,8 +256,11 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
+## Review
+
 > [!todo] LAT-85 Undo by what was done, not by time
 > :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23
+> Commit `30c8c44`
 >
 > Undo takes back steps as VS Code does, by the kind of edit and not by pauses in typing. Today a pause of half a second ends a step, so one undo can take back several sentences typed quickly, or almost single letters typed slowly.
 >
@@ -274,9 +277,18 @@ A card names the cards it is linked to, always on both cards:
 >
 > To find out first, for VS Code: it makes a step of every change it gets, and Lateral sends one after each pause in typing, so that the file is up to date. A pause within a word would still end a step there.
 >
+> ---
+>
+> Built with these rules (`undo-step.ts`), the same in shared documents and in VS Code. Pauses no longer count.
+>
+> - In VS Code, Lateral says with each text it sends whether it goes on with the step before. When undo or redo ends within a step, it goes on to its end (`undo-parts.ts`), from the Edit menu too. Only undo pressed in a text view next to Lateral still stops at a pause.
+> - Someone else's changes end no step.
+> - Formatting, moving a block and deleting a word at once are steps of their own.
+> - Not taken over: VS Code also ends a step when it saves by itself, which would be a matter of time again.
+>
+> Tried in Chrome, Firefox and WebKit, also with two people typing at once, and in VS Code for the web. Not yet in desktop VS Code, nor on a phone.
+>
 > Related to LAT-6, LAT-77
-
-## Review
 
 > [!todo] LAT-69 A plus button between paragraphs
 > :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23
