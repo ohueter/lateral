@@ -260,7 +260,7 @@ A card names the cards it is linked to, always on both cards:
 
 > [!todo] LAT-69 A plus button between paragraphs
 > :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23
-> Commit `9e9c7ee`
+> Commits `9e9c7ee`, `8216a01`
 >
 > With the mouse between two paragraphs, a narrow separator with a Plus icon button shows. It takes no room of its own: nothing in the layout changes or moves when it appears. A click on the plus inserts a paragraph in that place.
 >
@@ -270,13 +270,15 @@ A card names the cards it is linked to, always on both cards:
 >
 > The line shows with the mouse in the space between two blocks of any kind, and a click on the plus puts the cursor into the new paragraph. There is none next to an empty paragraph, while dragging, or on a touch screen.
 >
+> Changed after a first review: line and plus are grey, the line takes a third of the column with a gap around the plus, and 44 px around the plus can be clicked. The mouse may stray that far on its way there.
+>
 > Tried in Chrome, Firefox and WebKit, light and dark.
 >
 > Related to LAT-71
 
 > [!todo] LAT-77 Three backticks over a selected paragraph make a code block
 > :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
-> Commit `0ebb4d2`
+> Commits `0ebb4d2`, `91105b3`
 >
 > When a whole paragraph is selected and the backtick is pressed three times, it becomes a fenced code block.
 >
@@ -285,6 +287,8 @@ A card names the cards it is linked to, always on both cards:
 > Today each backtick goes around the selection as a pair, and the text stays selected (`typeText` in `multi-cursor.ts`). So the first two can stay as they are, and the third makes the code block. With only a part of the paragraph selected, nothing changes.
 >
 > Bold, links and images in the paragraph become the markdown the file has for them, and line breaks stay. In a table the backticks go around the text, as before.
+>
+> Fixed after a first review: with two backticks typed, two more were drawn beside them. What is drawn in the text (`drawn-in-text.ts`) was not looked at again after a change of formatting only.
 >
 > Tried in Chrome, Firefox and WebKit.
 >
