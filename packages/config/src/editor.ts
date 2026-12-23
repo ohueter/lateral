@@ -33,6 +33,12 @@ export const BREAKPOINTS = {
   compact: 1120,
 } as const
 
+/**
+ * How big an image must be on the page for its markdown to be edited on top
+ * of it. The markdown of a smaller one takes the image's place in the line.
+ */
+export const IMAGE_FIELD_ROOM = { width: 240, height: 80 } as const
+
 /** Lower than this, as a phone on its side: too low for the open corner. */
 export const SHORT_HEIGHT = 600
 

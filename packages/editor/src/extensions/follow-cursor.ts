@@ -10,15 +10,26 @@ const KEYBOARD = 100
 /** How much room the cursor keeps to the top and the bottom of the window, in px. */
 const MARGIN = 5
 
+/**
+ * Where on the page the cursor is. In a field that shows markdown, such as
+ * an image's, that is the field.
+ */
+function cursorBox(view: EditorView): { top: number; bottom: number } {
+  const active = view.dom.ownerDocument.activeElement
+  const inField = active !== view.dom && active instanceof HTMLElement && view.dom.contains(active)
+  return inField ? active.getBoundingClientRect() : view.coordsAtPos(view.state.selection.head)
+}
+
 /** Scrolls up or down by as much as the cursor is out of view. */
 function showCursorUpDown(view: EditorView) {
   const scroller = scrollerOf(view)
   const bounds = scroller.getBoundingClientRect()
-  const cursor = view.coordsAtPos(view.state.selection.head)
+  const cursor = cursorBox(view)
   const above = cursor.top - (bounds.top + coverOf(scroller)) - MARGIN
   const below = cursor.bottom - (bounds.top + scroller.clientHeight) + MARGIN
   if (above < 0) upDownScroller(scroller).scrollTop += above
-  else if (below > 0) upDownScroller(scroller).scrollTop += below
+  // A field may be higher than what is left of the window: its start counts.
+  else if (below > 0) upDownScroller(scroller).scrollTop += Math.min(below, above)
 }
 
 /**
@@ -115,9 +126,10 @@ export const FollowCursor = Extension.create({
               ? new ResizeObserver(() => {
                   const before = height
                   height = canvas.clientHeight
-                  if (before - height < KEYBOARD || !view.hasFocus()) return
+                  const { activeElement } = view.dom.ownerDocument
+                  if (before - height < KEYBOARD || !view.dom.contains(activeElement)) return
                   // Only a cursor that was in view until now.
-                  const cursor = view.coordsAtPos(view.state.selection.head)
+                  const cursor = cursorBox(view)
                   const { top } = canvas.getBoundingClientRect()
                   if (cursor.bottom > top && cursor.top < top + before) showCursorUpDown(view)
                 })

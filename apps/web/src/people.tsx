@@ -3,6 +3,7 @@ import type { Awareness } from "y-protocols/awareness"
 import { PEOPLE_BADGES } from "@lateral/config/web"
 import { useMediaQuery } from "@lateral/editor/hooks/use-media-query"
 import { SMALL_SCREEN } from "@lateral/editor/ui/breakpoints"
+import { shownBadges } from "@lateral/web/badges"
 import { COLORS, type Identity, initials } from "@lateral/web/identity"
 import { Popover } from "@lateral/web/popover"
 
@@ -55,12 +56,6 @@ interface PeopleProps {
   identity: Identity
   onIdentity: (identity: Identity) => void
 }
-
-/**
- * How many of the others get a badge of their own where there is room for
- * `room` badges. If not all fit, the last one is a number for the rest.
- */
-export const shownBadges = (others: number, room: number) => (others <= room ? others : room - 1)
 
 /**
  * Who is there, as round badges that overlap a little. One's own badge opens a panel to change

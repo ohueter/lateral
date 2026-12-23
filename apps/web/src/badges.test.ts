@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { shownBadges } from "@lateral/web/people"
+import { shownBadges } from "@lateral/web/badges"
 
 describe("badges for the other people in a document", () => {
   test("everyone has one while they fit", () => {

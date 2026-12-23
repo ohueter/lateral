@@ -91,13 +91,22 @@ const language = "the word after the backticks"
 
 About 37 languages are coloured, by name or short name: `js`, `ts`, `py`, `sh` and more. The lines of backticks always show and are lines like any other. The button in the corner copies the code.
 
-### Tables and pictures
+### Tables
 
 | Tables    | hold text |
 | --------- | --------- |
 | one block | per cell  |
 
+### Pictures
+
 Pictures with a web address are shown. A picture that points to a file next to the document is shown in VS Code; on the website it shows a placeholder and keeps its path.
+
+- **A click on a picture shows its markdown,** `![text](address "title")`, and it can be edited: on top of a large picture, in the place of a small one. The arrow keys go into it as well. Enter or a click elsewhere takes the change over, Esc gives it up.
+- **The title is the caption** of a picture that stands alone. Between words it shows when the mouse rests on the picture.
+- **A picture wider than the column** is made to fit.
+- **Try it** with this placeholder:
+
+![A cat](pictures/cat.png "This is the caption")
 
 ### From block to block
 
