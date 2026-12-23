@@ -51,6 +51,44 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog S
 
+> [!bug] LAT-74 A tag that is never closed is lost when a file is opened
+> :red_circle: P1 · S · :robot: · created 2026-12-23
+>
+> Open a file with `a <b> c`: the `<b>` is not shown, and once the file is edited and saved it is gone from the file. The same with `<i>`, and when such text is pasted. `Array<string>` is kept. A tag the editor knows, but which has no end, should stay text.
+>
+> Related to LAT-73
+
+> [!todo] LAT-68 Move to top and Move to bottom in a block's menu
+> :orange_circle: P2 · S · created 2026-12-23
+>
+> The menu on a paragraph's grip gets two items of its own, Move to top and Move to bottom, for the column the paragraph is in. They get todays icons from the existing Move menu entries. The Move to top of column X entries do not have an icon anymore.
+>
+> In the lists of columns that fold out of Move to top of column and Move to bottom of column, the current column is then always disabled and greyed out. Today it is only greyed out where the paragraph already is at that end. 
+>
+> Related to LAT-28, LAT-75
+
+> [!todo] LAT-75 Stay in place when a block is moved to the top or bottom
+> :orange_circle: P2 · S · created 2026-12-23
+>
+> When the menu on a grip sends a paragraph to the top or the bottom of a column, the page should not scroll after it. If the cursor has to go somewhere, it can go where the paragraph was before the move.
+>
+> ---
+>
+> Today the view goes to the paragraph in its new place, with the cursor at its start: decided in LAT-28, in `moveTo` in `grip-menu.tsx`.
+>
+> Related to LAT-28, LAT-68
+
+> [!bug] LAT-72 A paragraph's grip disappears while its menu is open
+> :orange_circle: P2 · S · created 2026-12-23
+>
+> A left click on a paragraph's grip opens its menu, but the grip itself is hidden while the menu is shown. It should stay visible until the menu closes.
+>
+> ---
+>
+> Cause, from the code, not tried yet: letting go of the mouse calls `stop()` in `block-drag.ts`, which also cleans up after a drag and hides the grip, right before the menu opens. Nothing shows it again until the mouse moves over a block. A right click probably has the same problem a little later: the grip hides once the mouse leaves it for the menu.
+>
+> Related to LAT-28
+
 > [!todo] LAT-60 Compare Lateral with the Markdown Guide
 > :orange_circle: P2 · S · created 2026-12-22
 >
@@ -67,24 +105,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > In a new document, **Add column** should add a column next to the introduction. Today the new column takes its place: an empty introduction goes away as soon as the cursor leaves it (FR-13).
 > Test and revisit the idea in general: when the introduction is there, when it goes, and how it comes back. Cases to try: a new document, Add column, typing `## `, Enter in the title, deleting all its text, undo, a file that starts with a `##` heading, and two people in one document.
-
-> [!todo] LAT-68 Move to top and Move to bottom in a block's menu
-> :orange_circle: P2 · S · created 2026-12-23
->
-> The menu on a paragraph's grip gets two items of its own, Move to top and Move to bottom, for the column the paragraph is in. In the lists of columns that fold out of Move to top of column and Move to bottom of column, the current column is then always disabled and greyed out. Today it is only greyed out where the paragraph already is at that end.
->
-> Related to LAT-28
-
-> [!bug] LAT-72 A paragraph's grip disappears while its menu is open
-> :orange_circle: P2 · S · created 2026-12-23
->
-> A left click on a paragraph's grip opens its menu, but the grip itself is hidden while the menu is shown. It should stay visible until the menu closes.
->
-> ---
->
-> Cause, from the code, not tried yet: letting go of the mouse calls `stop()` in `block-drag.ts`, which also cleans up after a drag and hides the grip, right before the menu opens. Nothing shows it again until the mouse moves over a block. A right click probably has the same problem a little later: the grip hides once the mouse leaves it for the menu.
->
-> Related to LAT-28
 
 > [!todo] LAT-71 A paragraph at the end of each column
 > :orange_circle: P2 · S · created 2026-12-23
@@ -119,21 +139,50 @@ A card names the cards it is linked to, always on both cards:
 >
 > Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
 
-> [!bug] LAT-63 On an iPhone, holding a finger below a column's text jumps to the next column
-> :white_circle: P3 · S · :robot: · created 2026-12-22
->
-> Holding a finger on the empty space under the last paragraph makes Safari select the line break between this column and the next, and the view goes to the next column. It should select nothing, or the last word of this column.
-> Once, holding a word selected everything from the end of the introduction up to that word. Five more tries did not show it again.
-> Both were seen in the iOS Simulator only. It could not be reproduced on a real iPhone (2026-12-22).
-
-> [!bug] LAT-74 A tag that is never closed is lost when a file is opened
-> :red_circle: P1 · S · :robot: · created 2026-12-23
->
-> Open a file with `a <b> c`: the `<b>` is not shown, and once the file is edited and saved it is gone from the file. The same with `<i>`, and when such text is pasted. `Array<string>` is kept. A tag the editor knows, but which has no end, should stay text.
->
-> Related to LAT-73
-
 ## Backlog M
+
+> [!todo] LAT-73 What pasting does to text
+> :orange_circle: P2 · M · created 2026-12-23
+>
+> The editor should behave as much like a plain text editor as possible. It may do more only where nobody expects anything from a plain text editor, such as pasting tables or images. Web addresses should not be turned into links.
+>
+> ---
+>
+> How it is today (2026-12-23), tried in Chrome. Nothing is changed yet. **Lateral** is our own code, **Tiptap** what the library does by default.
+>
+> Plain text, as from a text editor, a terminal or the address bar:
+>
+> | No. | Pasted                                                           | What happens                                                                                                 | Done by         |
+> | --- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------- |
+> | 1   | Words, line breaks, empty lines, tabs                            | Kept; one line break at the end is dropped                                                                   |                 |
+> | 2   | `https://…`, `www.…`, a mail address                             | Becomes a link. In the middle of a word the file gets `[url](url)`                                           | Lateral, Tiptap |
+> | 3   | The same, with text selected                                     | The selected text becomes a link and is not replaced                                                         | Tiptap          |
+> | 4   | `**bold**`, `==mark==`, `[a](b)`, `![a](b)`                      | Becomes formatting, a link, an image. The file has the same characters                                       | Lateral         |
+> | 5   | `# …`, `- …`, `> …`, a table or a code block, into an empty line | Becomes that block, `##` a column. A table is aligned                                                        | Lateral         |
+> | 6   | The same, into the middle of a line                              | `###`, `>`, `[!note]`, the code fence and the first `-` are lost. A table or a numbered list splits the line | Lateral, Tiptap |
+> | 7   | `5 * 3 * 2`                                                      | Becomes `5 *3* 2` in italics, which markdown does not see in it                                              | Tiptap          |
+> | 8   | `a <b> c`                                                        | The `<b>` is lost                                                                                            | Lateral         |
+> | 9   | `\*`, `&copy;`                                                   | Becomes `*`, `©`                                                                                             | Lateral         |
+> | 10  | Text indented by four spaces                                     | Becomes a code block                                                                                         | Lateral         |
+>
+> From other sources, and in other ways:
+>
+> | No. | Pasted                                                                                             | What happens                                                                                                         | Done by         |
+> | --- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------- |
+> | 11  | Text from VS Code's text editor                                                                    | Becomes a code block, also if it is markdown                                                                         | Tiptap          |
+> | 12  | Formatted text from a web page, a word processor or a mail                                         | Bold, links, headings, tables and images are kept and written as markdown. Colours are dropped                       | Tiptap          |
+> | 13  | Without formatting (Cmd+Shift+V)                                                                   | `#` and `-` stay text, but web addresses and `**bold**` are changed as in 2 and 4, and each line becomes a paragraph | Tiptap          |
+> | 14  | Text dragged in from elsewhere                                                                     | The same as pasted                                                                                                   | Lateral, Tiptap |
+> | 15  | Into a code block, into an image's markdown, at several cursors, or behind `[text](` and `![alt](` | Kept as it is                                                                                                        | Lateral         |
+>
+> Not pasting, but the same question:
+>
+> | No. | Done                                 | What happens                                                                               | Done by |
+> | --- | ------------------------------------ | ------------------------------------------------------------------------------------------ | ------- |
+> | 16  | A web address is typed, then a space | Becomes a link                                                                             | Tiptap  |
+> | 17  | A file with a web address is opened  | The address is a link, as markdown has it. With the cursor in it, it shows as `[url](url)` | Lateral |
+>
+> Related to LAT-58, LAT-66, LAT-74
 
 > [!bug] LAT-67 Shared documents lose the formatting of images and emoji
 > :red_circle: P1 · M · :robot: · created 2026-12-23
@@ -240,49 +289,6 @@ A card names the cards it is linked to, always on both cards:
 > In a 685 kB document, more than half of the time a key takes is the browser going through all of the editor's text (see LAT-7). `content-visibility: auto` on the columns brought a key from 25 ms down to 12 ms in a quick try. But the browser then only guesses the height of columns that were never on screen, and the map, scrolling to a column and dragging rely on these heights.
 >
 > Related to LAT-7
-
-> [!todo] LAT-73 What pasting does to text
-> :orange_circle: P2 · M · created 2026-12-23
->
-> The editor should behave as much like a plain text editor as possible. It may do more only where nobody expects anything from a plain text editor, such as pasting tables or images. Web addresses should not be turned into links.
->
-> ---
->
-> How it is today (2026-12-23), tried in Chrome. Nothing is changed yet. **Lateral** is our own code, **Tiptap** what the library does by default.
->
-> Plain text, as from a text editor, a terminal or the address bar:
->
-> | No. | Pasted                                                           | What happens                                                                                                 | Done by         |
-> | --- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------- |
-> | 1   | Words, line breaks, empty lines, tabs                            | Kept; one line break at the end is dropped                                                                   |                 |
-> | 2   | `https://…`, `www.…`, a mail address                             | Becomes a link. In the middle of a word the file gets `[url](url)`                                           | Lateral, Tiptap |
-> | 3   | The same, with text selected                                     | The selected text becomes a link and is not replaced                                                         | Tiptap          |
-> | 4   | `**bold**`, `==mark==`, `[a](b)`, `![a](b)`                      | Becomes formatting, a link, an image. The file has the same characters                                       | Lateral         |
-> | 5   | `# …`, `- …`, `> …`, a table or a code block, into an empty line | Becomes that block, `##` a column. A table is aligned                                                        | Lateral         |
-> | 6   | The same, into the middle of a line                              | `###`, `>`, `[!note]`, the code fence and the first `-` are lost. A table or a numbered list splits the line | Lateral, Tiptap |
-> | 7   | `5 * 3 * 2`                                                      | Becomes `5 *3* 2` in italics, which markdown does not see in it                                              | Tiptap          |
-> | 8   | `a <b> c`                                                        | The `<b>` is lost                                                                                            | Lateral         |
-> | 9   | `\*`, `&copy;`                                                   | Becomes `*`, `©`                                                                                             | Lateral         |
-> | 10  | Text indented by four spaces                                     | Becomes a code block                                                                                         | Lateral         |
->
-> From other sources, and in other ways:
->
-> | No. | Pasted                                                                                             | What happens                                                                                                         | Done by         |
-> | --- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------- |
-> | 11  | Text from VS Code's text editor                                                                    | Becomes a code block, also if it is markdown                                                                         | Tiptap          |
-> | 12  | Formatted text from a web page, a word processor or a mail                                         | Bold, links, headings, tables and images are kept and written as markdown. Colours are dropped                       | Tiptap          |
-> | 13  | Without formatting (Cmd+Shift+V)                                                                   | `#` and `-` stay text, but web addresses and `**bold**` are changed as in 2 and 4, and each line becomes a paragraph | Tiptap          |
-> | 14  | Text dragged in from elsewhere                                                                     | The same as pasted                                                                                                   | Lateral, Tiptap |
-> | 15  | Into a code block, into an image's markdown, at several cursors, or behind `[text](` and `![alt](` | Kept as it is                                                                                                        | Lateral         |
->
-> Not pasting, but the same question:
->
-> | No. | Done                                 | What happens                                                                               | Done by |
-> | --- | ------------------------------------ | ------------------------------------------------------------------------------------------ | ------- |
-> | 16  | A web address is typed, then a space | Becomes a link                                                                             | Tiptap  |
-> | 17  | A file with a web address is opened  | The address is a link, as markdown has it. With the cursor in it, it shows as `[url](url)` | Lateral |
->
-> Related to LAT-58, LAT-66, LAT-74
 
 ## Backlog L
 
@@ -805,7 +811,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > - [x] Needs LAT-27, the menu on a column's grip
 >
-> Related to LAT-68, LAT-72
+> Related to LAT-68, LAT-72, LAT-75
 
 > [!done]- LAT-1 Measure markdown conversion in a Worker
 > :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
@@ -992,6 +998,13 @@ A card names the cards it is linked to, always on both cards:
 > Alerts and callouts with colours, icons, titles and folding.
 
 ## Rejected
+
+> [!failure]- LAT-63 On an iPhone, holding a finger below a column's text jumps to the next column
+> :white_circle: P3 · S · :robot: · created 2026-12-22 · rejected 2026-12-23
+>
+> Holding a finger on the empty space under the last paragraph makes Safari select the line break between this column and the next, and the view goes to the next column. It should select nothing, or the last word of this column.
+> Once, holding a word selected everything from the end of the introduction up to that word. Five more tries did not show it again.
+> Both were seen in the iOS Simulator only. It could not be reproduced on a real iPhone (2026-12-22).
 
 > [!failure]- LAT-18 Hocuspocus as the collaboration server
 > :orange_circle: P2 · M · created 2026-12-18 · rejected 2026-12-18
