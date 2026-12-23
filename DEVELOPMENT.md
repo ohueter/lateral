@@ -81,7 +81,20 @@ A card names the cards it is linked to, always on both cards:
 >
 > Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
 
+> [!bug] LAT-87 In Safari, Cmd+Right stops before a key at the end of a line
+> :white_circle: P3 · S · :robot: · created 2026-12-23
+>
+> In a line that ends with a key such as `<kbd>K</kbd>`, the first Cmd+Right puts the cursor in front of the key, the second one behind it. Chrome goes to the end at once. Bold, code and `<sub>` at the end are fine in both.
+
 ## Backlog M
+
+> [!bug] LAT-88 A tab with an older version can delete what it does not know
+> :orange_circle: P2 · M · :robot: · created 2026-12-23
+>
+> When an update adds something documents can contain, a tab that was opened before it does not know that. In a shared document it takes the unknown part out, for everyone. Tested with a formatted title (LAT-83): a tab with the old version empties it, just by being open.
+> A way out: each version says which form of document it knows. The server lets a tab that is too old only read, or the tab asks to be reloaded. This helps only from the update on that brings it.
+>
+> Related to LAT-83
 
 > [!todo] LAT-59 Toolbar tools for tables, images and boxes
 > :orange_circle: P2 · M · created 2026-12-22
@@ -169,6 +182,14 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-7
 
+> [!bug] LAT-86 Letters are lost when two people are in one link's address
+> :white_circle: P3 · M · :robot: · created 2026-12-23
+>
+> If someone types inside a link's address at the same moment as the other person's cursor leaves that link, or types there too, the letter can be lost, or be there twice: in the address and behind the link. The link can also be split in two. It takes both within a fraction of a second.
+> The address is text only while a cursor is in the link, and that text belongs to one editor, which takes it out again. A letter of someone else in it stays behind. The address itself is stored as one piece, so of two changes at the same moment the later one wins. A way out would be to change how addresses are edited together.
+>
+> Related to LAT-84
+
 ## Backlog L
 
 > [!todo] LAT-10 Edit documents without a connection
@@ -232,31 +253,60 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
-> [!bug] LAT-82 Markdown inside `<b>`, `<strong>` and `<em>` is lost
-> :orange_circle: P2 · S · :robot: · created 2026-12-23 · started 2026-12-23
->
-> In a file, `<b>a [x](u)</b>` and `<strong>*x*</strong>` become bold, but the link and the italic inside are not read, and their characters become text: `**a \[x](u)**`. In files in VS Code too.
-> Lateral's own files can have this: Tiptap's writer uses these tags where bold or italic begins again without a space in front. A way out may be to read these tags as `<sub>` and `<kbd>` are read.
->
-> Related to LAT-80
+## Review
 
 > [!bug] LAT-83 The title loses images, emoji and links
 > :red_circle: P1 · M · :robot: · created 2026-12-23 · started 2026-12-23
+> Commit `cb74a4d`
 >
 > The title keeps plain text only. `# ![logo](p.png) Name`, `# :tada: Hi` and `# [Name](url)` lose the image, the emoji and the link, and a title that is only an image disappears. Many READMEs begin like this.
 > To decide before **Ready**: whether the title may have images, emoji and links, or shows them as the characters in the file.
 >
-> Related to LAT-67
+> ---
+>
+> The title can have what other headings have: images, emoji, links and formatting, in one line. That was the open decision; the other way would have shown `![logo](p.png)` as text.
+>
+> - Images are as high as the line. A click shows the markdown, as elsewhere.
+> - In the browser's tab, the file name and the lists the title is plain text. A title that is only an image goes by the image's description.
+> - Markdown typed or pasted into the title is read now, `*x*` becomes italic. Before, it stayed text.
+> - Also fixed: a space typed at the end of the title went into the file as a non-breaking space.
+> - **After the update, reload tabs that are still open.** The old version does not know such titles: a tab with it takes a title with an image, an emoji, a link or formatting out of the shared document, for everyone. Plain titles, as all documents have today, are safe. See LAT-88.
+>
+> Tried in Chrome, Firefox and WebKit and in VS Code for the web.
+>
+> Related to LAT-67, LAT-88
+
+> [!bug] LAT-82 Markdown inside `<b>`, `<strong>` and `<em>` is lost
+> :orange_circle: P2 · S · :robot: · created 2026-12-23 · started 2026-12-23
+> Commit `5eec288`
+>
+> In a file, `<b>a [x](u)</b>` and `<strong>*x*</strong>` become bold, but the link and the italic inside are not read, and their characters become text: `**a \[x](u)**`. In files in VS Code too.
+> Lateral's own files can have this: Tiptap's writer uses these tags where bold or italic begins again without a space in front. A way out may be to read these tags as `<sub>` and `<kbd>` are read.
+>
+> ---
+>
+> The text between these tags is read as markdown now, as between `<sub>` tags, for `<b>`, `<strong>`, `<i>`, `<em>`, `<s>`, `<del>`, `<strike>`, `<mark>` and `<code>`, nested ones too. Tags with attributes stay as they are in the file.
+>
+> Also fixed on the way: code that is italic or bold only in part, `` *`x`*` y` ``, was written with the stars inside the code.
+>
+> Related to LAT-80
 
 > [!bug] LAT-84 Two people in one line can see different markers
 > :white_circle: P3 · M · :robot: · created 2026-12-23 · started 2026-12-23
+> Commit `afeac7d`
 >
 > When two people edit the same line at the same time, one can see `**` or `[` where the other does not. Older than LAT-39 and LAT-81. The stored document is the same for both. In random tests with two people in one short line, about one round in seven ended with different markers when they took turns, and nearly half when both changed the line at once.
 > In 14 of 1,500 of these rounds, letters were lost or there twice in the file, most often after someone had typed inside a link's address. The link itself can be lost too, or be split in two with the address in both.
 >
-> Related to LAT-39
-
-## Review
+> ---
+>
+> The cause: when a change by someone else came in, each editor put its own markers right, but at a moment when nothing could be written to the shared document. So it was only seen in that editor, and the next edits of the two started from different lines. It is stored now, and there is an order for the case that both put markers around the same words at once.
+>
+> In random tests, the lines were different in 59 of 150 rounds when two people took turns, and in 121 of 150 when both changed the line at once. Now it is 1 and 3, and there only one star is grey for one of the two and black for the other. The file is right.
+>
+> The lost letters have another cause, see LAT-86.
+>
+> Related to LAT-39, LAT-86
 
 > [!todo] LAT-69 A plus button between paragraphs
 > :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23

@@ -24,6 +24,7 @@ Lateral reads and writes plain markdown: CommonMark with GitHub's additions (tab
 
 ### How Lateral writes
 
+- **The title can have what other headings have:** formatting, links, emoji and pictures, which are as high as the line.
 - **Text is written as it was typed.** A backslash goes in only where a character would otherwise be read as markdown.
 - **Blocks are written the uniform way:** `-` for bullets, padded table columns, one empty line between blocks.
 - **Column widths are not in the file.** They are kept with the document online, or per file in VS Code. Undo leaves them alone.
