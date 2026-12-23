@@ -54,12 +54,12 @@ export const blockDragKey = new PluginKey<Range | null>("lateralBlockDrag")
 // Elements the editor adds for itself. They are not blocks of the document.
 const HELPERS = ["ProseMirror-gapcursor", "ProseMirror-widget", "ProseMirror-separator"]
 
-function isBlockElement(el: Element): el is HTMLElement {
+export function isBlockElement(el: Element): el is HTMLElement {
   return el instanceof HTMLElement && !HELPERS.some((name) => el.classList.contains(name))
 }
 
 /** The document position right before the block this element shows. */
-function blockPos(view: EditorView, el: HTMLElement): number | null {
+export function blockPos(view: EditorView, el: HTMLElement): number | null {
   const { doc } = view.state
   const inside = view.posAtDOM(el, 0)
   const $inside = doc.resolve(inside)
@@ -68,7 +68,7 @@ function blockPos(view: EditorView, el: HTMLElement): number | null {
   return $pos.depth === 1 && $pos.nodeAfter ? pos : null
 }
 
-function blockElements(body: Element): HTMLElement[] {
+export function blockElements(body: Element): HTMLElement[] {
   return Array.from(body.children).filter(isBlockElement)
 }
 

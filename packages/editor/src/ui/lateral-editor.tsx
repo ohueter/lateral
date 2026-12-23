@@ -20,6 +20,7 @@ import "@lateral/editor/components/tiptap-node/paragraph-node/paragraph-node.css
 
 import { Plus } from "lucide"
 import { BlockDrag } from "@lateral/editor/extensions/block-drag"
+import { BlockInsert } from "@lateral/editor/extensions/block-insert"
 import { GripMenu as GripMenuExtension } from "@lateral/editor/extensions/grip-menu"
 import { GripMenu } from "@lateral/editor/ui/grip-menu"
 import { Column, ColumnsDocument, isColumnHeading } from "@lateral/editor/extensions/column"
@@ -168,6 +169,7 @@ export function LateralEditor({
         othersAt: collaboration ? (state) => otherCursors(state, collaboration.awareness) : null,
       }),
       BlockDrag,
+      BlockInsert,
       GripMenuExtension,
       FollowCursor,
       MarkdownMarks,

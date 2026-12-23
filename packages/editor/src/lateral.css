@@ -943,6 +943,51 @@ body {
   display: block;
 }
 
+/* The plus between two blocks (block-insert.ts): a line that lies over the
+   page. Only the plus takes clicks; the text under the line stays in reach. */
+.lateral-block-insert {
+  position: fixed;
+  z-index: 39;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1px;
+  background: color-mix(in srgb, var(--lateral-accent) 45%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A moment later, so it does not flash while the mouse goes across a page. */
+.lateral-block-insert.is-visible {
+  opacity: 1;
+  transition: opacity 0.12s ease 0.12s;
+}
+
+.lateral-block-insert button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  padding: 0;
+  color: var(--lateral-accent);
+  background: var(--tt-bg-color);
+  border: 1px solid color-mix(in srgb, var(--lateral-accent) 45%, transparent);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.lateral-block-insert.is-visible button {
+  pointer-events: auto;
+}
+
+.lateral-block-insert button:hover {
+  color: #fff;
+  background: var(--lateral-accent);
+  border-color: var(--lateral-accent);
+}
+
 /* ---------- Content the template has no styles for ---------- */
 
 .tiptap.ProseMirror.lateral-editor .lateral-image {

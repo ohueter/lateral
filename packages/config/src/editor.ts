@@ -133,6 +133,14 @@ export const BLOCK_DRAG = {
   touchGripHeight: 28,
 }
 
+/** The plus between two blocks (block-insert.ts). */
+export const BLOCK_INSERT = {
+  /** How close to the middle between two blocks the mouse has to be, where they stand closer together than that. */
+  reach: 6,
+  /** How far it may stray from there before the plus goes again. */
+  leave: 14,
+}
+
 /** Dragging a heading in the list of columns, to put its column somewhere else. */
 export const COLUMN_LIST = {
   /** How far the pointer moves before a press on a heading becomes a drag. */

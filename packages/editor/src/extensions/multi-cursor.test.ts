@@ -247,6 +247,11 @@ describe("`>` over selected text makes its paragraph a quote (LAT-76)", () => {
     select(pos("h"), pos("i") + 1)
     type(">")
     expect(shown()).toContain("g >| j")
+    editor.destroy()
+    editing("- k l")
+    selectText("k")
+    type(">")
+    expect(shown()).toBe(">| l")
   })
 
   test("without a selection it is a character", () => {
