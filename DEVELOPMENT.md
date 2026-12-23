@@ -334,13 +334,15 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
-> [!bug] LAT-81 Bold from the toolbar cannot be undone in a shared document
-> :orange_circle: P2 · S · :robot: · created 2026-12-23 · started 2026-12-23
+## Done
+
+> [!done]- LAT-81 Bold from the toolbar cannot be undone in a shared document
+> :orange_circle: P2 · S · :robot: · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
 > Commit `95ce816`
 >
 > On the website, select a word, press Cmd+B, then Cmd+Z: it stays bold. The same with italic, strike and code. The stars that come with it are left out of undo and take the bold out with them, as they did with typing before LAT-37. Letting them join the undo step is one line in `inline-source-plugin.ts`, but then the text is there twice when the cursor has moved away before Cmd+Z, for the reason in LAT-39. So LAT-39 has to be fixed first.
 >
-> - [ ] Needs LAT-39, undo and markers that go
+> - [x] Needs LAT-39, undo and markers that go
 >
 > ---
 >
@@ -348,8 +350,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-37, LAT-67
 
-> [!bug] LAT-39 Undo leaves text behind when markers on both sides of it go
-> :white_circle: P3 · S · :robot: · created 2026-12-21 · started 2026-12-23
+> [!done]- LAT-39 Undo leaves text behind when markers on both sides of it go
+> :white_circle: P3 · S · :robot: · created 2026-12-21 · started 2026-12-23 · done 2026-12-23
 > Commit `95ce816`
 >
 > In a shared document, type `x<sup>2</sup> y`, move the cursor away so the tags turn into formatting, then press Cmd+Z: the "2" stays. `y-tiptap` writes a changed paragraph into the shared document as one replaced stretch, from its first difference to its last (`updateYText`, with `simpleDiff`). When both tags go, the "2" between them is deleted and written anew, in a change undo does not know. The same could move what someone else types inside that stretch at the same moment.
@@ -366,8 +368,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Needed by LAT-81 · Related to LAT-37, LAT-67, LAT-84
 
-> [!bug] LAT-79 A link with an image between its words becomes three links
-> :orange_circle: P2 · S · :robot: · created 2026-12-23 · started 2026-12-23
+> [!done]- LAT-79 A link with an image between its words becomes three links
+> :orange_circle: P2 · S · :robot: · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
 > Commit `60b0098`
 >
 > An icon inside a link, `[a ![p](p.png) b](u)`, becomes three links with the same address once the paragraph is written again. It should stay one link. In the same way `**x ![p](p.png) z**` becomes `**x** ![p](p.png) **z**`, which looks the same and only makes a needless change in the file. This happens to files in VS Code too, not only in shared documents. Tiptap's reader puts formatting on text only; ours adds it for emoji, and the link for images. The writer closes all formatting in front of an image, so it needs a stand-in character there, as emoji have (`model/markdown.ts`).
@@ -380,8 +382,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-67, LAT-80
 
-> [!bug] LAT-80 Bold that begins with a link is written the wrong way round
-> :red_circle: P1 · S · :robot: · created 2026-12-23 · started 2026-12-23
+> [!done]- LAT-80 Bold that begins with a link is written the wrong way round
+> :red_circle: P1 · S · :robot: · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
 > Commit `60b0098`
 >
 > Read `**[a *b* c](u) more**`, and once the paragraph is written again it is `[**a *b* c](u) more**`: the bold begins inside the link and ends behind it. Opened again, the bold is gone and the stars are text. It needs a link in several pieces (with italic, code or bold inside) at the start of bold, italic or struck-out text that goes on behind it. In files in VS Code too. Tiptap's writer looks only one piece ahead to decide what goes outside (`getMarksToOpenForSerialization` in `@tiptap/markdown`).
@@ -395,8 +397,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-67, LAT-79, LAT-82
 
-> [!bug] LAT-67 Shared documents lose the formatting of images and emoji
-> :red_circle: P1 · M · :robot: · created 2026-12-23 · started 2026-12-23
+> [!done]- LAT-67 Shared documents lose the formatting of images and emoji
+> :red_circle: P1 · M · :robot: · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
 > Commits `f03c2f0`, `7ad6454`
 >
 > On the website, open a file with `[![build](badge.svg)](https://example.com)` and download it: the link is gone, and only `![build](badge.svg)` is left. In the same way `**Done :tada: yes**` becomes `**Done** :tada: **yes**`. The VS Code extension is not affected.
@@ -415,8 +417,6 @@ A card names the cards it is linked to, always on both cards:
 > Tried with two people in Chrome, Firefox and WebKit, with a reload, and by uploading a file and downloading it again. Found on the way: LAT-79, LAT-80 and LAT-81.
 >
 > Related to LAT-39, LAT-58, LAT-79, LAT-80, LAT-81, LAT-83
-
-## Done
 
 > [!done]- LAT-73 What pasting does to text
 > :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
