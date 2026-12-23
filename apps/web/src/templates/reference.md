@@ -199,7 +199,9 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 | Alt+↑, Alt+↓                   | The line with the cursor, past columns too |
 | A heading in the column list   | Its column                                 |
 
-- **A click on a grip** opens its menu, and so does a right click; dragging the grip moves instead. A column's: move it before or after another column, copy a link to it in a shared document, copy, cut, delete. A block's: move it to the top or the bottom of a column, copy, cut, delete. Copy and cut give markdown.
+- **A click on a grip** opens its menu, and so does a right click; dragging the grip moves instead. A column's: move it before or after another column, copy a link to it in a shared document, copy, cut, delete. A block's: move it to the top or the bottom of its column or of another one, copy, cut, delete. The view stays where it is. Copy and cut give markdown.
+- **A plus between two blocks** shows with the mouse there. A click on it puts a new paragraph in that place.
+- **An empty line at the end of a column** stands below a table, a list, a box, code, an image or a heading, to go on writing. It is not in the file.
 - **On a touch screen** every column and every block shows its grip. Hold it still a moment, then drag; a quick swipe over it scrolls. A tap on a grip opens its menu.
 - **The column list** in the bottom right corner is the table of contents. Click a heading to go there, drag one to move its column.
 - **The minimap** below it shows the whole document. Click or drag in it to move the view.
@@ -224,7 +226,7 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 | Tab, Shift+Tab       | Move a list item in or out, or indent code    |
 | Enter in the title   | Go to the start of the text                   |
 
-- **A bracket around a selection:** select text and type `(`, `[`, `{`, `<`, `"` or `'` to put it around. `*`, `_`, `~` and `` ` `` make it italic, struck out or code; a second `*` makes it bold.
+- **A bracket around a selection:** select text and type `(`, `[`, `{`, `<`, `"` or `'` to put it around. `*`, `_`, `~` and `` ` `` make it italic, struck out or code; a second `*` makes it bold. `>` makes the whole paragraph a quote, and three backticks over a whole paragraph make it a code block.
 - **With several cursors,** typing, deleting, the arrow keys, Enter, Tab, formatting, copy and paste happen at every cursor. One undo takes it all back.
 
 ## Copy and paste

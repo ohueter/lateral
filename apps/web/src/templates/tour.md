@@ -37,7 +37,7 @@ A second grip appears at its right edge. Drag it to make the column wider or nar
 
 ### Paragraphs
 
-Point at a paragraph, list, quote or table. A grip appears on its left. Drag it up or down, or into another column. A click on its grip opens a menu that moves it to the top or the bottom of any column. Ctrl+/ opens the same menu for the line you are writing in.
+Point at a paragraph, list, quote or table. A grip appears on its left. Drag it up or down, or into another column. A click on its grip opens a menu that moves it to the top or the bottom of any column. Between two of them a plus appears: it makes room for a new paragraph. Ctrl+/ opens the same menu for the line you are writing in.
 
 On a phone or a tablet, every column and every block shows its grip. Hold it still for a moment, then drag. Tap it for the menu.
 
