@@ -24,9 +24,9 @@ import { vscode } from "@lateral/vscode/webview/vscode-api"
  * (the extension keeps the place per file).
  *
  * Undo and redo are VS Code's, so they agree with the Edit menu and with a
- * text editor on the same file. VS Code makes one step of undo of every
- * change it gets, so changes are sent in steps as the editor's own undo
- * would make them: after a pause in typing, or when the cursor jumps.
+ * text editor on the same file. The editor says when a new step begins (see
+ * undo-step.ts there). What came before is sent then, or after a pause in
+ * typing, and each change says whether it goes on with the step before it.
  */
 export function App() {
   const [loaded, setLoaded] = useState<SourceFile | null>(null)
@@ -46,6 +46,8 @@ export function App() {
   const known = useRef<string | null>(null)
   const knownWidths = useRef("[]")
   const timer = useRef<number | undefined>(undefined)
+  // Whether a step of undo has begun since the last text was sent.
+  const newStep = useRef(true)
 
   const write = useCallback(() => {
     window.clearTimeout(timer.current)
@@ -60,7 +62,8 @@ export function App() {
     })
     if (text !== known.current) {
       known.current = text
-      vscode.postMessage({ type: "edit", text })
+      vscode.postMessage({ type: "edit", text, sameStep: !newStep.current })
+      newStep.current = false
     }
 
     const widths = JSON.stringify((content.content ?? []).map((column) => ownColumnWidth(column.attrs?.width)))
@@ -93,6 +96,7 @@ export function App() {
       // Changed elsewhere. That change wins over a change not sent yet.
       window.clearTimeout(timer.current)
       timer.current = undefined
+      newStep.current = true
       const next = readSource(message.text, message.fileName)
       known.current = message.text
 
@@ -119,14 +123,18 @@ export function App() {
     return () => window.removeEventListener("message", onMessage)
   }, [])
 
-  // Send a change still waiting before VS Code saves, or before the tab
-  // goes. And when the cursor jumps: what comes next is a new step of undo.
+  // Send a change still waiting before VS Code saves, before the tab goes,
+  // and before a new step of undo begins.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") || JUMPS.has(event.key)) flush()
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") flush()
     }
     const onHide = () => {
       if (document.visibilityState === "hidden") flush()
+    }
+    const onStep = () => {
+      flush()
+      newStep.current = true
     }
     // Undo and redo, after the change still waiting.
     const onHistory = (event: Event) => {
@@ -134,16 +142,13 @@ export function App() {
       vscode.postMessage({ type: "history", command: (event as CustomEvent<"undo" | "redo">).detail })
     }
     window.addEventListener("keydown", onKey, true)
-    window.addEventListener("pointerdown", flush, true)
     window.addEventListener(HISTORY, onHistory)
-    // Where the editor says that a step ends, such as after a pair of brackets.
-    window.addEventListener(UNDO_STEP_EVENT, flush)
+    window.addEventListener(UNDO_STEP_EVENT, onStep)
     document.addEventListener("visibilitychange", onHide)
     return () => {
       window.removeEventListener("keydown", onKey, true)
-      window.removeEventListener("pointerdown", flush, true)
       window.removeEventListener(HISTORY, onHistory)
-      window.removeEventListener(UNDO_STEP_EVENT, flush)
+      window.removeEventListener(UNDO_STEP_EVENT, onStep)
       document.removeEventListener("visibilitychange", onHide)
     }
   }, [flush])
@@ -171,9 +176,6 @@ export function App() {
     </div>
   )
 }
-
-/** Keys that move the cursor away, which ends a step of undo. */
-const JUMPS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"])
 
 /** The event by which the editor asks for VS Code's undo or redo. */
 const HISTORY = "lateral-history"

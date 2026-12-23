@@ -2,6 +2,7 @@ import * as vscode from "vscode"
 import { linkTarget } from "@lateral/vscode/shared/links"
 import type { Place } from "@lateral/editor/model/place"
 import type { FromWebview, ToWebview } from "@lateral/vscode/shared/messages"
+import { UndoParts } from "@lateral/vscode/shared/undo-parts"
 import { textChange } from "@lateral/vscode/shared/text-change"
 
 export const VIEW_TYPE = "lateral.editor"
@@ -68,10 +69,16 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
     let queue: Promise<unknown> = Promise.resolve()
     let written: string | null = null
 
-    const apply = (text: string) => {
+    // Undo and redo go over the states of the file within a step.
+    const parts = new UndoParts()
+    let undoing = false
+
+    const apply = (text: string, sameStep: boolean) => {
       queue = queue.then(async () => {
-        const change = textChange(document.getText(), text)
+        const before = document.getText()
+        const change = textChange(before, text)
         if (!change) return
+        parts.goesOn(before.length, sameStep)
         written = text
         const edit = new vscode.WorkspaceEdit()
         edit.replace(
@@ -83,13 +90,30 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
       })
     }
 
+    // Undo and redo act on the editor in front, which is this one: the
+    // person pressed the key in it. The webview gets the text at the end.
+    const history = async (command: "undo" | "redo") => {
+      const first = document.version
+      undoing = true
+      try {
+        for (let version = -1; version !== document.version && panel.active; ) {
+          version = document.version
+          await vscode.commands.executeCommand(command)
+          if (!parts.within(document.getText().length)) break
+        }
+      } finally {
+        undoing = false
+      }
+      if (document.version !== first) load(panel.active)
+    }
+
     const subscriptions = [
       webview.onDidReceiveMessage((message: FromWebview) => {
         switch (message.type) {
           case "ready":
             return load()
           case "edit":
-            return apply(message.text)
+            return apply(message.text, message.sameStep)
           case "widths":
             return void this.context.workspaceState.update(widthsKey, message.widths)
           case "place":
@@ -97,9 +121,8 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
           case "openLink":
             return void openLink(message.href, folder, root)
           case "history":
-            // After the edits that came before it. Undo acts on the editor
-            // in front, which is this one: the person pressed the key in it.
-            queue = queue.then(() => vscode.commands.executeCommand(message.command))
+            // After the edits that came before it.
+            queue = queue.then(() => history(message.command))
             return
         }
       }),
@@ -112,8 +135,14 @@ export class LateralEditorProvider implements vscode.CustomTextEditorProvider {
         // Undo and redo always count: redo can bring back the very text the
         // webview wrote last.
         const undone = event.reason !== undefined
+        const by = event.reason === vscode.TextDocumentChangeReason.Undo ? "undo" : undone ? "redo" : "edit"
+        parts.changed(by)
         if (!undone && document.getText() === written) return
+        if (undone && undoing) return
         load(undone && panel.active)
+        // Undo from VS Code's menu: the rest of the step.
+        if (by === "edit" || !panel.active) return
+        queue = queue.then(() => (parts.within(document.getText().length) ? history(by) : undefined))
       }),
     ]
 

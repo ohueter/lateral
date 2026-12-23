@@ -60,6 +60,12 @@ export function isFromSharedDocument(tr: Transaction): boolean {
   return Boolean((tr.getMeta(ySyncPluginKey) as { isChangeOrigin?: boolean } | undefined)?.isChangeOrigin)
 }
 
+/** Whether a change is this person's own undo or redo, alone or in a shared document. */
+export function isOwnUndo(tr: Transaction): boolean {
+  const shared = tr.getMeta(ySyncPluginKey) as { isUndoRedoOperation?: boolean } | undefined
+  return Boolean(tr.getMeta("history$")) || Boolean(shared?.isUndoRedoOperation)
+}
+
 /**
  * Set on a change that brings in a newer version of the document from
  * elsewhere, such as the file changed in a text editor next to Lateral

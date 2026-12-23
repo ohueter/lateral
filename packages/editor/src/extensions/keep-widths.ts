@@ -1,8 +1,7 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { type EditorState, Plugin, PluginKey, type Transaction } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
-import { ySyncPluginKey } from "@tiptap/y-tiptap"
-import { isShared } from "@lateral/editor/extensions/shared"
+import { isOwnUndo, isShared } from "@lateral/editor/extensions/shared"
 import { COLUMN } from "@lateral/editor/model/columns"
 import { SYNTAX_MARK } from "@lateral/editor/model/syntax"
 
@@ -61,11 +60,6 @@ export function keepWidths(before: PMNode, tr: Transaction): Transaction {
   }
   return tr
 }
-
-/** Whether a change is this person's own undo or redo, of either kind (see shared.ts). */
-const isOwnUndo = (tr: Transaction) =>
-  Boolean(tr.getMeta("history$")) ||
-  Boolean((tr.getMeta(ySyncPluginKey) as { isUndoRedoOperation?: boolean } | undefined)?.isUndoRedoOperation)
 
 /**
  * Column widths are not part of undo: setting one is left out of it (see

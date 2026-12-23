@@ -28,6 +28,7 @@ import { MarkdownImage } from "@lateral/editor/extensions/image"
 import { CharacterNames, RawInline } from "@lateral/editor/extensions/raw-inline"
 import { Emoji } from "@lateral/editor/extensions/emoji"
 import { Key } from "@lateral/editor/extensions/key"
+import { HISTORY, UndoSteps } from "@lateral/editor/extensions/undo-step"
 import { linkEnd } from "@lateral/editor/model/syntax"
 
 /**
@@ -368,7 +369,7 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
       // The editor supplies its own document node (a row of columns).
       document: false,
       // When editing together, undo works on the shared document instead.
-      ...(undoRedo ? {} : { undoRedo: false }),
+      undoRedo: undoRedo ? HISTORY : false,
       horizontalRule: false,
       // Lateral shows its own marker where dragged blocks will land.
       dropcursor: false,
@@ -379,6 +380,8 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
       heading: false,
       link: false,
     }),
+    // Where a step of undo ends, for every kind of undo.
+    UndoSteps,
     // Markdown allows `**`bold code`**` and [`linked code`](…). Tiptap's
     // inline code refuses all other formatting, which made such files
     // impossible to load. The low priority makes inline code the innermost

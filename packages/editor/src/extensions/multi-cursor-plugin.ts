@@ -24,7 +24,7 @@ import {
   wordStep,
 } from "@lateral/editor/extensions/multi-cursor"
 import { typeOnBlocks } from "@lateral/editor/extensions/type-on-block"
-import { dispatchStep } from "@lateral/editor/extensions/undo-step"
+import { asOwnStep } from "@lateral/editor/extensions/undo-step"
 
 /**
  * Several cursors on the screen: the keys, the mouse, and how the cursors
@@ -289,7 +289,7 @@ export const MultiCursor = Extension.create({
     const editor = this.editor
     const type = (view: EditorView, text: string) => {
       const tr = typeOnBlocks(view.state, text) ?? typeText(view.state, text)
-      if (tr) dispatchStep(view, tr.scrollIntoView())
+      if (tr) view.dispatch(tr.scrollIntoView())
       return Boolean(tr)
     }
 
@@ -422,7 +422,7 @@ export const MultiCursor = Extension.create({
             const count = rangesOf(state).ranges.length
             if (lines.length !== count && lines.length !== 1) return false
             const texts = lines.length === count ? lines : Array<string>(count).fill(lines[0])
-            view.dispatch(insertEach(state, texts).scrollIntoView())
+            view.dispatch(asOwnStep(insertEach(state, texts)).scrollIntoView())
             return true
           },
 
@@ -442,7 +442,7 @@ export const MultiCursor = Extension.create({
               if (text === null) return false
               event.clipboardData.setData("text/plain", text)
               event.preventDefault()
-              view.dispatch(deleteEach(view.state, (pos) => pos).scrollIntoView())
+              view.dispatch(asOwnStep(deleteEach(view.state, (pos) => pos)).scrollIntoView())
               return true
             },
 

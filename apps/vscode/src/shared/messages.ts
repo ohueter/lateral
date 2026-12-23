@@ -27,8 +27,11 @@ export type ToWebview = {
 /** From the webview to the extension. */
 export type FromWebview =
   | { type: "ready" }
-  /** The whole new text of the file, after an edit in the editor. */
-  | { type: "edit"; text: string }
+  /**
+   * The whole new text of the file, after an edit in the editor, and
+   * whether undo takes it back together with the edit before.
+   */
+  | { type: "edit"; text: string; sameStep: boolean }
   /** The column widths changed. */
   | { type: "widths"; widths: (number | null)[] }
   /** Where the person is now: the cursor and the column in view. */
