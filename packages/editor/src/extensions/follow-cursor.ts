@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core"
-import { Plugin, PluginKey } from "@tiptap/pm/state"
+import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { centerColumn, coverOf, isWhollyShown, scrollerOf, upDownScroller } from "@lateral/editor/extensions/scroll"
 
@@ -7,6 +7,12 @@ import { centerColumn, coverOf, isWhollyShown, scrollerOf, upDownScroller } from
 const ARRIVED = 200
 /** The canvas getting shorter by this much, in px, is a phone's keyboard opening. */
 const KEYBOARD = 100
+/** Set on a change after which the view stays where it is, wherever the cursor is then. */
+const STAY = "lateralStay"
+export const keepView = (tr: Transaction): Transaction => tr.setMeta(STAY, true)
+/** How many such changes there have been. */
+const followKey = new PluginKey<number>("lateralFollowCursor")
+
 /** How much room the cursor keeps to the top and the bottom of the window, in px. */
 const MARGIN = 5
 
@@ -48,6 +54,8 @@ function showCursorUpDown(view: EditorView) {
  * also gives up on the way when a key is pressed at the wrong moment; then
  * the canvas sets off once more. Whoever scrolls or presses goes first.
  *
+ * Moving something from the menu of its grip leaves the view alone (keepView).
+ *
  * When a phone's keyboard opens, the cursor stays in view above it.
  */
 export const FollowCursor = Extension.create({
@@ -67,8 +75,12 @@ export const FollowCursor = Extension.create({
       left: margin,
     })
     return [
-      new Plugin({
-        key: new PluginKey("lateralFollowCursor"),
+      new Plugin<number>({
+        key: followKey,
+        state: {
+          init: () => 0,
+          apply: (tr, stays) => (tr.getMeta(STAY) ? stays + 1 : stays),
+        },
         props: {
           scrollThreshold: sides(0),
           scrollMargin: sides(MARGIN),
@@ -172,10 +184,11 @@ export const FollowCursor = Extension.create({
           window.addEventListener("drop", onUp)
 
           return {
-            update(v) {
+            update(v, before) {
               const index = columnIndex(v)
               if (index === last) return
               last = index
+              if (followKey.getState(v.state) !== followKey.getState(before)) return
               if (mouseDown) pending = true
               else {
                 travel()

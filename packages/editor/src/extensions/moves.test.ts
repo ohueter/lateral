@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { Node as PMNode } from "@tiptap/pm/model"
-import { EditorState } from "@tiptap/pm/state"
+import { EditorState, TextSelection } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
 import { placeFor, slideOffsets } from "@lateral/editor/extensions/column-drag"
@@ -126,6 +126,23 @@ describe("moveColumn", () => {
 
   test("moves a column to the left", () => {
     expect(move(3, 1).order).toEqual(["intro", "##C", "##A", "##B"])
+  })
+
+  test("the cursor can stay where the column was", () => {
+    const cursorAfter = (text: string, from: number, to: number) => {
+      const state = stateFrom(SAMPLE)
+      const tr = state.tr
+      tr.setSelection(TextSelection.create(tr.doc, posOf(tr.doc, text) + 1))
+      moveColumn(tr, from, to, { stay: true })
+      return `${tr.selection.$head.parent.textContent}@${tr.selection.$head.parentOffset}`
+    }
+    // At the top of the column that stands there now: the next one, or the one passed.
+    expect(cursorAfter("a3", 1, 4)).toBe("B@0")
+    expect(cursorAfter("c1", 3, 1)).toBe("B@0")
+    expect(cursorAfter("b1", 2, 4)).toBe("C@0")
+    // One in another column stays in its text.
+    expect(cursorAfter("c1", 1, 4)).toBe("c1@0")
+    expect(cursorAfter("a3", 3, 1)).toBe("a3@0")
   })
 
   test("does nothing when the place stays the same", () => {

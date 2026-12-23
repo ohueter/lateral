@@ -85,8 +85,11 @@ function nearInColumn(doc: PMNode, pos: number): Selection {
  * that is at index `to` now (`to` may be one past the last column). Both
  * count the columns only, from 0, not the title in front of them.
  * The introduction never moves, and nothing moves in front of it.
+ *
+ * With `stay`, a cursor in the column does not go along with it, but to the
+ * top of the column that stands in its place then.
  */
-export function moveColumn(tr: Transaction, from: number, to: number): boolean {
+export function moveColumn(tr: Transaction, from: number, to: number, { stay = false } = {}): boolean {
   const doc = tr.doc
   const offset = firstColumnIndex(doc)
   const lowest = offset + (introduction(doc) ? 1 : 0)
@@ -103,7 +106,13 @@ export function moveColumn(tr: Transaction, from: number, to: number): boolean {
   })
 
   const column = doc.child(from)
+  const inside = tr.selection.to > fromPos && tr.selection.from < fromPos + column.nodeSize
   tr.delete(fromPos, fromPos + column.nodeSize)
   tr.insert(tr.mapping.map(toPos), column)
+  if (stay && inside) {
+    let top = 0
+    for (let i = 0; i < from; i++) top += tr.doc.child(i).nodeSize
+    tr.setSelection(Selection.near(tr.doc.resolve(top + 1), 1))
+  }
   return true
 }

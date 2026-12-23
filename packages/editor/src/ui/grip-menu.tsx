@@ -1,5 +1,6 @@
 import { Menu } from "@base-ui/react/menu"
 import type { Node as PMNode } from "@tiptap/pm/model"
+import type { Transaction } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import type { Editor } from "@tiptap/react"
 import {
@@ -31,9 +32,10 @@ import {
   type GripMenuRequest,
   gripMenuRange,
 } from "@lateral/editor/extensions/grip-menu"
+import { keepView } from "@lateral/editor/extensions/follow-cursor"
 import { moveBlocks, moveColumn } from "@lateral/editor/extensions/moves"
 import { titleText } from "@lateral/editor/extensions/outline"
-import { centerColumn, columnElements, scrollerOf } from "@lateral/editor/extensions/scroll"
+import { scrollerOf } from "@lateral/editor/extensions/scroll"
 import { lucideIcon } from "@lateral/editor/ui/lucide-icon"
 
 const CopyIcon = lucideIcon(Copy, "CopyIcon")
@@ -86,9 +88,6 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
   const [open, setOpen] = useState(false)
   const [shown, setShown] = useState<Shown | null>(null)
   const popup = useRef<HTMLDivElement>(null)
-  // Scrolling waits until the menu has closed and the text has the focus
-  // again: Safari stops a smooth scroll when the focus moves.
-  const afterClose = useRef<(() => void) | null>(null)
 
   // Opened from the keyboard (see grip-menu.ts), the focus would stay in
   // the text, and the arrow keys would move the cursor instead of going
@@ -121,6 +120,19 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
   // What the menu acts on, as it is now, and the place a choice names now.
   const target = () => gripMenuRange(view)
 
+  // Undoes what the browser scrolls sideways by itself: it may go along with
+  // a column it had snapped to, and Safari goes to the cursor when the text
+  // gets the focus, however far away it is.
+  const inPlace = (run: () => void) => {
+    const scroller = scrollerOf(view)
+    const { scrollLeft } = scroller
+    run()
+    if (scroller.scrollLeft !== scrollLeft) scroller.scrollTo({ left: scrollLeft, behavior: "instant" })
+  }
+
+  /** The view stays where it is, and so does the cursor (LAT-75). */
+  const dispatchInPlace = (tr: Transaction) => inPlace(() => view.dispatch(keepView(tr)))
+
   const nowOf = (choice: Choice, near: Shown["near"], first: Choice[], second: Choice[]) => {
     if (choice === shown.near[0]) return near[0]
     if (choice === shown.near[1]) return near[1]
@@ -136,20 +148,14 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
       const to = nowOf(choice, [now.left, now.right], now.before, now.after)
       const from = columnEntries(doc).findIndex((c) => c.pos === range.from)
       const tr = view.state.tr
-      if (!to || to.disabled || !moveColumn(tr, from, to.to)) return
-      view.dispatch(tr)
-      const index = to.to > from ? to.to - 1 : to.to
-      afterClose.current = () => {
-        const column = columnElements(view)[index]
-        if (column) centerColumn(scrollerOf(view), column)
-      }
+      if (!to || to.disabled || !moveColumn(tr, from, to.to, { stay: true })) return
+      dispatchInPlace(tr)
     } else {
       const now = blockChoices(doc, range.from)
       const to = nowOf(choice, [now.top, now.bottom], now.start, now.end)
       const tr = view.state.tr
-      // The view stays where it is, and so does the cursor (LAT-75).
       if (!to || to.disabled || !moveBlocks(tr, blockRange(doc, range.from), to.to, { stay: true })) return
-      view.dispatch(tr)
+      dispatchInPlace(tr)
     }
   }
 
@@ -235,11 +241,7 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
       onOpenChangeComplete={(isOpen) => {
         const focus = document.activeElement
         const nowhere = !focus || focus === document.body || Boolean(focus.closest(".lateral-grip-menu"))
-        if (!isOpen && nowhere && !request.touch && !view.isDestroyed) view.focus()
-        if (isOpen || view.isDestroyed) return
-        const run = afterClose.current
-        afterClose.current = null
-        if (run) requestAnimationFrame(run)
+        if (!isOpen && nowhere && !request.touch && !view.isDestroyed) inPlace(() => view.focus())
       }}
     >
       <Menu.Portal>
