@@ -193,6 +193,26 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-39
 
+> [!todo] LAT-85 Undo by what was done, not by time
+> :orange_circle: P2 · M · created 2026-12-23
+>
+> Undo takes back steps as VS Code does, by the kind of edit and not by pauses in typing. Today a pause of half a second ends a step, so one undo can take back several sentences typed quickly, or almost single letters typed slowly.
+>
+> A new step begins:
+>
+> - before a space behind a word, so undo goes back word by word, and each space goes with the word after it
+> - before Enter
+> - when typing changes to deleting or back, and between Backspace and Delete
+> - after the cursor was moved, by key or by click
+> - before and after pasting, and a pair typed around a selection (done in LAT-77)
+> - when the file is saved
+>
+> It should be the same alone, in shared documents and in VS Code. `undo-step.ts` already ends a step in all three; the half second in each of them has to go.
+>
+> To find out first, for VS Code: it makes a step of every change it gets, and Lateral sends one after each pause in typing, so that the file is up to date. A pause within a word would still end a step there.
+>
+> Related to LAT-6, LAT-77
+
 ## Backlog L
 
 > [!todo] LAT-10 Edit documents without a connection
@@ -294,7 +314,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > Tried in Chrome, Firefox and WebKit.
 >
-> Related to LAT-76
+> Related to LAT-76, LAT-85
 
 > [!todo] LAT-76 `>` over selected text makes the paragraph a quote
 > :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
@@ -935,6 +955,8 @@ A card names the cards it is linked to, always on both cards:
 > - Column widths are left out of undo, now in the web app too. A column whose move is undone keeps the width it has now. Several cursors become one after undo.
 > - Fixed on the way: two quick redos brought back only one step. Lateral sent its text before asking for the second redo, while the first one had not arrived in the editor yet; the older text overwrote it.
 > - Tried in VS Code for the Web: keys and buttons, two steps of typing undone and redone one at a time, quick presses, the text view next to it following. Not yet in desktop VS Code.
+>
+> Related to LAT-85
 
 > [!done]- LAT-4 Check several cursors in code blocks, tables and the title
 > :white_circle: P3 · S · created 2026-12-15 · started 2026-12-21 · done 2026-12-21
