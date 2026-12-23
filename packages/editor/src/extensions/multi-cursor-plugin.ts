@@ -23,6 +23,7 @@ import {
   typeText,
   wordStep,
 } from "@lateral/editor/extensions/multi-cursor"
+import { typeOnBlocks } from "@lateral/editor/extensions/type-on-block"
 
 /**
  * Several cursors on the screen: the keys, the mouse, and how the cursors
@@ -286,7 +287,7 @@ export const MultiCursor = Extension.create({
   addProseMirrorPlugins() {
     const editor = this.editor
     const type = (view: EditorView, text: string) => {
-      const tr = typeText(view.state, text)
+      const tr = typeOnBlocks(view.state, text) ?? typeText(view.state, text)
       if (tr) view.dispatch(tr.scrollIntoView())
       return Boolean(tr)
     }

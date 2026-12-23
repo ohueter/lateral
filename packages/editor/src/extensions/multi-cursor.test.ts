@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { Editor } from "@tiptap/core"
+import { undo } from "@tiptap/pm/history"
 import { TextSelection } from "@tiptap/pm/state"
 import { afterEach, describe, expect, test } from "vitest"
 import { BlockSteps } from "@lateral/editor/extensions/block-steps"
@@ -197,6 +198,102 @@ describe("a bracket typed over a selection goes around it", () => {
     select(pos("two"), pos("three") + 5)
     type("(")
     expect(file()).toBe("one (two\n\nthree) four")
+  })
+})
+
+describe("`>` over selected text makes its paragraph a quote (LAT-76)", () => {
+  test("the whole paragraph, and the text stays selected", () => {
+    editing("one two three\n\nfour")
+    selectText("two")
+    type(">")
+    expect(file()).toBe("> one two three\n\nfour")
+    expect(shown()).toBe("one ‹two› three / four")
+    undo(editor.state, editor.view.dispatch)
+    expect(file()).toBe("one two three\n\nfour")
+  })
+
+  test("with formatting, in a box, and once more for a quote in a quote", () => {
+    editing("one **two** three\n\n> [!note]\n> four")
+    selectText("two")
+    type(">")
+    expect(file()).toContain("> one **two** three\n")
+    selectText("four")
+    type(">>")
+    expect(file()).toContain("> [!note]\n> > > four")
+  })
+
+  test("every paragraph that has a cursor over text", () => {
+    editing("one two two\n\nthree\n\ntwo")
+    selectText("two")
+    cmdD()
+    cmdD()
+    type(">")
+    expect(file()).toBe("> one two two\n\nthree\n\n> two")
+    expect(cursors()).toBe(3)
+    expect(shown()).toBe("one ‹two› ‹two› / three / ‹two›")
+  })
+
+  test("it replaces the text as before where there is no paragraph to quote", () => {
+    editing("### one two\n\n| c d |\n| --- |\n\n```\ne f\n```\n\ng h\n\ni j")
+    selectText("one")
+    type(">")
+    expect(shown()).toContain(">| two")
+    selectText("c")
+    type(">")
+    expect(shown()).toContain(">| d")
+    selectText("e")
+    type(">")
+    expect(shown()).toContain(">| f")
+    select(pos("h"), pos("i") + 1)
+    type(">")
+    expect(shown()).toContain("g >| j")
+  })
+
+  test("without a selection it is a character", () => {
+    editing("one two")
+    select(pos("two"))
+    type(">")
+    expect(shown()).toBe("one >|two")
+  })
+})
+
+describe("three backticks over a whole paragraph make a code block (LAT-77)", () => {
+  const over = (md: string, from: string, to: string) => {
+    editing(md)
+    select(pos(from), pos(to) + to.length)
+  }
+
+  test("the first two go around the text, the third makes the block", () => {
+    over("one two\n\nthree", "one", "two")
+    type("``")
+    expect(shown()).toBe("``‹one two›`` / three")
+    type("`")
+    expect(file()).toBe("```\none two\n```\n\nthree")
+    expect(shown()).toBe("‹one two› / three")
+    while (undo(editor.state, editor.view.dispatch));
+    expect(file()).toBe("one two\n\nthree")
+  })
+
+  test("formatting and links become what the file has for them, the text stays as it is", () => {
+    over("one **two** [x](u) :tada: ![p](p.png) a\\*b\\* 1 < 2", "one", "1 < 2")
+    type("```")
+    expect(file()).toBe("```\none **two** [x](u) :tada: ![p](p.png) a*b* 1 < 2\n```")
+  })
+
+  test("each line of the paragraph is one of the code", () => {
+    over("one *a*  \ntwo", "one", "two")
+    type("```")
+    expect(file()).toBe("```\none *a*\ntwo\n```")
+  })
+
+  test("nothing changes over a part of the paragraph, or where there can be no code block", () => {
+    over("one two three", "one", "two")
+    type("```")
+    expect(shown()).toBe("```‹one two›``` three")
+    editor.destroy()
+    over("| c d |\n| --- |", "c", "d")
+    type("```")
+    expect(shown()).toBe("```‹c d›```")
   })
 })
 
