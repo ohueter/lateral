@@ -3,6 +3,7 @@ import { Image } from "@tiptap/extension-image"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
+import { createElement, type IconNode, Image as ImageIcon, ImageOff } from "lucide"
 import { editImage, imageField } from "@lateral/editor/extensions/image-field"
 import { imageAtEnd, writeImage } from "@lateral/editor/extensions/image-source"
 import { SYNTAX_MARK } from "@lateral/editor/model/syntax"
@@ -54,7 +55,7 @@ const aloneKey = new PluginKey("lateralImagesAlone")
  *
  * Images with a web address are shown. A path to a file on disk
  * (`./pictures/cat.png`) means nothing to the browser, so a placeholder with
- * the path is shown instead, unless `ImageSources` can turn the path into an
+ * the path is shown instead, a large one where the image is alone, unless `ImageSources` can turn the path into an
  * address. The path itself stays untouched in the document.
  *
  * An image that stands alone in its paragraph has its title below it, as a
@@ -138,12 +139,19 @@ export const MarkdownImage = Image.extend({
 
       let current = node
       let img: HTMLImageElement | null = null
-      const field = imageField(editor, dom, getPos, () => (dom.classList.contains("has-note") ? null : img))
+      const field = imageField(editor, dom, getPos, () => {
+        if (!dom.classList.contains("has-note")) return img
+        // Alone, the placeholder is as large as an image.
+        return dom.classList.contains("is-alone") ? note : null
+      })
 
-      const showNote = (label: string, text: string, title = "") => {
+      const showNote = (icon: IconNode, label: string, text: string, title = "") => {
         const strong = document.createElement("strong")
         strong.textContent = label
-        note.replaceChildren(strong, ` ${text}`)
+        const words = document.createElement("span")
+        words.append(strong, ` ${text}`)
+        // The icon shows only where there is room, see lateral.css.
+        note.replaceChildren(createElement(icon, { "aria-hidden": "true", "stroke-width": 1.5 }), words)
         note.title = title
         dom.classList.add("has-note")
       }
@@ -180,14 +188,14 @@ export const MarkdownImage = Image.extend({
             if (img !== element) return
             dom.classList.remove("is-loading")
             element.remove()
-            showNote("Image not found:", named, "Nothing that can be shown is at this address.")
+            showNote(ImageOff, "Image not found:", named, "Nothing that can be shown is at this address.")
           })
           dom.classList.add("is-loading")
-          showNote("Loading image:", alt || src)
+          showNote(ImageIcon, "Loading image:", alt || src)
           element.src = address
           sizes?.observe(element)
         } else {
-          showNote("Image:", named, "This image cannot be shown here. Its path is kept in the file.")
+          showNote(ImageIcon, "Image:", named, "This image cannot be shown here. Its path is kept in the file.")
         }
         dom.prepend(...(img ? [img] : []), note)
         if (title) dom.append(caption)

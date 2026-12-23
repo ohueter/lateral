@@ -6,7 +6,7 @@ import { Column, ColumnsDocument } from "@lateral/editor/extensions/column"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
 import { imagesAlone } from "@lateral/editor/extensions/image"
 import { editImage } from "@lateral/editor/extensions/image-field"
-import { imageAtEnd, readImage, writeImage } from "@lateral/editor/extensions/image-source"
+import { imageAtEnd, imageSyntax, readImage, writeImage } from "@lateral/editor/extensions/image-source"
 import { InlineSource } from "@lateral/editor/extensions/inline-source-plugin"
 import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
 import { fromEditorContent, Title, toEditorContent } from "@lateral/editor/extensions/title"
@@ -47,22 +47,38 @@ function imagePos() {
   return found
 }
 
-const field = () => editor.view.dom.querySelector("textarea")
+const field = () => editor.view.dom.querySelector<HTMLElement>(".lateral-image-field")
 
 /** Opens the first image's markdown and puts `text` there instead. */
 function retype(text: string) {
   editImage(editor, imagePos(), "all")
   const area = field()
   if (!area) throw new Error("No field")
-  area.value = text
-  area.dispatchEvent(new Event("input"))
+  area.textContent = text
+  area.dispatchEvent(new InputEvent("input"))
   return area
 }
 
-const press = (area: HTMLTextAreaElement, key: string, more: KeyboardEventInit = {}) =>
+const press = (area: HTMLElement, key: string, more: KeyboardEventInit = {}) =>
   area.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more }))
 
 describe("the markdown of an image", () => {
+  test.each([
+    ["![a](b.png)", "a"],
+    ["![](b.png)", ""],
+    ['![a [b] \\] c](<my cat.png> "x ] y")', "a [b] \\] c"],
+    ['[![a b](c.png "t")](https://example.com "to")', "a b"],
+  ])("in %s only the words are no syntax", (text, words) => {
+    const parts = imageSyntax(text)
+    expect(parts && text.slice(parts[0][1], parts[1][0])).toBe(words)
+    expect(parts?.[0][0]).toBe(0)
+    expect(parts?.[1][1]).toBe(text.length)
+  })
+
+  test("what is no image has no syntax", () => {
+    expect(imageSyntax("![a](b.png")).toBeNull()
+  })
+
   test.each([
     "![a](b.png)",
     "![](b.png)",
@@ -93,7 +109,7 @@ describe("editing the markdown of an image", () => {
   test("shows it, and Enter takes over what was typed", () => {
     editing('## A\n\nsee ![a](b.png "t") there')
     editImage(editor, imagePos(), "all")
-    expect(field()?.value).toBe('![a](b.png "t")')
+    expect(field()?.textContent).toBe('![a](b.png "t")')
     expect(editor.state.selection).toBeInstanceOf(NodeSelection)
     press(retype('![new](c.png "title")'), "Enter")
     expect(file()).toBe('## A\n\nsee ![new](c.png "title") there')
@@ -135,21 +151,36 @@ describe("editing the markdown of an image", () => {
     press(retype(""), "Enter")
     expect(file()).toBe("## A\n\nsee ![c](d.png) there")
     editImage(editor, imagePos(), "all")
-    press(field() as HTMLTextAreaElement, "Backspace")
+    press(field() as HTMLElement, "Backspace")
     expect(file()).toBe("## A\n\nsee  there")
   })
 
   test("lines that were pasted become one", () => {
     editing("## A\n\n![a](b.png)")
-    expect(retype("![a](b.png\n  'x')").value).toBe("![a](b.png 'x')")
+    expect(retype("![a](b.png\n  'x')").textContent).toBe("![a](b.png 'x')")
   })
 
   test("undo takes back what was typed there first, then changes of the document", () => {
     editing("## A\n\n![a](b.png)")
     const area = retype("![a](c.png)")
     press(area, "z", { metaKey: true })
-    expect(area.value).toBe("![a](b.png)")
+    expect(area.textContent).toBe("![a](b.png)")
     expect(field()).toBe(area)
+  })
+
+  test("select all selects the field, not the document", () => {
+    editing("## A\n\nsee ![a](b.png)")
+    editImage(editor, imagePos(), "end")
+    press(field()!, "a", { metaKey: true })
+    expect(getSelection()?.toString()).toBe("![a](b.png)")
+  })
+
+  test("a press of the mouse on selected text can start a new selection", () => {
+    editing("## A\n\nsee ![a](b.png)")
+    editImage(editor, imagePos(), "all")
+    field()!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, detail: 1 }))
+    expect(getSelection()?.isCollapsed).toBe(true)
+    expect(field()?.parentElement?.draggable).toBe(false)
   })
 
   test("not in a document that is only read", () => {

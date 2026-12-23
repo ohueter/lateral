@@ -42,6 +42,29 @@ export function readImage(text: string): ImageSource | null {
 }
 
 /**
+ * The parts of an image's markdown that are syntax, as places in `text`:
+ * all but the words in `![…]`. The editor shows a link's in the same way.
+ * Null if the text is not an image.
+ */
+export function imageSyntax(text: string): [from: number, to: number][] | null {
+  const image = readImage(text)
+  if (!image) return null
+  const start = image.link ? 3 : 2
+  let depth = 0
+  for (let at = start; at < text.length; at++) {
+    if (text[at] === "\\") at++
+    else if (text[at] === "[") depth++
+    else if (text[at] === "]" && --depth < 0) {
+      return [
+        [0, start],
+        [at, text.length],
+      ]
+    }
+  }
+  return null
+}
+
+/**
  * The image that ends a line of typed text, which begins at `index`. Null
  * if the text does not end with one.
  */

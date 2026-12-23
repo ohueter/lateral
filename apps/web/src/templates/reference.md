@@ -99,9 +99,9 @@ About 37 languages are coloured, by name or short name: `js`, `ts`, `py`, `sh` a
 
 ### Pictures
 
-Pictures with a web address are shown. A picture that points to a file next to the document is shown in VS Code; on the website it shows a placeholder and keeps its path.
+Pictures with a web address are shown. A picture that points to a file next to the document is shown in VS Code; on the website a placeholder stands for it, a large one if the picture stands alone, and the path is kept.
 
-- **A click on a picture shows its markdown,** `![text](address "title")`, and it can be edited: on top of a large picture, in the place of a small one. The arrow keys go into it as well. Enter or a click elsewhere takes the change over, Esc gives it up.
+- **A click on a picture shows its markdown,** `![text](address "title")`, and it can be edited: on top of a large picture, which turns grey, and in the line for a small one, as with a link. The arrow keys go into it as well. Enter or a click elsewhere takes the change over, Esc gives it up.
 - **The title is the caption** of a picture that stands alone. Between words it shows when the mouse rests on the picture.
 - **A picture wider than the column** is made to fit.
 - **Try it** with this placeholder:

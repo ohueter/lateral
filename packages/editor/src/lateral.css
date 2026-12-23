@@ -47,6 +47,8 @@
      that should stand out without shouting. The brand colours above are all
      as strong as the accent, only lighter or darker. */
   --lateral-accent-soft: oklch(0.36 0.12 285);
+  /* Behind an image's caption, and what stands in for an image. */
+  --lateral-image-back: var(--tt-gray-light-100);
 }
 
 .dark {
@@ -54,6 +56,7 @@
   --lateral-muted: var(--tt-gray-dark-500);
   --lateral-accent: var(--tt-brand-color-400);
   --lateral-accent-soft: oklch(0.82 0.09 287);
+  --lateral-image-back: var(--tt-gray-dark-100);
 }
 
 html,
@@ -951,7 +954,8 @@ body {
   border-radius: var(--tt-radius-sm);
 }
 
-/* What is shown for an image that cannot be, or is still on its way. */
+/* What is shown for an image that cannot be, or is still on its way.
+   Between words it is a small frame. */
 .lateral-image-note {
   display: none;
   max-width: 100%;
@@ -967,8 +971,45 @@ body {
   display: inline-block;
 }
 
-.lateral-image-note > strong {
+.lateral-image-note strong {
   font-weight: 600;
+}
+
+.lateral-image-note > svg {
+  display: none;
+}
+
+/* Alone, it takes the place an image would: the whole width, and about
+   three lines. As high as IMAGE_FIELD_ROOM asks for, so that its markdown
+   is edited on top of it. */
+.tiptap.ProseMirror.lateral-editor .lateral-image.is-alone.has-note {
+  display: inline-block;
+  width: 100%;
+  vertical-align: bottom;
+}
+
+.lateral-image.is-alone.has-note > .lateral-image-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 5.5rem;
+  padding: 0.75rem;
+  line-height: 1.4;
+  text-align: center;
+  background: var(--lateral-image-back);
+  border: none;
+}
+
+.lateral-image.is-alone > .lateral-image-note > svg {
+  display: block;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-bottom: 0.375rem;
+  opacity: 0.7;
 }
 
 /* Most images are there at once. Only the others say that they are coming. */
@@ -985,119 +1026,156 @@ body {
 /* The image's title. Between words there is no place for it. */
 .lateral-image-caption {
   display: none;
-  margin-top: 0.375rem;
+  padding: 0.375rem 0.75rem 0.5rem;
   font-size: 0.875rem;
   line-height: 1.4;
   color: var(--lateral-muted);
   overflow-wrap: anywhere;
 }
 
-/* A box of its own, so that the cursor stands beside the image and its
-   caption, and not in a line below them. */
+/* One card with the image, as wide as the image. The cursor stands beside
+   it, and not in a line below. */
 .tiptap.ProseMirror.lateral-editor .lateral-image.is-alone.has-caption {
   display: inline-block;
   max-width: 100%;
   vertical-align: bottom;
+  background: var(--lateral-image-back);
+  border-radius: var(--tt-radius-sm);
 }
 
-.lateral-image.is-alone > .lateral-image-caption {
+.tiptap.ProseMirror.lateral-editor .lateral-image.is-alone.has-caption > img {
   display: block;
 }
 
-/* Around the image alone, without its caption. */
+.tiptap.ProseMirror.lateral-editor .lateral-image.is-alone.has-caption > :is(img, .lateral-image-note) {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* A long caption wraps and does not make the card wider than its image,
+   unless that is very small. */
+.lateral-image.is-alone > .lateral-image-caption {
+  display: block;
+  box-sizing: border-box;
+  width: 12rem;
+  min-width: 100%;
+  max-width: 100%;
+}
+
+/* A line between the placeholder and its caption: both have the same grey. */
+.lateral-image.is-alone.has-note > .lateral-image-caption {
+  border-top: 1px solid var(--tt-border-color);
+}
+
+/* Around the image alone, without its caption. Between words there is no
+   frame, the image only turns paler. */
 .tiptap.ProseMirror.lateral-editor .lateral-image.ProseMirror-selectednode:not(img) {
+  outline: none;
+}
+
+.tiptap.ProseMirror.lateral-editor .lateral-image.ProseMirror-selectednode:not(.is-alone) {
   background: none;
 }
 
 .tiptap.ProseMirror.lateral-editor .lateral-image.ProseMirror-selectednode > :is(img, .lateral-image-note) {
+  opacity: 0.6;
+  outline: none;
+}
+
+.tiptap.ProseMirror.lateral-editor .lateral-image.is-alone.ProseMirror-selectednode > :is(img, .lateral-image-note) {
+  opacity: 1;
   outline: 2px solid var(--lateral-accent);
 }
 
-/* The image's markdown, while it is edited. The field is as big as the
-   copy of its text. */
+/* The image's markdown, while it is edited. In the line it looks like the
+   markdown of a link: plain text, with its characters toned down. */
 .lateral-image-field {
-  display: inline-grid;
-  max-width: 100%;
-  padding: 0.125rem 0.375rem;
-  font-family: "JetBrains Mono NL", monospace;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  vertical-align: middle;
-  background: var(--tt-bg-color);
-  border-radius: var(--tt-radius-sm);
-  outline: 2px solid var(--lateral-accent);
-}
-
-/* Safari on an iPhone zooms the page into a field with smaller text. */
-@media (pointer: coarse) {
-  .lateral-image-field {
-    font-size: 1rem;
-  }
-}
-
-.lateral-image-field > * {
-  grid-area: 1 / 1;
-  min-width: 0;
+  font-weight: 400;
+  font-variant-ligatures: none;
+  color: var(--lateral-image-text);
+  text-decoration: none;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.lateral-image-field > span {
-  visibility: hidden;
-}
-
-.lateral-image-field > textarea {
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  letter-spacing: inherit;
-  color: inherit;
-  background: none;
-  border: none;
+  cursor: text;
+  user-select: text;
   outline: none;
-  resize: none;
-  overflow: hidden;
+  --lateral-image-text: var(--tt-gray-light-900);
+  --lateral-image-syntax: color-mix(in srgb, var(--lateral-image-text) 45%, transparent);
+}
+
+.dark .lateral-image-field {
+  --lateral-image-text: var(--tt-gray-dark-900);
+}
+
+/* Without any text, the cursor still needs a line to stand in. */
+.lateral-image-field:empty::before {
+  content: "\200b";
+}
+
+/* The tone of .lateral-md-source, and a bit stronger on an image. Not made
+   from currentColor: Chrome then paints nothing. */
+::highlight(lateral-image-syntax) {
+  color: var(--lateral-image-syntax);
 }
 
 /* The editor hides cursor and selection while an image is selected. Those
    in the field are to be seen. */
-.tiptap.ProseMirror.lateral-editor .lateral-image-field > textarea {
-  caret-color: currentColor;
+.tiptap.ProseMirror.lateral-editor .lateral-image-field {
+  caret-color: var(--lateral-accent);
 }
 
-.tiptap.ProseMirror.lateral-editor .lateral-image-field > textarea::selection {
-  background: color-mix(in srgb, var(--lateral-accent) 30%, transparent);
+.tiptap.ProseMirror.lateral-editor .lateral-image-field::selection {
+  background: color-mix(in srgb, var(--lateral-accent) 25%, transparent);
 }
 
-.lateral-image-field.is-broken {
-  color: var(--lateral-broken);
+/* The text alone: no card, and no line under what is in a link. */
+.tiptap.ProseMirror.lateral-editor .lateral-image.is-edited-in-line {
+  display: inline;
+  background: none;
 }
 
-.lateral-image.is-edited-in-line > :is(img, .lateral-image-note) {
+.lateral-image.is-edited-in-line > :is(img, .lateral-image-note, .lateral-image-caption) {
   display: none !important;
 }
 
+.tiptap.ProseMirror.lateral-editor a:has(> .is-edited-in-line) {
+  text-decoration: none;
+}
+
 /* On an image with room for it, the field lies on the image, whose place it
-   is given by image-field.ts. */
+   is given by image-field.ts. Text that needs more room scrolls in it. */
 .lateral-image.is-edited-over > .lateral-image-field {
   position: absolute;
   z-index: 1;
-  /* Text that needs more room than the image has scrolls in the field. */
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   box-sizing: border-box;
-  max-width: none;
   padding: 0.75rem;
-  background: color-mix(in srgb, var(--tt-bg-color) 82%, transparent);
-}
-
-.lateral-image.is-edited-over > .lateral-image-field > span {
-  overflow: hidden;
-}
-
-.lateral-image.is-edited-over > .lateral-image-field > textarea {
   overflow: auto;
+  background: color-mix(in srgb, var(--tt-bg-color) 75%, transparent);
+  border-radius: var(--tt-radius-sm);
+  --lateral-image-syntax: color-mix(in srgb, var(--lateral-image-text) 65%, transparent);
+}
+
+/* The frame is the field's now: grayscale would turn the image's grey. */
+.lateral-image.is-edited-over.is-alone > .lateral-image-field {
+  outline: 2px solid var(--lateral-accent);
+}
+
+.tiptap.ProseMirror.lateral-editor .lateral-image.is-edited-over.ProseMirror-selectednode > :is(img, .lateral-image-note) {
+  opacity: 1;
+  outline: none;
+}
+
+.tiptap.ProseMirror.lateral-editor .lateral-image.is-edited-over > img {
+  filter: grayscale(1);
+}
+
+/* The placeholder's own words would be in the way of the text. */
+.lateral-image.is-edited-over > .lateral-image-note > * {
+  visibility: hidden;
+}
+
+.lateral-image.is-edited-over > .lateral-image-note {
+  color: transparent;
 }
 
 .tiptap.ProseMirror.lateral-editor pre[data-type="html-block"] {

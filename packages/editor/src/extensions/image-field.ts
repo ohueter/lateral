@@ -2,8 +2,8 @@ import type { Editor } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { NodeSelection, TextSelection, type Transaction } from "@tiptap/pm/state"
 import { IMAGE_FIELD_ROOM } from "@lateral/config/editor"
-import { aimFor, LINE_START } from "@lateral/editor/extensions/goal-column"
-import { readImage, writeImage, type ImageSource } from "@lateral/editor/extensions/image-source"
+import { aimFor } from "@lateral/editor/extensions/goal-column"
+import { imageSyntax, readImage, writeImage, type ImageSource } from "@lateral/editor/extensions/image-source"
 import { stepLine } from "@lateral/editor/extensions/line-step"
 import { parseMarkdownBlocks } from "@lateral/editor/model/markdown"
 import { sameLink } from "@lateral/editor/extensions/inline-source"
@@ -53,8 +53,8 @@ type Caret = "start" | "end" | "all"
 /** What was typed in a field, and where the cursor was in it. */
 interface Draft {
   text: string
-  start: number
-  end: number
+  from: number
+  to: number
 }
 
 const openers = new WeakMap<Node, (caret: Caret, draft?: Draft) => void>()
@@ -66,19 +66,30 @@ export function editImage(editor: Editor, pos: number, caret: Caret): boolean {
   return open !== undefined
 }
 
+/** A break between lines, with the spaces around it. */
+const LINE_BREAK = /\s*[\r\n]+\s*/g
+
+/** The name of the colour of markdown characters in a field, see ::highlight in lateral.css. */
+const SYNTAX_HIGHLIGHT = "lateral-image-syntax"
+
 /**
  * The markdown of an image, as text that can be edited. It shows after a
  * click on the image, or when the left and right arrow keys come to it.
  *
  * - On an image with room for it, the field lies on the image, which turns
- *   pale. Nothing around it moves. A small image, or the placeholder of one
- *   that cannot be shown, makes room for the text instead, as a link does.
+ *   grey and pale. Nothing around it moves. A small image, or the small
+ *   placeholder of one that cannot be shown, gives its place in the line to
+ *   the text, which looks and wraps like the markdown of a link.
  * - Enter, leaving at an end with the arrow keys, or a click elsewhere take
  *   over what was typed. Escape gives it up.
  * - What is no image any more becomes ordinary text, as it would be in the
  *   file. An empty field deletes the image.
  *
- * `picture` tells which element shows the image, or null for a placeholder.
+ * The field is an element of its own whose text can be edited, not a
+ * `textarea`: that would be a box in the line. Its colours are painted over
+ * the text (CSS highlights), so they never get in the way of the typing.
+ *
+ * `picture` tells which element shows the image, or stands in for it.
  */
 export function imageField(
   editor: Editor,
@@ -88,16 +99,13 @@ export function imageField(
 ) {
   const field = document.createElement("span")
   field.className = "lateral-image-field"
-  // The field is as big as this copy of its text.
-  const copy = document.createElement("span")
-  copy.setAttribute("aria-hidden", "true")
-  const area = document.createElement("textarea")
-  area.rows = 1
-  area.spellcheck = false
-  area.autocapitalize = "off"
-  area.setAttribute("autocorrect", "off")
-  area.setAttribute("aria-label", "Markdown of this image")
-  field.append(copy, area)
+  field.setAttribute("contenteditable", "plaintext-only")
+  field.setAttribute("role", "textbox")
+  field.setAttribute("aria-label", "Markdown of this image")
+  field.setAttribute("autocapitalize", "off")
+  field.setAttribute("autocorrect", "off")
+  field.spellcheck = false
+  field.tabIndex = -1
 
   // The image's markdown when the field was opened. Null while it is closed.
   let shown: string | null = null
@@ -108,11 +116,55 @@ export function imageField(
     return pos === undefined || !node ? null : { pos, node }
   }
 
+  const textNow = () => field.textContent ?? ""
+
+  /** The part of the field's text from one place to another. */
+  const rangeOf = (from: number, to = from) => {
+    // Typing can leave the text in several pieces.
+    if (field.childNodes.length > 1) field.normalize()
+    const range = document.createRange()
+    const text = field.firstChild
+    if (text instanceof Text) {
+      range.setStart(text, Math.min(from, text.length))
+      range.setEnd(text, Math.min(to, text.length))
+    } else range.selectNodeContents(field)
+    return range
+  }
+
+  const select = (from: number, to = from) => {
+    const selection = document.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(rangeOf(from, to))
+  }
+
+  /** What is selected in the field, or where the cursor is. */
+  const selected = () => {
+    const selection = document.getSelection()
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : null
+    if (!range || !field.contains(range.startContainer) || !field.contains(range.endContainer)) return { from: 0, to: 0 }
+    const before = document.createRange()
+    before.selectNodeContents(field)
+    before.setEnd(range.startContainer, range.startOffset)
+    const from = before.toString().length
+    return { from, to: from + range.toString().length }
+  }
+
+  // Kept, as the page forgets it when the field is taken out of it.
+  let lastSelected = { from: 0, to: 0 }
+  const onSelect = () => {
+    if (document.activeElement === field) lastSelected = selected()
+  }
+
+  const paint = () => {
+    if (typeof Highlight === "undefined" || !CSS.highlights) return
+    const parts = shown === null ? null : imageSyntax(textNow())
+    if (parts) CSS.highlights.set(SYNTAX_HIGHLIGHT, new Highlight(...parts.map(([from, to]) => rangeOf(from, to))))
+    else CSS.highlights.delete(SYNTAX_HIGHLIGHT)
+  }
+
   const show = (text: string) => {
-    if (area.value !== text) area.value = text
-    // Something in it even without text, so that the line keeps its height.
-    copy.textContent = `${text}\u200b`
-    field.classList.toggle("is-broken", readImage(text.trim()) === null)
+    if (textNow() !== text) field.textContent = text
+    paint()
   }
 
   /** Lays the field exactly over the image. */
@@ -134,23 +186,26 @@ export function imageField(
       const box = picture()?.getBoundingClientRect()
       const over = box && box.width >= IMAGE_FIELD_ROOM.width && box.height >= IMAGE_FIELD_ROOM.height
       shown = writeImage(sourceOf(image.node))
-      show(shown)
-      dom.classList.add("is-edited", over ? "is-edited-over" : "is-edited-in-line")
+      dom.classList.add(over ? "is-edited-over" : "is-edited-in-line")
+      // Pressing and moving the mouse selects text now.
+      dom.draggable = false
       // Where the image is, in front of its caption.
       dom.insertBefore(field, dom.querySelector(".lateral-image-caption"))
+      document.addEventListener("selectionchange", onSelect)
+      show(shown)
       place()
     }
     const { selection } = view.state
     if (!(selection instanceof NodeSelection && selection.from === image.pos)) {
       view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, image.pos)))
     }
-    area.focus({ preventScroll: true })
-    const end = area.value.length
+    field.focus({ preventScroll: true })
     if (draft) {
       show(draft.text)
-      area.setSelectionRange(draft.start, draft.end)
+      select(draft.from, draft.to)
     } else {
-      area.setSelectionRange(caret === "end" ? end : 0, caret === "start" ? 0 : end)
+      const end = textNow().length
+      select(caret === "end" ? end : 0, caret === "start" ? 0 : end)
     }
     field.scrollIntoView({ block: "nearest", inline: "nearest" })
   }
@@ -165,10 +220,13 @@ export function imageField(
     const before = shown
     if (before === null) return
     shown = null
-    const text = area.value.trim()
+    const text = textNow().replace(LINE_BREAK, " ").trim()
+    paint()
+    document.removeEventListener("selectionchange", onSelect)
     field.remove()
     field.style.cssText = ""
-    dom.classList.remove("is-edited", "is-edited-over", "is-edited-in-line")
+    dom.classList.remove("is-edited-over", "is-edited-in-line")
+    dom.draggable = true
 
     const image = imageNow()
     if (!image) return
@@ -183,38 +241,50 @@ export function imageField(
     if (cursor) view.focus()
   }
 
-  /** Where on the page the cursor would be in front of this character, seen from the copy. */
-  const boxAt = (index: number) => {
-    const text = copy.firstChild
-    const range = document.createRange()
-    if (text) range.setStart(text, Math.min(index, area.value.length))
-    range.collapse(true)
-    return range.getClientRects()[0] ?? copy.getBoundingClientRect()
-  }
+  /** Where on the page the cursor would be in front of this character. */
+  const boxAt = (index: number) => rangeOf(index).getClientRects()[0] ?? field.getBoundingClientRect()
 
-  area.addEventListener("input", () => {
+  field.addEventListener("input", (event) => {
+    // While a character is put together from several keys, its text is the browser's.
+    if ((event as InputEvent).isComposing) return
+    const text = textNow()
     // An image is one line in the file.
-    if (/[\r\n]/.test(area.value)) {
-      const caret = area.selectionEnd
-      const inOneLine = (text: string) => text.replace(/\s*[\r\n]+\s*/g, " ")
-      const at = inOneLine(area.value.slice(0, caret)).length
-      area.value = inOneLine(area.value)
-      area.setSelectionRange(at, at)
+    if (/[\r\n]/.test(text)) {
+      const at = text.slice(0, selected().to).replace(LINE_BREAK, " ").length
+      field.textContent = text.replace(LINE_BREAK, " ")
+      select(at)
     }
-    show(area.value)
+    paint()
+  })
+  field.addEventListener("compositionend", paint)
+
+  // Some keyboards on phones do not say which key was pressed, only this.
+  field.addEventListener("beforeinput", (event) => {
+    if (event.inputType !== "insertParagraph" && event.inputType !== "insertLineBreak") return
+    event.preventDefault()
+    close("after")
   })
 
-  area.addEventListener("keydown", (event) => {
+  field.addEventListener("keydown", (event) => {
     if (event.isComposing) return
-    const { value, selectionStart, selectionEnd } = area
-    const collapsed = selectionStart === selectionEnd
-    const all = selectionStart === 0 && selectionEnd === value.length
+    const text = textNow()
+    const { from, to } = selected()
     const done = () => event.preventDefault()
 
+    // Chrome and Safari would select the whole document.
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "a") {
+      done()
+      select(0, text.length)
+      return
+    }
     if ((event.metaKey || event.ctrlKey) && ["z", "y"].includes(event.key.toLowerCase())) {
       done()
       // First what was typed here is taken back, then the document's changes.
-      if (shown !== null && value !== shown) return show(shown)
+      if (shown !== null && text !== shown) {
+        show(shown)
+        select(shown.length)
+        return
+      }
       const redo = event.key.toLowerCase() === "y" || event.shiftKey
       close(null)
       editor.view.focus()
@@ -235,42 +305,60 @@ export function imageField(
       case "Backspace":
       case "Delete":
         // As long as nothing was typed, the image as a whole is selected.
-        if (value !== "" && !(all && value === shown)) return
+        if (text !== "" && !(from === 0 && to === text.length && text === shown)) return
         done()
-        area.value = ""
+        field.textContent = ""
         return close("before")
     }
     if (event.shiftKey) return
 
     switch (event.key) {
       case "ArrowLeft":
-        if (!collapsed || selectionStart > 0) return
+        if (from !== to || from > 0) return
         done()
         return close("before")
       case "ArrowRight":
-        if (!collapsed || selectionEnd < value.length) return
+        if (from !== to || to < text.length) return
         done()
         return close("after")
       case "ArrowUp":
       case "ArrowDown": {
         const dir = event.key === "ArrowUp" ? -1 : 1
-        const caret = boxAt(dir < 0 ? selectionStart : selectionEnd)
-        const edge = boxAt(dir < 0 ? 0 : value.length)
+        const caret = boxAt(dir < 0 ? from : to)
+        const edge = boxAt(dir < 0 ? 0 : text.length)
         // To another line of the field first.
         if (caret.top >= edge.bottom || caret.bottom <= edge.top) return
         done()
         close(dir < 0 ? "before" : "after")
         const { view } = editor
-        stepLine(view, view.state.selection.$head, dir, aimFor(view, Number.isFinite(caret.left) ? caret.left : LINE_START))
+        stepLine(view, view.state.selection.$head, dir, aimFor(view, caret.left))
       }
     }
   })
 
+  // What is copied is the text, without the look it has here.
+  for (const type of ["copy", "cut"] as const) {
+    field.addEventListener(type, (event) => {
+      const { from, to } = selected()
+      if (from === to || !event.clipboardData) return
+      event.preventDefault()
+      event.clipboardData.setData("text/plain", textNow().slice(from, to))
+      if (type === "cut") document.execCommand("delete")
+    })
+  }
+
+  // Pressing the mouse on selected text would drag that text. As a click has
+  // selected all of it, nothing could be selected with the mouse.
+  field.addEventListener("mousedown", (event) => {
+    if (event.button === 0 && !event.shiftKey && event.detail === 1) document.getSelection()?.collapseToEnd()
+  })
+
   // Not a click on the link the image is in.
-  area.addEventListener("click", (event) => event.preventDefault())
+  field.addEventListener("click", (event) => event.preventDefault())
+  field.addEventListener("dragstart", (event) => event.preventDefault())
 
   // Switching to another window is not leaving the field.
-  area.addEventListener("blur", () => {
+  field.addEventListener("blur", () => {
     if (dom.isConnected && document.hasFocus()) close(null)
   })
 
@@ -287,7 +375,7 @@ export function imageField(
     update(node: PMNode) {
       if (shown === null) return
       const text = writeImage(sourceOf(node))
-      const untouched = area.value === shown
+      const untouched = textNow() === shown
       shown = text
       if (untouched) show(text)
     },
@@ -297,8 +385,9 @@ export function imageField(
      */
     destroy() {
       if (shown === null) return
+      const draft = { text: textNow(), ...lastSelected }
       shown = null
-      const draft = { text: area.value, start: area.selectionStart, end: area.selectionEnd }
+      document.removeEventListener("selectionchange", onSelect)
       queueMicrotask(() => {
         if (editor.isDestroyed) return
         const { selection } = editor.state
