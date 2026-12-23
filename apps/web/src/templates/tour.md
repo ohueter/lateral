@@ -31,7 +31,7 @@ Everything can be rearranged with the mouse, or with a finger.
 
 Point at a column. A grip appears at its top edge. Drag it left or right to put the column somewhere else.
 
-Click the grip for a menu: move the column before or after another one, copy it, cut it, delete it. In a shared document it also copies a link to the column.
+Click the grip for a menu: move the column left or right, or before or after another one, copy it, cut it, delete it. In a shared document it also copies a link to the column.
 
 A second grip appears at its right edge. Drag it to make the column wider or narrower. A double-click gives the column its usual width again.
 

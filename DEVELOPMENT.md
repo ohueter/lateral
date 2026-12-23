@@ -345,7 +345,7 @@ A card names the cards it is linked to, always on both cards:
 
 > [!todo] LAT-68 Move to top and Move to bottom in a block's menu
 > :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
-> Commit `714428e`
+> Commits `714428e`, `5d8eb4b`
 >
 > The menu on a paragraph's grip gets two items of its own, Move to top and Move to bottom, for the column the paragraph is in. They get todays icons from the existing Move menu entries. The Move to top of column X entries do not have an icon anymore.
 >
@@ -354,6 +354,8 @@ A card names the cards it is linked to, always on both cards:
 > ---
 >
 > The two items stand first in the menu and have the icons; the two lists of columns have none, with their names still in line. An item is greyed out when the block is already there.
+>
+> Added after a first review: Move left and Move right in a column's menu, with the icons of its two lists of columns, which have none now. Cut has no icon in either menu. The hash signs of a greyed-out column no longer light up under the mouse. In Safari, a column moved from the menu did not always end up in the middle of the window; it does now.
 >
 > Tried in Chrome, Firefox and WebKit.
 >
