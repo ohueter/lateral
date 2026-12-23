@@ -51,34 +51,6 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog S
 
-> [!bug] LAT-64 With many people in a document, the search button covers the name on a phone
-> :white_circle: P3 · S · :robot: · created 2026-12-22
->
-> Seen with six people on an iPhone: their circles push the search button over "Lateral". Show fewer circles (staggered) and a number for the rest.
-
-> [!bug] LAT-65 Arrow up in the hash signs of a column's heading stays there
-> :orange_circle: P2 · S · created 2026-12-23
->
-> With the cursor in the hash signs of a column's heading, arrow up should move it to the end of the column before, as it does from the heading's text. Today nothing happens.
-> What the code says: the step to the line above stops at the edge of the column (`lineBeside` in `line-step.ts`). In the text the browser then moves the cursor itself; the hash signs are a field of their own, where it can't. Arrow down should have the same problem in a column that is only a heading.
-
-> [!todo] LAT-58 Test and revisit how images are shown
-> :orange_circle: P2 · S · created 2026-12-22
->
-> Find out what happens with images today, in the browser, on a phone and in VS Code, then decide what to improve.
-> What the code says: an image with a web address is shown. A path to a file is shown in VS Code, if the file is next to the document; on the website it becomes a placeholder with the image's text and path. An image that does not load gets the same placeholder. The path in the file is never changed (FR-27).
-> To try: large and very wide images, SVG, animated GIFs, images inside links, tables and boxes, addresses that fail or are slow, and pasting or dropping an image file. What happens with very small images like a badge? Are we treating inline images and image paragraphs differently?
->
-> Additionally we need to work on the UI: The raw markdown is not accessible or editable. Maybe when an image is selected (clicked on), we can show a placeholder with the same dimensions in the background (to avoid other content from shifting), and display the editable raw Markdown inside.
->
-> Display and editing of local image placeholders should have a similar UI for consistency.
->
-> In LAT-59 a popover UI for editing URL and caption should be built (toggled by the toolbar). Maybe we can also add a translucent edit button in the top right corner of the image that opens the popover, when the image is large enough.
->
-> Image caption text is not shown.
->
-> Related to LAT-59
-
 > [!todo] LAT-60 Compare Lateral with the Markdown Guide
 > :orange_circle: P2 · S · created 2026-12-22
 >
@@ -255,7 +227,51 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
+> [!todo] LAT-58 Test and revisit how images are shown
+> :orange_circle: P2 · S · created 2026-12-22 · started 2026-12-23
+>
+> Find out what happens with images today, in the browser, on a phone and in VS Code, then decide what to improve.
+> What the code says: an image with a web address is shown. A path to a file is shown in VS Code, if the file is next to the document; on the website it becomes a placeholder with the image's text and path. An image that does not load gets the same placeholder. The path in the file is never changed (FR-27).
+> To try: large and very wide images, SVG, animated GIFs, images inside links, tables and boxes, addresses that fail or are slow, and pasting or dropping an image file. What happens with very small images like a badge? Are we treating inline images and image paragraphs differently?
+>
+> Additionally we need to work on the UI: The raw markdown is not accessible or editable. Maybe when an image is selected (clicked on), we can show a placeholder with the same dimensions in the background (to avoid other content from shifting), and display the editable raw Markdown inside.
+>
+> Display and editing of local image placeholders should have a similar UI for consistency.
+>
+> In LAT-59 a popover UI for editing URL and caption should be built (toggled by the toolbar). Maybe we can also add a translucent edit button in the top right corner of the image that opens the popover, when the image is large enough.
+>
+> Image caption text is not shown.
+>
+> Related to LAT-59
+
 ## Review
+
+> [!bug] LAT-65 Arrow up in the hash signs of a column's heading stays there
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
+> Commit `f0aa029`
+>
+> With the cursor in the hash signs of a column's heading, arrow up should move it to the end of the column before, as it does from the heading's text. Today nothing happens.
+> What the code says: the step to the line above stops at the edge of the column (`lineBeside` in `line-step.ts`). In the text the browser then moves the cursor itself; the hash signs are a field of their own, where it can't. Arrow down should have the same problem in a column that is only a heading.
+>
+> ---
+>
+> - Arrow up goes to the end of the column before: the end of its text, or the closing backticks if a code block is last. If that column is only a heading, the cursor goes into its hash signs.
+> - Arrow down had the same problem, as the card says. From the hash signs of a column that is only a heading it goes into those of the next column.
+> - With Shift, both stretch the selection into the other column.
+>
+> Tried in Chrome, Firefox and WebKit.
+
+> [!bug] LAT-64 With many people in a document, the search button covers the name on a phone
+> :white_circle: P3 · S · :robot: · created 2026-12-22 · started 2026-12-23
+> Commit `4a43de0`
+>
+> Seen with six people on an iPhone: their circles push the search button over "Lateral". Show fewer circles (staggered) and a number for the rest.
+>
+> ---
+>
+> The circles overlap, on every screen. On small screens at most three stand beside one's own, elsewhere six. If there are more people, the last circle is a number for the rest, and lists their names when the mouse is over it. On a phone, one's own circle opens the list of everyone, as before.
+>
+> Measured with up to eleven others in windows from 320 px: the buttons no longer cover the name.
 
 ## Done
 
