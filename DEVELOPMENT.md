@@ -161,6 +161,13 @@ A card names the cards it is linked to, always on both cards:
 >
 > Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
 
+> [!bug] LAT-78 A table whose rows do not fit its header is damaged when a file is opened
+> :red_circle: P1 · S · :robot: · created 2026-12-23
+>
+> Markdown wants as many cells in the first row as in the line of dashes below it. If the first row has more, as in `Text | a | b |` above `| - | - |`, it is no table, and all of it should stay text. Lateral makes a table of `a` and `b`, and puts each letter of `Text` on a line of its own. A row further down with more cells than the header loses them.
+>
+> Related to LAT-73
+
 ## Backlog M
 
 > [!bug] LAT-67 Shared documents lose the formatting of images and emoji
@@ -373,7 +380,7 @@ A card names the cards it is linked to, always on both cards:
 > | 16  | A web address is typed, then a space | Becomes a link                                                                             | Tiptap  |
 > | 17  | A file with a web address is opened  | The address is a link, as markdown has it. With the cursor in it, it shows as `[url](url)` | Lateral |
 >
-> Related to LAT-58, LAT-66, LAT-74
+> Related to LAT-58, LAT-66, LAT-74, LAT-78
 
 ## Review
 
