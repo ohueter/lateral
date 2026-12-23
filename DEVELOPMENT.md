@@ -141,41 +141,18 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-55, LAT-56, LAT-57
 
-> [!bug] LAT-39 Undo leaves text behind when markers on both sides of it go
-> :white_circle: P3 · S · :robot: · created 2026-12-21
->
-> In a shared document, type `x<sup>2</sup> y`, move the cursor away so the tags turn into formatting, then press Cmd+Z: the "2" stays. `y-tiptap` writes a changed paragraph into the shared document as one replaced stretch, from its first difference to its last (`updateYText`, with `simpleDiff`). When both tags go, the "2" between them is deleted and written anew, in a change undo does not know. The same could move what someone else types inside that stretch at the same moment.
-> Two ways out, both open: a patch to `y-tiptap` that writes each changed place on its own, or sending the marker changes into the shared document one place at a time. Tiptap's issue #8537 has the same cause with another effect.
->
-> Needed by LAT-81 · Related to LAT-37, LAT-67
-
 > [!warning] LAT-2 Publish the VS Code extension on the Marketplace
 > :orange_circle: P2 · S · created 2026-12-18
 >
 > Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
 
-> [!bug] LAT-79 Bold or italic around an image is lost on the image
+> [!bug] LAT-82 Markdown inside `<b>`, `<strong>` and `<em>` is lost
 > :orange_circle: P2 · S · :robot: · created 2026-12-23
 >
-> Read `**x ![p](p.png) z**`: the image is not bold, and once the paragraph is written again it is `**x** ![p](p.png) **z**`. In `**![p](p.png)**` the stars are gone. `[a ![p](p.png) b](u)` becomes three links. This happens to files in VS Code too, not only in shared documents. Tiptap's reader puts formatting on text only; ours adds it for emoji, and the link for images. The writer closes all formatting in front of an image, so it needs a stand-in character there, as emoji have (`model/markdown.ts`).
+> In a file, `<b>a [x](u)</b>` and `<strong>*x*</strong>` become bold, but the link and the italic inside are not read, and their characters become text: `**a \[x](u)**`. In files in VS Code too.
+> Lateral's own files can have this: Tiptap's writer uses these tags where bold or italic begins again without a space in front. A way out may be to read these tags as `<sub>` and `<kbd>` are read.
 >
-> Related to LAT-67, LAT-80
-
-> [!bug] LAT-80 Bold that begins with a link is written the wrong way round
-> :red_circle: P1 · S · :robot: · created 2026-12-23
->
-> Read `**[a *b* c](u) more**`, and once the paragraph is written again it is `[**a *b* c](u) more**`: the bold begins inside the link and ends behind it. Opened again, the bold is gone and the stars are text. It needs a link in several pieces (with italic, code or bold inside) at the start of bold, italic or struck-out text that goes on behind it. In files in VS Code too. Tiptap's writer looks only one piece ahead to decide what goes outside (`getMarksToOpenForSerialization` in `@tiptap/markdown`).
->
-> Related to LAT-67, LAT-79
-
-> [!bug] LAT-81 Bold from the toolbar cannot be undone in a shared document
-> :orange_circle: P2 · S · :robot: · created 2026-12-23
->
-> On the website, select a word, press Cmd+B, then Cmd+Z: it stays bold. The same with italic, strike and code. The stars that come with it are left out of undo and take the bold out with them, as they did with typing before LAT-37. Letting them join the undo step is one line in `inline-source-plugin.ts`, but then the text is there twice when the cursor has moved away before Cmd+Z, for the reason in LAT-39. So LAT-39 has to be fixed first.
->
-> - [ ] Needs LAT-39, undo and markers that go
->
-> Related to LAT-37, LAT-67
+> Related to LAT-80
 
 ## Backlog M
 
@@ -276,6 +253,22 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-7
 
+> [!bug] LAT-83 The title loses images, emoji and links
+> :red_circle: P1 · M · :robot: · created 2026-12-23
+>
+> The title keeps plain text only. `# ![logo](p.png) Name`, `# :tada: Hi` and `# [Name](url)` lose the image, the emoji and the link, and a title that is only an image disappears. Many READMEs begin like this.
+> To decide before **Ready**: whether the title may have images, emoji and links, or shows them as the characters in the file.
+>
+> Related to LAT-67
+
+> [!bug] LAT-84 Two people in one line can see different markers
+> :white_circle: P3 · M · :robot: · created 2026-12-23
+>
+> When two people edit the same line at the same time, one can see `**` or `[` where the other does not. Older than LAT-39 and LAT-81. The stored document is the same for both. In random tests with two people in one short line, about one round in seven ended with different markers when they took turns, and nearly half when both changed the line at once.
+> In 14 of 1,500 of these rounds, letters were lost or there twice in the file, most often after someone had typed inside a link's address. The link itself can be lost too, or be split in two with the address in both.
+>
+> Related to LAT-39
+
 ## Backlog L
 
 > [!todo] LAT-10 Edit documents without a connection
@@ -341,6 +334,67 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
+> [!bug] LAT-81 Bold from the toolbar cannot be undone in a shared document
+> :orange_circle: P2 · S · :robot: · created 2026-12-23 · started 2026-12-23
+> Commit `95ce816`
+>
+> On the website, select a word, press Cmd+B, then Cmd+Z: it stays bold. The same with italic, strike and code. The stars that come with it are left out of undo and take the bold out with them, as they did with typing before LAT-37. Letting them join the undo step is one line in `inline-source-plugin.ts`, but then the text is there twice when the cursor has moved away before Cmd+Z, for the reason in LAT-39. So LAT-39 has to be fixed first.
+>
+> - [ ] Needs LAT-39, undo and markers that go
+>
+> ---
+>
+> Bold, italic, strike and code from the toolbar or the keys can be undone, at once and after the cursor has moved away. Undo still takes back only one's own changes. Tried in Chrome, Firefox and WebKit with two people.
+>
+> Related to LAT-37, LAT-67
+
+> [!bug] LAT-39 Undo leaves text behind when markers on both sides of it go
+> :white_circle: P3 · S · :robot: · created 2026-12-21 · started 2026-12-23
+> Commit `95ce816`
+>
+> In a shared document, type `x<sup>2</sup> y`, move the cursor away so the tags turn into formatting, then press Cmd+Z: the "2" stays. `y-tiptap` writes a changed paragraph into the shared document as one replaced stretch, from its first difference to its last (`updateYText`, with `simpleDiff`). When both tags go, the "2" between them is deleted and written anew, in a change undo does not know. The same could move what someone else types inside that stretch at the same moment.
+> Two ways out, both open: a patch to `y-tiptap` that writes each changed place on its own, or sending the marker changes into the shared document one place at a time. Tiptap's issue #8537 has the same cause with another effect.
+>
+> ---
+>
+> Fixed with the first way, in the patch to `y-tiptap` (`patches/`): when markers come or go, each changed place is written on its own, and the text between them is not touched. What someone else types there at the same moment stays in place.
+>
+> Found on the way and fixed: undo next to a link could delete the rest of the line. Undo can bring back where a marker begins without where it ends, and all text behind it then counted as marker and was cleared away. Now only characters that really are a marker are read as one (`withTrueMarkers` in `shared.ts`).
+>
+> - 400 random rounds of editing and undoing: no text lost or left behind. In 7 of them the formatting next to a link was not quite as before.
+> - Two people in one line can still see different markers (LAT-84).
+>
+> Needed by LAT-81 · Related to LAT-37, LAT-67, LAT-84
+
+> [!bug] LAT-79 A link with an image between its words becomes three links
+> :orange_circle: P2 · S · :robot: · created 2026-12-23 · started 2026-12-23
+> Commit `60b0098`
+>
+> An icon inside a link, `[a ![p](p.png) b](u)`, becomes three links with the same address once the paragraph is written again. It should stay one link. In the same way `**x ![p](p.png) z**` becomes `**x** ![p](p.png) **z**`, which looks the same and only makes a needless change in the file. This happens to files in VS Code too, not only in shared documents. Tiptap's reader puts formatting on text only; ours adds it for emoji, and the link for images. The writer closes all formatting in front of an image, so it needs a stand-in character there, as emoji have (`model/markdown.ts`).
+>
+> ---
+>
+> A link with an image between its words stays one link, in tables too. An image now has a stand-in character while its line is written, as emoji have. Bold and the like around an image also stay in one piece, unless the image touches a letter, where markdown would not read it back.
+>
+> Tried in Chrome, Firefox and WebKit with two people, and by editing such a line in VS Code for the web.
+>
+> Related to LAT-67, LAT-80
+
+> [!bug] LAT-80 Bold that begins with a link is written the wrong way round
+> :red_circle: P1 · S · :robot: · created 2026-12-23 · started 2026-12-23
+> Commit `60b0098`
+>
+> Read `**[a *b* c](u) more**`, and once the paragraph is written again it is `[**a *b* c](u) more**`: the bold begins inside the link and ends behind it. Opened again, the bold is gone and the stars are text. It needs a link in several pieces (with italic, code or bold inside) at the start of bold, italic or struck-out text that goes on behind it. In files in VS Code too. Tiptap's writer looks only one piece ahead to decide what goes outside (`getMarksToOpenForSerialization` in `@tiptap/markdown`).
+>
+> ---
+>
+> What begins at the same place is now nested by its length: the longest goes outside. So `**[a *b* c](u) more**` stays as it is, also with code, strike, highlight and emoji. Tiptap's writer is given that order (`nested` in `model/markdown.ts`).
+>
+> - Tried with 1,500 random lines, old and new: 169 → 38 changed their formatting when opened again.
+> - What is left is formatting three deep, such as `**~~a *b*~~**`. It is written right, but `marked`, which reads the markdown, gets it wrong.
+>
+> Related to LAT-67, LAT-79, LAT-82
+
 > [!bug] LAT-67 Shared documents lose the formatting of images and emoji
 > :red_circle: P1 · M · :robot: · created 2026-12-23 · started 2026-12-23
 > Commits `f03c2f0`, `7ad6454`
@@ -360,7 +414,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > Tried with two people in Chrome, Firefox and WebKit, with a reload, and by uploading a file and downloading it again. Found on the way: LAT-79, LAT-80 and LAT-81.
 >
-> Related to LAT-39, LAT-58, LAT-79, LAT-80, LAT-81
+> Related to LAT-39, LAT-58, LAT-79, LAT-80, LAT-81, LAT-83
 
 ## Done
 
