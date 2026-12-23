@@ -110,7 +110,7 @@ function sourceOf(paragraph: PMNode): string {
       if (line.every((child) => child.isText && child.marks.length === 0)) return line.map((child) => child.text).join("")
       const block = schema.nodes.paragraph.create(null, Fragment.from(line)).toJSON()
       const content = { type: "doc", content: [{ type: "column", content: [block] }] }
-      return serializeMarkdown({ title: "", frontMatter: "", content }).replace(/\n+$/, "")
+      return serializeMarkdown({ title: [], frontMatter: "", content }).replace(/\n+$/, "")
     })
     .map(released)
     .join("\n")

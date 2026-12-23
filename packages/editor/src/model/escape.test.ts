@@ -4,7 +4,7 @@ import { isAddress } from "@lateral/editor/model/addresses"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
 
 const paragraph = (text: string) => ({
-  title: "",
+  title: [],
   frontMatter: "",
   content: {
     type: "doc",
@@ -22,7 +22,7 @@ test.each(["## not a heading", "# one", "- not a list", "1. not a list", "> not 
     const blocks = back.content.content?.flatMap((c) => c.content ?? []) ?? []
     expect({ md, title: back.title, types: blocks.map((b) => b.type), text: blocks[0]?.content?.[0]?.text }).toEqual({
       md,
-      title: "",
+      title: [],
       types: ["paragraph"],
       text: text,
     })
@@ -76,7 +76,7 @@ test("a box in brackets at the start of a list item does not become a task", () 
     content: [{ type: "paragraph", content: [{ type: "text", text }] }],
   })
   const doc = {
-    title: "",
+    title: [],
     frontMatter: "",
     content: {
       type: "doc",

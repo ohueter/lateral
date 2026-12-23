@@ -498,10 +498,28 @@ body {
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 2.5rem;
-  white-space: nowrap;
+  /* With `nowrap`, browsers put a non-breaking space where one is typed at the end. */
+  white-space: pre;
   text-overflow: ellipsis;
   /* The first column is centred with the title above it, not below. */
   scroll-snap-align: none;
+}
+
+/* An image in the title is as high as its line. */
+.tiptap.ProseMirror.lateral-editor > h1.lateral-title .lateral-image > :is(img, .lateral-image-note) {
+  max-height: 2rem;
+  width: auto;
+  vertical-align: middle;
+}
+
+/* Short, as a title whose first item does not fit shows nothing but "…". */
+.tiptap.ProseMirror.lateral-editor > h1.lateral-title .lateral-image-note {
+  max-width: 7rem;
+  overflow: hidden;
+  font-weight: 400;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The hint in an empty title ("Untitled"). The template places its hints

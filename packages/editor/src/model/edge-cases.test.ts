@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { JSONContent } from "@tiptap/core"
 import { describe, expect, test } from "vitest"
+import { titleText } from "@lateral/editor/model/document"
 import { isValidContent } from "@lateral/editor/extensions/schema"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
 
@@ -166,8 +167,8 @@ describe("content that used to change", () => {
 
 describe("the title", () => {
   test("is found after empty lines", () => {
-    expect(parseMarkdown("\n\n# T\n\ntext\n").title).toBe("T")
-    expect(parseMarkdown("---\na: 1\n---\n\n\n\n# T\n\ntext\n").title).toBe("T")
+    expect(titleText(parseMarkdown("\n\n# T\n\ntext\n").title)).toBe("T")
+    expect(titleText(parseMarkdown("---\na: 1\n---\n\n\n\n# T\n\ntext\n").title)).toBe("T")
   })
 })
 
@@ -189,7 +190,7 @@ describe("front matter", () => {
 
 describe("typed text that looks like markdown", () => {
   const paragraph = (...content: object[]) => ({
-    title: "",
+    title: [],
     frontMatter: "",
     content: { type: "doc", content: [{ type: "column", content: [{ type: "paragraph", content }] }] },
   })
@@ -217,7 +218,7 @@ describe("typed text that looks like markdown", () => {
 
   test("a heading that ends in # keeps it", () => {
     const doc = {
-      title: "",
+      title: [],
       frontMatter: "",
       content: {
         type: "doc",

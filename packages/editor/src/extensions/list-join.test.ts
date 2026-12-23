@@ -6,7 +6,7 @@ import { editorSchema } from "@lateral/editor/extensions/schema"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
 
 const markdownOf = (doc: PMNode) =>
-  serializeMarkdown({ title: "", frontMatter: "", content: doc.toJSON() }).trim()
+  serializeMarkdown({ title: [], frontMatter: "", content: doc.toJSON() }).trim()
 
 /** The document of `md` with the paragraph `gap` deleted, and whether lists were joined then. */
 function withoutGap(md: string) {

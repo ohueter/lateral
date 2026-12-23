@@ -29,7 +29,7 @@ function stateAt(md: string, text: string) {
 const marksAt = (md: string, text: string) => markedBlock(stateAt(md, text).selection)
 
 const markdownOf = (doc: PMNode) =>
-  serializeMarkdown({ title: "", frontMatter: "", content: doc.toJSON() }).trim()
+  serializeMarkdown({ title: [], frontMatter: "", content: doc.toJSON() }).trim()
 
 const md = [
   "Intro",

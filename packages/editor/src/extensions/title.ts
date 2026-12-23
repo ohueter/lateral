@@ -1,8 +1,8 @@
 import { Node, type JSONContent } from "@tiptap/core"
-import type { Node as PMNode } from "@tiptap/pm/model"
+import { Fragment, type Node as PMNode } from "@tiptap/pm/model"
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { COLUMN, isEmptyParagraph, isHeading, COLUMN_HEADING_LEVEL, withLastLines } from "@lateral/editor/model/columns"
-import { contentText, withoutSyntax } from "@lateral/editor/model/syntax"
+import { withoutSyntax } from "@lateral/editor/model/syntax"
 
 /**
  * The document's title, as part of the editor's text.
@@ -130,17 +130,23 @@ export function promoteTitle(tr: Transaction): boolean {
 
   // First the heading goes (it is behind the title, so the title's place
   // does not change), then its words go into the title.
-  // The title is plain text: the heading's markdown characters stay behind.
-  const text = contentText(heading)
+  const line = inOneLine(heading.content)
   if (intro.node.childCount === 1) {
     tr.replaceWith(headingPos, headingPos + heading.nodeSize, doc.type.schema.nodes.paragraph.create())
   } else {
     tr.delete(headingPos, headingPos + heading.nodeSize)
   }
-  if (text) tr.insert(1, doc.type.schema.text(text))
+  tr.insert(1, line)
   // The cursor stays at its character.
-  if (offset >= 0) tr.setSelection(TextSelection.create(tr.doc, 1 + Math.min(offset, text.length)))
+  if (offset >= 0) tr.setSelection(TextSelection.create(tr.doc, 1 + offset))
   return true
+}
+
+/** The content of a line without line breaks, which a title cannot have. */
+function inOneLine(content: Fragment): Fragment {
+  const nodes: PMNode[] = []
+  content.forEach((node) => nodes.push(node.type.name === "hardBreak" ? node.type.schema.text(" ") : node))
+  return Fragment.from(nodes)
 }
 
 /**
@@ -160,10 +166,10 @@ export function titleToBlock(
   if (!title || !isTitle(title) || !first) return null
   const { schema } = doc.type
 
-  const text = rest + title.textContent
+  const words = Fragment.from(rest ? schema.text(rest) : null).append(title.content)
   const block = schema.nodes[type].create(
     type === "heading" ? { level } : null,
-    text ? schema.text(text) : null,
+    words,
   )
   // Into the column first: it is behind the title, so the title stays put.
   const inside = first.pos + 1
@@ -180,9 +186,8 @@ export function titleToBlock(
 
 export const Title = Node.create({
   name: TITLE,
-  // Plain words: a title has no bold or links of its own.
-  content: "text*",
-  marks: "",
+  // What a heading can have, but in one line.
+  content: "(text | image | emoji | rawInline)*",
   defining: true,
   isolating: true,
   // Its Enter comes before the editor's own.
@@ -213,7 +218,7 @@ const isEmptyIntroColumn = (column: JSONContent | undefined) =>
   column?.content?.length === 1 && isEmptyParagraph(column.content[0])
 
 /** The editor's document for a stored document: the title first, then the columns. */
-export function toEditorContent(content: JSONContent, title: string): JSONContent {
+export function toEditorContent(content: JSONContent, title: JSONContent[]): JSONContent {
   let columns = content.content ?? []
   // Documents stored before the empty introduction could vanish have one.
   if (columns.length > 1 && isEmptyIntroColumn(columns[0]) && isHeading(columns[1]?.content?.[0], COLUMN_HEADING_LEVEL)) {
@@ -221,17 +226,17 @@ export function toEditorContent(content: JSONContent, title: string): JSONConten
   }
   return {
     type: "doc",
-    content: [{ type: TITLE, content: title ? [{ type: "text", text: title }] : [] }, ...withLastLines(columns)],
+    content: [{ type: TITLE, content: title }, ...withLastLines(columns)],
   }
 }
 
 /** The title and the columns of an editor document, as they are stored. */
-export function fromEditorContent(content: JSONContent): { title: string; content: JSONContent } {
+export function fromEditorContent(content: JSONContent): { title: JSONContent[]; content: JSONContent } {
   // Markdown characters that only show next to the cursor are not content.
   const children = withoutSyntax(content).content ?? []
   const title = children[0]?.type === TITLE ? children[0] : null
   return {
-    title: (title?.content ?? []).map((node) => node.text ?? "").join(""),
+    title: title?.content ?? [],
     content: { type: "doc", content: title ? children.slice(1) : children },
   }
 }

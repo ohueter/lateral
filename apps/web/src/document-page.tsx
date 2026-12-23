@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { CLOSE_CODES, KEEP_UNUSED_DAYS } from "@lateral/config/collab"
+import { titleText } from "@lateral/editor/model/document"
 import { fromSharedDocument, withLastLines, withPlainAddresses } from "@lateral/editor/model/shared-document"
 import { LateralEditor } from "@lateral/editor/ui/lateral-editor"
 import { downloadMarkdown } from "@lateral/web/files"
@@ -58,7 +59,7 @@ export function DocumentPage({ id, identity, onIdentity, onNew, onOpen, busy, ch
       withPlainAddresses(current.doc)
       withLastLines(current.doc)
       setReady(true)
-      rememberDocument(id, fromSharedDocument(current.doc).title)
+      rememberDocument(id, titleText(fromSharedDocument(current.doc).title))
     })
     provider.on("connection-close", (event: CloseEvent) => {
       if (event.code === CLOSE_CODES.unknownDocument) {

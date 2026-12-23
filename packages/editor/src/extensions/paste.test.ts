@@ -279,10 +279,10 @@ describe("the file has the characters that were pasted", () => {
     expect(fileWithCursor()).toBe(`## A\n\n${after}`)
   })
 
-  test("in the title, all of it is text", () => {
+  test("in the title, it is read as in a heading", () => {
     at("# Ti‸tle\n\ntext")
     paste("**a** ##")
-    expect(fromEditorContent(editor.getJSON()).title).toBe("Ti**a** ##tle")
+    expect(fileWithCursor()).toBe("# Ti**a** ##‸tle\n\ntext")
   })
 
   test("a pasted column takes the place of an empty title, other blocks go below it", () => {

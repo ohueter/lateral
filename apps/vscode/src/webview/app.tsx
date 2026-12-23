@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 import { WRITE_DELAY_MS } from "@lateral/config/vscode"
 import { ownColumnWidth } from "@lateral/editor/model/columns"
+import type { LateralDocument } from "@lateral/editor/model/document"
 import { readSource, type SourceFile, writeSource } from "@lateral/editor/model/write-back"
 import type { Place } from "@lateral/editor/extensions/place"
 import { UNDO_STEP_EVENT } from "@lateral/editor/extensions/undo-step"
@@ -31,17 +32,16 @@ import { vscode } from "@lateral/vscode/webview/vscode-api"
 export function App() {
   const [loaded, setLoaded] = useState<SourceFile | null>(null)
   const [place, setPlace] = useState<Place | null>(null)
-  const [newer, setNewer] = useState<{ content: JSONContent; title: string; atChange: boolean } | undefined>(
+  const [newer, setNewer] = useState<{ content: JSONContent; title: JSONContent[]; atChange: boolean } | undefined>(
     undefined,
   )
   const [images, setImages] = useState<ImageFolders | null>(null)
 
   // The newest state of the document, readable without rendering again.
   const source = useRef<SourceFile | null>(null)
-  const title = useRef("")
-  // Reads the columns from the editor. Only when they are written: it goes
+  // Reads the document from the editor. Only when they are written: it goes
   // through the whole document.
-  const readContent = useRef<(() => JSONContent) | null>(null)
+  const readContent = useRef<(() => Pick<LateralDocument, "title" | "content">) | null>(null)
   // What VS Code has, as far as this webview knows: the text it last got or sent.
   const known = useRef<string | null>(null)
   const knownWidths = useRef("[]")
@@ -53,10 +53,10 @@ export function App() {
     window.clearTimeout(timer.current)
     timer.current = undefined
     if (!source.current || !readContent.current) return
-    const content = readContent.current()
+    const { title, content } = readContent.current()
 
     const text = writeSource(source.current, {
-      title: title.current,
+      title,
       frontMatter: source.current.doc.frontMatter,
       content,
     })
@@ -112,8 +112,7 @@ export function App() {
 
       withWidths(next.doc.content, message.widths)
       source.current = next
-      title.current = next.doc.title
-      readContent.current = () => next.doc.content
+      readContent.current = () => next.doc
       knownWidths.current = JSON.stringify(message.widths)
       setPlace(message.place)
       setLoaded(next)
@@ -164,10 +163,6 @@ export function App() {
         initialPlace={place}
         onPlaceChange={(next) => vscode.postMessage({ type: "place", place: next })}
         host={vsCodeHost(images)}
-        onTitleChange={(next) => {
-          title.current = next
-          writeSoon()
-        }}
         onChange={(read) => {
           readContent.current = read
           writeSoon()

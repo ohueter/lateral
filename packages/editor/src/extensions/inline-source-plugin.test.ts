@@ -131,13 +131,14 @@ describe("the markers are in the document while the cursor is there", () => {
     expect(editor.state.doc.textContent).toBe("one two threefour")
   })
 
-  test("in the document's title nothing is read", () => {
+  test("in the document's title formatting is read as in a heading", () => {
     editing("# Title\n\ntext")
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 6)))
     type(" *x*")
     expect(editor.state.doc.firstChild?.textContent).toBe("Title *x*")
-    // Written so that it is still plain text when the file is read.
-    expect(file()).toBe("# Title \\*x*\n\ntext")
+    expect(file()).toBe("# Title *x*\n\ntext")
+    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 2)))
+    expect(editor.state.doc.firstChild?.textContent).toBe("Title x")
   })
 })
 

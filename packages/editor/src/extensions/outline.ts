@@ -1,6 +1,7 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { COLUMN } from "@lateral/editor/model/columns"
-import { contentText } from "@lateral/editor/model/syntax"
+import { titleText as plainTitle } from "@lateral/editor/model/document"
+import { contentText, withoutSyntax } from "@lateral/editor/model/syntax"
 import { isColumnHeading } from "@lateral/editor/extensions/column"
 import { isTitle } from "@lateral/editor/extensions/title"
 
@@ -31,7 +32,7 @@ export function columnHeadings(doc: PMNode): ColumnHeading[] {
 
 /** The document's title as plain text. Empty while it has none. */
 export function titleText(doc: PMNode): string {
-  return isTitle(doc.firstChild) ? doc.firstChild!.textContent.trim() : ""
+  return isTitle(doc.firstChild) ? plainTitle(withoutSyntax(doc.firstChild!.toJSON()).content ?? []) : ""
 }
 
 /**

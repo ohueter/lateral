@@ -125,7 +125,7 @@ function sourceOf(block: PMNode, content: Fragment): string {
   const known = block.type.name === "heading" ? block.type : schema.nodes.paragraph
   const node = known.create(known === block.type ? block.attrs : null, content).toJSON()
   return serializeMarkdown({
-    title: "",
+    title: [],
     frontMatter: "",
     content: { type: "doc", content: [{ type: "column", content: [node] }] },
   }).replace(/\n$/, "")
@@ -198,8 +198,8 @@ export function pasteText(state: EditorState, tr: Transaction, pasted: string): 
   }
 
   const oneLine = !text.includes("\n")
-  // The title has no formatting. All of its characters are text.
-  if (isTitle(block)) return oneLine && !(block.content.size === 0 && text.startsWith("#")) ? asTyped() : null
+  // The title is one line. More than that goes below it, and a heading into its place.
+  if (isTitle(block) && (!oneLine || (block.content.size === 0 && text.startsWith("#")))) return null
   if (oneLine) {
     if (inAddress(block.textBetween(0, $from.parentOffset, undefined, "\ufffc"))) return asTyped()
     if (insideMarker($from.nodeBefore, $from.nodeAfter)) return asTyped()

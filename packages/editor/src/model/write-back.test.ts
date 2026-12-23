@@ -105,7 +105,7 @@ describe("writing back", () => {
 
   test("a new title rewrites only the head", () => {
     const source = readSource(file)
-    const result = writeSource(source, doc(source, columns(source), "New title"))
+    const result = writeSource(source, doc(source, columns(source), [{ type: "text", text: "New title" }]))
     const cut = cutAtHeadings(file, source.doc.frontMatter.length)
     expect(result).toBe(
       "---\ntags: [a, b]\n## not a heading, front matter\n---\n\n# New title\n\nIntro with **bold** text.\n\n" +

@@ -12,7 +12,7 @@ const stateFrom = (md: string) =>
   EditorState.create({ doc: editorSchema().nodeFromJSON(parseMarkdown(md).content) })
 
 const markdownOf = (doc: PMNode) =>
-  serializeMarkdown({ title: "", frontMatter: "", content: doc.toJSON() })
+  serializeMarkdown({ title: [], frontMatter: "", content: doc.toJSON() })
 
 /** One line per column: its blocks as short labels, for easy comparing. */
 const outline = (doc: PMNode) => {

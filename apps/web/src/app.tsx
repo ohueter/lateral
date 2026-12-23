@@ -52,7 +52,7 @@ export default function App() {
           setError(created.problem)
           return
         }
-        rememberDocument(created.id, doc.title)
+        rememberDocument(created.id, editorCode.titleText(doc.title))
         navigate(documentPath(created.id))
       } catch (cause) {
         console.error(cause)

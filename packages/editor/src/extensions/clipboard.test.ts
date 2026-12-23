@@ -28,7 +28,7 @@ const md = [
 ].join("\n")
 
 // As in the editor: the title first, then the columns.
-const doc = editorSchema().nodeFromJSON(toEditorContent(parseMarkdown(md).content, "The title"))
+const doc = editorSchema().nodeFromJSON(toEditorContent(parseMarkdown(md).content, [{ type: "text", text: "The title" }]))
 
 /** The position of `text` in the document, or behind it. */
 function pos(text: string, end = false) {
@@ -72,7 +72,7 @@ describe("copying puts markdown on the clipboard", () => {
 
   test("the whole document comes with its title", () => {
     expect(markdownOfSelection(new AllSelection(doc))).toBe(`# The title\n\n${md}`)
-    const untitled = editorSchema().nodeFromJSON(toEditorContent(parseMarkdown(md).content, ""))
+    const untitled = editorSchema().nodeFromJSON(toEditorContent(parseMarkdown(md).content, []))
     expect(markdownOfSelection(new AllSelection(untitled))).toBe(md)
   })
 
@@ -107,7 +107,7 @@ describe("copying leaves the text as it was written", () => {
     "",
     "Visit www.example.net or https://example.com/a_b?c=1&d=2 now, or [this page](example.org/page).",
   ].join("\n")
-  const written = editorSchema().nodeFromJSON(toEditorContent(parseMarkdown(text).content, ""))
+  const written = editorSchema().nodeFromJSON(toEditorContent(parseMarkdown(text).content, []))
   const at = (part: string, end = false) => {
     let found = -1
     written.descendants((node, pos) => {
@@ -182,7 +182,7 @@ describe("pasting reads markdown", () => {
     const slice = sliceOfMarkdown(copied, schema)
     const column = schema.nodes.column.create(null, slice?.content)
     const back = serializeMarkdown({
-      title: "",
+      title: [],
       frontMatter: "",
       content: schema.topNodeType.create(null, column).toJSON(),
     })

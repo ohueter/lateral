@@ -121,7 +121,7 @@ function headKey(doc: Document, intro: JSONContent | null): string {
 
 /** One column, written the uniform way. */
 function columnKey(column: JSONContent): string {
-  return serializeMarkdown({ title: "", frontMatter: "", content: { type: "doc", content: [column] } })
+  return serializeMarkdown({ title: [], frontMatter: "", content: { type: "doc", content: [column] } })
 }
 
 /**
@@ -143,7 +143,7 @@ function cutSafely(text: string, doc: LateralDocument): SourceFile["parts"] {
     const alone = parseMarkdown(sectionText)
     const columns = alone.content.content ?? []
     const key = columnKey(sections[index])
-    if (alone.title || alone.frontMatter || columns.length !== 1 || columnKey(columns[0]) !== key) {
+    if (alone.title.length || alone.frontMatter || columns.length !== 1 || columnKey(columns[0]) !== key) {
       return null
     }
     parts.push({ text: sectionText, key })

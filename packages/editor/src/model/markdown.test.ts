@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest"
+import { titleText } from "@lateral/editor/model/document"
 import { editorSchema, isValidContent } from "@lateral/editor/extensions/schema"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
 import sample from "@lateral/editor/model/sample.test.md?raw"
@@ -15,8 +16,8 @@ function columnHeadings(md: string) {
 
 describe("parseMarkdown", () => {
   test("takes the first-level heading at the start as the title", () => {
-    expect(parseMarkdown("# Hello *there*\n\ntext").title).toBe("Hello there")
-    expect(parseMarkdown("text\n\n# Later").title).toBe("")
+    expect(titleText(parseMarkdown("# Hello *there*\n\ntext").title)).toBe("Hello there")
+    expect(titleText(parseMarkdown("text\n\n# Later").title)).toBe("")
   })
 
   test("splits at second-level headings, with the introduction first", () => {
@@ -37,7 +38,7 @@ describe("parseMarkdown", () => {
 
   test("keeps further first-level headings inside their column", () => {
     const doc = parseMarkdown("# T\n\n## A\n\n# Other\n\ntext")
-    expect(doc.title).toBe("T")
+    expect(titleText(doc.title)).toBe("T")
     expect(doc.content.content?.[0].content?.map((n) => n.type)).toEqual([
       "heading",
       "heading",
@@ -48,7 +49,7 @@ describe("parseMarkdown", () => {
   test("keeps front matter out of the content", () => {
     const doc = parseMarkdown("---\ntitle: x\n---\n\n# T\n")
     expect(doc.frontMatter).toBe("---\ntitle: x\n---\n")
-    expect(doc.title).toBe("T")
+    expect(titleText(doc.title)).toBe("T")
   })
 })
 

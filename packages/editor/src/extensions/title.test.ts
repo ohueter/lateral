@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import type { Node as PMNode } from "@tiptap/pm/model"
+import { prosemirrorJSONToYDoc, yXmlFragmentToProsemirrorJSON } from "@tiptap/y-tiptap"
 import { AllSelection, EditorState, TextSelection, type Transaction } from "@tiptap/pm/state"
 import { describe, expect, test } from "vitest"
+import { titleText } from "@lateral/editor/model/document"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
 import { markedBlock } from "@lateral/editor/extensions/markers"
 import { moveColumn } from "@lateral/editor/extensions/moves"
@@ -39,6 +41,11 @@ const file = (doc: PMNode) => {
   const { title, content } = fromEditorContent(doc.toJSON())
   return serializeMarkdown({ title, frontMatter: "", content }).trim()
 }
+/** The document after it was stored as a shared one. */
+const yDoc = (doc: PMNode) =>
+  editorSchema().nodeFromJSON(
+    yXmlFragmentToProsemirrorJSON(prosemirrorJSONToYDoc(editorSchema(), doc.toJSON(), "x").getXmlFragment("x")),
+  )
 const cursor = (state: EditorState) => {
   const { $head } = state.selection
   return `${$head.parent.type.name}:${$head.parent.textContent}@${$head.parentOffset}`
@@ -70,7 +77,7 @@ describe("the title is part of the document", () => {
     expect(state.doc.firstChild?.type.name).toBe("title")
     expect(state.doc.firstChild?.textContent).toBe("The title")
     const stored = fromEditorContent(state.doc.toJSON())
-    expect(stored.title).toBe("The title")
+    expect(stored.title).toEqual([{ type: "text", text: "The title" }])
     expect(stored.content.content?.map((node) => node.type)).toEqual(["column", "column"])
     expect(editorSchema().nodeFromJSON(stored.content).check()).toBeUndefined()
     expect(state.doc.check()).toBeUndefined()
@@ -170,7 +177,7 @@ describe("the introduction", () => {
     expect(columns(editing("# T\n\n## A\n\na\n\n## B").doc)).toEqual(["heading2,paragraph", "heading2,paragraph"])
     // A document stored with an empty one loses it when it is opened.
     const stored = { type: "doc", content: [{ type: "column", content: [{ type: "paragraph" }] }, ...(parseMarkdown("## A").content.content ?? [])] }
-    expect(toEditorContent(stored, "").content?.map((node) => node.type)).toEqual(["title", "column"])
+    expect(toEditorContent(stored, []).content?.map((node) => node.type)).toEqual(["title", "column"])
     // An empty document keeps its one column.
     expect(columns(editing("").doc)).toEqual(["paragraph"])
   })
@@ -264,5 +271,45 @@ describe("moving columns with a title in front", () => {
     const tr = state.tr
     expect(moveColumn(tr, 2, 1)).toBe(true)
     expect(order(state.apply(tr).doc)).toEqual(["intro", "B", "A"])
+  })
+})
+
+// LAT-83: the title kept plain text only.
+describe("images, emoji, links and formatting in the title", () => {
+  const RICH = "# ![logo](p.png) :tada: [Name](https://a.example) **b** `c` <img src=\"x\">"
+
+  test.each([
+    RICH,
+    "# ![logo](p.png)",
+    "# [![badge](b.svg)](https://a.example)",
+    "# :tada:",
+    "# a \\*b* c",
+  ])("they stay in the file: %s", (title) => {
+    const { doc } = editing(`${title}\n\ntext`)
+    expect(doc.check()).toBeUndefined()
+    expect(file(doc)).toBe(`${title}\n\ntext`)
+    expect(file(yDoc(doc))).toBe(`${title}\n\ntext`)
+  })
+
+  test("a title in two lines becomes one", () => {
+    expect(file(editing("One\ntwo\n===\n\ntext").doc)).toBe("# One two\n\ntext")
+    expect(file(editing("# One<br>two<br>\n\ntext").doc)).toBe("# One two\n\ntext")
+  })
+
+  test("they move along when a heading becomes the title, and back", () => {
+    const heading = editing(RICH.replace("#", "# T\n\n#"), undefined)
+    const state = after(heading, heading.tr.delete(1, 2))
+    expect(file(state.doc)).toBe(RICH)
+    const tr = state.tr
+    titleToBlock(tr, "paragraph", null, "#")
+    expect(file(tr.doc)).toBe(RICH.replace("# ", "#"))
+  })
+
+  test("a name for it is plain text", () => {
+    const name = (md: string) => titleText(parseMarkdown(md).title)
+    expect(name(RICH)).toBe("🎉 Name b c")
+    expect(name("# ![A logo](p.png)")).toBe("A logo")
+    expect(name("# ![](p.png)")).toBe("")
+    expect(name("text")).toBe("")
   })
 })

@@ -1,4 +1,4 @@
-import { Extension } from "@tiptap/core"
+import { Extension, type JSONContent } from "@tiptap/core"
 import { Fragment, type Node as PMNode, Slice, type Schema } from "@tiptap/pm/model"
 import { Plugin, PluginKey, type Selection } from "@tiptap/pm/state"
 import { parseMarkdownBlocks, serializeMarkdown } from "@lateral/editor/model/markdown"
@@ -29,7 +29,7 @@ export function markdownOfSelection(selection: Selection): string {
     if ($from.parent.type.spec.code) return doc.textBetween(from, to, "\n")
     const text = $from.parent.slice($from.parentOffset, $to.parentOffset).content
     const paragraph = doc.type.schema.nodes.paragraph.create(null, text)
-    return write("", { type: "doc", content: [{ type: "column", content: [paragraph.toJSON()] }] })
+    return write([], { type: "doc", content: [{ type: "column", content: [paragraph.toJSON()] }] })
   }
 
   // The selected part with all that is around it, so a list stays a list.
@@ -66,7 +66,7 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-const write = (title: string, content: Parameters<typeof serializeMarkdown>[0]["content"]) =>
+const write = (title: JSONContent[], content: Parameters<typeof serializeMarkdown>[0]["content"]) =>
   serializeMarkdown({ title, frontMatter: "", content }).replace(/\n+$/, "")
 
 /**

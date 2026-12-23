@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest"
+import { titleText } from "@lateral/editor/model/document"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
 import { TEMPLATES } from "@lateral/web/templates"
 
@@ -7,7 +8,7 @@ describe.each(TEMPLATES)("$title", (template) => {
   const doc = parseMarkdown(template.markdown, template.fileName)
 
   test("has the title the start page shows", () => {
-    expect(doc.title).toBe(template.title)
+    expect(titleText(doc.title)).toBe(template.title)
   })
 
   test("comes back unchanged", () => {

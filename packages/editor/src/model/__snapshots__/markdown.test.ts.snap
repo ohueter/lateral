@@ -6,7 +6,7 @@ title: Front
 tags: [a, b]
 ---
 
-# My Title here
+# My *Title* here
 
 Intro paragraph with **bold**, *italic*, ~~strike~~, \`code\`, [link](https://example.com "t") and ==mark==.
 

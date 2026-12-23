@@ -5,7 +5,7 @@
  * these modules, or from the editor package, except for types.
  */
 export { isValidContent } from "@lateral/editor/extensions/schema"
-export { newDocument } from "@lateral/editor/model/document"
+export { newDocument, titleText } from "@lateral/editor/model/document"
 export { parseMarkdown } from "@lateral/editor/model/markdown"
 export { DocumentPage } from "@lateral/web/document-page"
 export { readMarkdownFile } from "@lateral/web/files"

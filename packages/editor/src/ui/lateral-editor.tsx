@@ -35,6 +35,7 @@ import { Paste } from "@lateral/editor/extensions/paste"
 import { Addresses } from "@lateral/editor/extensions/addresses"
 import { PLACE_REPORT_DELAY_MS } from "@lateral/config/editor"
 import { columnForAnchor } from "@lateral/editor/model/anchors"
+import { type LateralDocument, titleText as titleOfContent } from "@lateral/editor/model/document"
 import { LinkClick, openInNewTab } from "@lateral/editor/extensions/link-click"
 import { EmojiPicker } from "@lateral/editor/extensions/emoji"
 import { CopyMarkdown } from "@lateral/editor/extensions/clipboard"
@@ -75,6 +76,8 @@ export interface Collaborative {
   user: { name: string; color: string }
 }
 
+const NO_TITLE: JSONContent[] = []
+
 interface LateralEditorProps {
   /**
    * The columns to start with. Later changes to this prop are ignored, and
@@ -82,7 +85,7 @@ interface LateralEditorProps {
    */
   initialContent?: JSONContent
   /** The title to start with. Like initialContent. */
-  initialTitle?: string
+  initialTitle?: JSONContent[]
   /**
    * A newer version of the document from elsewhere, such as the file
    * changed in a text editor next to Lateral. Each new object is brought
@@ -91,7 +94,7 @@ interface LateralEditorProps {
    * used when editing together. With `atChange` the cursor goes to what
    * changed, as after undo.
    */
-  newerContent?: { content: JSONContent; title: string; atChange?: boolean }
+  newerContent?: { content: JSONContent; title: JSONContent[]; atChange?: boolean }
   /**
    * A column's anchor, as it follows `#` in a shared document's address
    * (see model/anchors.ts): the editor opens with that column in the middle,
@@ -111,13 +114,13 @@ interface LateralEditorProps {
   /** False shows the document without letting it be changed. */
   editable?: boolean
   /**
-   * Called after every change. `read` gives the columns as they are when it
-   * is called; it goes through the whole document, so call it only when the
-   * columns are needed.
+   * Called after every change. `read` gives the document as it is when it
+   * is called; it goes through the whole of it, so call it only when it is
+   * needed.
    */
-  onChange?: (read: () => JSONContent) => void
-  /** Called with the title when it has changed. */
-  onTitleChange: (title: string) => void
+  onChange?: (read: () => Pick<LateralDocument, "title" | "content">) => void
+  /** Called with the title, as plain text for a name, when it has changed. */
+  onTitleChange?: (title: string) => void
   /** What stands at the left end of the header row, before the toolbar. */
   headerStart?: ReactNode
   /** What stands at the right end of the header row, after the toolbar. */
@@ -140,7 +143,7 @@ interface LateralEditorProps {
  */
 export function LateralEditor({
   initialContent,
-  initialTitle = "",
+  initialTitle = NO_TITLE,
   newerContent,
   openAt,
   initialPlace: initialPlaceProp,
@@ -158,7 +161,7 @@ export function LateralEditor({
   const [host] = useState<EditorHost>(() => hostProp ?? {})
   const [collaboration] = useState(collaborationProp)
   // The title as it was last reported, to report it only when it changes.
-  const reportedTitle = useRef(initialTitle)
+  const reportedTitle = useRef(titleOfContent(initialTitle))
 
   const editor = useEditor({
     extensions: [
@@ -253,11 +256,11 @@ export function LateralEditor({
     },
     onUpdate: ({ editor }) => {
       // Outside the editor, the title and the columns are kept apart.
-      onChange?.(() => fromEditorContent(editor.getJSON()).content)
+      onChange?.(() => fromEditorContent(editor.getJSON()))
       const title = titleText(editor.state.doc)
       if (title !== reportedTitle.current) {
         reportedTitle.current = title
-        onTitleChange(title)
+        onTitleChange?.(title)
       }
     },
   })

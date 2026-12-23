@@ -350,10 +350,22 @@ export function readInline(text: string): InlineToken[] {
 const FRONT_MATTER =
   /^\uFEFF?---[ \t]*\r?\n(?:(?![ \t]*\r?\n)[\s\S]*?\r?\n)?(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/
 
-function plainText(node: JSONContent): string {
-  if (node.type === "text") return node.text ?? ""
-  if (node.type === "hardBreak") return " "
-  return (node.content ?? []).map(plainText).join("")
+/** A heading's content as a title: one line, without spaces around it. */
+function titleOf(heading: JSONContent): JSONContent[] {
+  const line = (heading.content ?? []).map((node) => {
+    if (node.type === "hardBreak") return { type: "text", text: " " }
+    return node.type === "text" ? { ...node, text: node.text?.replace(/\s*\n\s*/g, " ") } : node
+  })
+  const trim = (at: number, spaces: RegExp) => {
+    for (let node = line.at(at); node?.type === "text"; node = line.at(at)) {
+      node.text = node.text?.replace(spaces, "")
+      if (node.text) return
+      line.splice(at, 1)
+    }
+  }
+  trim(0, /^\s+/)
+  trim(-1, /\s+$/)
+  return line
 }
 
 /** Reads the text of a markdown file into a Lateral document. */
@@ -369,10 +381,8 @@ export function parseMarkdown(text: string, fileName: string | null = null): Lat
   const blocks = parsed.content ?? []
 
   // A first-level heading at the very start is the document title.
-  let title = ""
-  if (isHeading(blocks[0], 1)) {
-    title = plainText(blocks.shift() as JSONContent).trim()
-  }
+  let title: JSONContent[] = []
+  if (isHeading(blocks[0], 1)) title = titleOf(blocks.shift() as JSONContent)
 
   return {
     title,
@@ -463,14 +473,8 @@ export function serializeMarkdown(
 ): string {
   const blocks = joinColumns(withoutSyntax(doc.content).content ?? [])
 
-  const title = doc.title.trim()
-  if (title) {
-    blocks.unshift({
-      type: "heading",
-      attrs: { level: 1 },
-      content: [{ type: "text", text: title }],
-    })
-  }
+  const title = titleOf({ content: withoutSyntax({ content: doc.title }).content })
+  if (title.length) blocks.unshift({ type: "heading", attrs: { level: 1 }, content: title })
 
   // Text is written with a backslash only where it needs one (see escapes.ts).
   const body = writeLean(blocks, markdown).trim()

@@ -12,7 +12,7 @@ import { parseMarkdownBlocks, serializeMarkdown } from "@lateral/editor/model/ma
 /** Reads markdown and writes it again, as a file would be. */
 const again = (md: string) =>
   serializeMarkdown({
-    title: "",
+    title: [],
     frontMatter: "",
     content: { type: "doc", content: [{ type: "column", content: parseMarkdownBlocks(md) }] },
   }).trimEnd()
@@ -138,7 +138,7 @@ describe("writing a box", () => {
       content: [{ type: "paragraph", content: [{ type: "text", text: "[!NOTE] not a box" }] }],
     }
     const md = serializeMarkdown({
-      title: "",
+      title: [],
       frontMatter: "",
       content: { type: "doc", content: [{ type: "column", content: [quote] }] },
     }).trimEnd()
@@ -157,7 +157,7 @@ describe("writing a box", () => {
       ],
     }
     const md = serializeMarkdown({
-      title: "",
+      title: [],
       frontMatter: "",
       content: { type: "doc", content: [{ type: "column", content: [box] }] },
     }).trimEnd()

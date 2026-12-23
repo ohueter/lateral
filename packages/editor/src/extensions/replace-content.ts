@@ -32,7 +32,7 @@ import { SYNTAX_MARK } from "@lateral/editor/model/syntax"
 export function replaceContent(
   state: EditorState,
   content: JSONContent,
-  title: string,
+  title: JSONContent[],
   atChange = false,
 ): Transaction | null {
   const next = state.schema.nodeFromJSON(toEditorContent(content, title))
