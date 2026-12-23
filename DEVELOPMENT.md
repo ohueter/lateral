@@ -62,19 +62,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-22
 
-> [!warning] LAT-2 Publish the VS Code extension on the Marketplace
-> :orange_circle: P2 · S · created 2026-12-18
->
-> Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
-
-> [!bug] LAT-39 Undo leaves text behind when markers on both sides of it go
-> :white_circle: P3 · S · :robot: · created 2026-12-21
->
-> In a shared document, type `x<sup>2</sup> y`, move the cursor away so the tags turn into formatting, then press Cmd+Z: the "2" stays. `y-tiptap` writes a changed paragraph into the shared document as one replaced stretch, from its first difference to its last (`updateYText`, with `simpleDiff`). When both tags go, the "2" between them is deleted and written anew, in a change undo does not know. The same could move what someone else types inside that stretch at the same moment.
-> Two ways out, both open: a patch to `y-tiptap` that writes each changed place on its own, or sending the marker changes into the shared document one place at a time. Tiptap's issue #8537 has the same cause with another effect.
->
-> Related to LAT-37, LAT-67
-
 > [!todo] LAT-61 Revisit when the introduction is shown
 > :orange_circle: P2 · S · created 2026-12-22
 >
@@ -89,6 +76,19 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-55, LAT-56, LAT-57
 
+> [!bug] LAT-39 Undo leaves text behind when markers on both sides of it go
+> :white_circle: P3 · S · :robot: · created 2026-12-21
+>
+> In a shared document, type `x<sup>2</sup> y`, move the cursor away so the tags turn into formatting, then press Cmd+Z: the "2" stays. `y-tiptap` writes a changed paragraph into the shared document as one replaced stretch, from its first difference to its last (`updateYText`, with `simpleDiff`). When both tags go, the "2" between them is deleted and written anew, in a change undo does not know. The same could move what someone else types inside that stretch at the same moment.
+> Two ways out, both open: a patch to `y-tiptap` that writes each changed place on its own, or sending the marker changes into the shared document one place at a time. Tiptap's issue #8537 has the same cause with another effect.
+>
+> Related to LAT-37, LAT-67
+
+> [!warning] LAT-2 Publish the VS Code extension on the Marketplace
+> :orange_circle: P2 · S · created 2026-12-18
+>
+> Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
+
 > [!bug] LAT-63 On an iPhone, holding a finger below a column's text jumps to the next column
 > :white_circle: P3 · S · :robot: · created 2026-12-22
 >
@@ -97,6 +97,15 @@ A card names the cards it is linked to, always on both cards:
 > Both were seen in the iOS Simulator only. It could not be reproduced on a real iPhone (2026-12-22).
 
 ## Backlog M
+
+> [!bug] LAT-67 Shared documents lose the formatting of images and emoji
+> :red_circle: P1 · M · :robot: · created 2026-12-23
+>
+> On the website, open a file with `[![build](badge.svg)](https://example.com)` and download it: the link is gone, and only `![build](badge.svg)` is left. In the same way `**Done :tada: yes**` becomes `**Done** :tada: **yes**`. The VS Code extension is not affected.
+> Cause: `y-tiptap`, which stores the document for editing together, keeps formatting on text only. Images and emoji are items between the text, and theirs is dropped.
+> Two ways out, both open: a patch to `y-tiptap`, or keeping the link and the formatting as attributes of the image and the emoji, which are stored.
+>
+> Related to LAT-39, LAT-58
 
 > [!todo] LAT-59 Toolbar tools for tables, images and boxes
 > :orange_circle: P2 · M · created 2026-12-22
@@ -129,13 +138,6 @@ A card names the cards it is linked to, always on both cards:
 > Work out one consistent design for Lateral's interface, and write it down as a small design system: colours for light and dark, type, spacing, corners, shadows and icons, and the pieces built from them, such as the toolbar, menus, the lists to pick from (emoji, box types), buttons, the list of columns and the minimap. The website and the VS Code extension use it alike.
 > Today the look is a mix: Tiptap's Simple Editor brings its own variables (`--tt-…`), Lateral adds its own (`--lateral-…`), and some pieces borrow from others (the list of box types looks like the emoji list).
 > Also design a logo, as a picture and as text. The picture today is the website's favicon (three columns on purple), also used as the VS Code extension's icon; the text is "LATERAL" in the header. The logo should work small (favicon, extension icon) and large, in light and dark.
-
-> [!idea] LAT-42 Skip what is off screen in very large documents
-> :white_circle: P3 · M · :robot: · created 2026-12-21
->
-> In a 685 kB document, more than half of the time a key takes is the browser going through all of the editor's text (see LAT-7). `content-visibility: auto` on the columns brought a key from 25 ms down to 12 ms in a quick try. But the browser then only guesses the height of columns that were never on screen, and the map, scrolling to a column and dragging rely on these heights.
->
-> Related to LAT-7
 
 > [!todo] LAT-55 Show LaTeX formulas
 > :white_circle: P3 · M · created 2026-12-22
@@ -172,14 +174,12 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-58, LAT-59
 
-> [!bug] LAT-67 Shared documents lose the formatting of images and emoji
-> :red_circle: P1 · M · :robot: · created 2026-12-23
+> [!idea] LAT-42 Skip what is off screen in very large documents
+> :white_circle: P3 · M · :robot: · created 2026-12-21
 >
-> On the website, open a file with `[![build](badge.svg)](https://example.com)` and download it: the link is gone, and only `![build](badge.svg)` is left. In the same way `**Done :tada: yes**` becomes `**Done** :tada: **yes**`. The VS Code extension is not affected.
-> Cause: `y-tiptap`, which stores the document for editing together, keeps formatting on text only. Images and emoji are items between the text, and theirs is dropped.
-> Two ways out, both open: a patch to `y-tiptap`, or keeping the link and the formatting as attributes of the image and the emoji, which are stored.
+> In a 685 kB document, more than half of the time a key takes is the browser going through all of the editor's text (see LAT-7). `content-visibility: auto` on the columns brought a key from 25 ms down to 12 ms in a quick try. But the browser then only guesses the height of columns that were never on screen, and the map, scrolling to a column and dragging rely on these heights.
 >
-> Related to LAT-39, LAT-58
+> Related to LAT-7
 
 ## Backlog L
 
@@ -195,18 +195,17 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-60
 
+> [!todo] LAT-31 Version history
+> :white_circle: P3 · L · created 2026-12-21
+>
+> Go back in time, as with Etherpad's timeline: see the document as it was, step through the changes, bring back an older state. Shared documents are Yjs documents, so this needs snapshots. They count against the 1 MB per document and the storage of the Free plan.
+
 > [!todo] LAT-11 MCP server for the web version
 > :orange_circle: P2 · L · created 2026-12-21
 >
 > Agents read and edit a shared document and show up in it with a name. See section 3 of `IDEAS.md` for the parts and the estimate. Starts with LAT-1.
 >
 > - [x] Needs LAT-1, markdown conversion in a Worker
-
-> [!todo] LAT-20 Drag smaller parts, and drop them at other levels
-> :orange_circle: P2 · L · created 2026-12-21
->
-> Today a grip moves a paragraph, or a section with its heading (FR-17, FR-18). Also move smaller parts, such as a list item, a nested item, or a paragraph in a quote or a box. And drop them at another level: as an item into a list or under another item, into or out of a quote or a box.
-> Split before **Ready**.
 
 > [!todo] LAT-12 Edit files from a GitHub repository
 > :white_circle: P3 · L · created 2026-12-18
@@ -235,10 +234,11 @@ A card names the cards it is linked to, always on both cards:
 >
 > - [ ] Needs LAT-29, sign-up and login
 
-> [!todo] LAT-31 Version history
+> [!idea] LAT-20 Drag smaller parts, and drop them at other levels
 > :white_circle: P3 · L · created 2026-12-21
 >
-> Go back in time, as with Etherpad's timeline: see the document as it was, step through the changes, bring back an older state. Shared documents are Yjs documents, so this needs snapshots. They count against the 1 MB per document and the storage of the Free plan.
+> Today a grip moves a paragraph, or a section with its heading (FR-17, FR-18). Also move smaller parts, such as a list item, a nested item, or a paragraph in a quote or a box. And drop them at another level: as an item into a list or under another item, into or out of a quote or a box.
+> Split before **Ready**.
 
 ## Ready
 
