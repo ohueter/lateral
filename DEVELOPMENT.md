@@ -349,9 +349,11 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
-> [!todo] LAT-58 Test and revisit how images are shown
-> :orange_circle: P2 · M · created 2026-12-22 · started 2026-12-23
-> Commits `77d6214`, `b115678`, `b893b51`, `db777cd`, `347ee62`, `5876e33`, `9b35a45`
+## Done
+
+> [!done]- LAT-58 Test and revisit how images are shown
+> :orange_circle: P2 · M · created 2026-12-22 · started 2026-12-23 · done 2026-12-23
+> Commits `77d6214`, `b115678`, `b893b51`, `db777cd`, `347ee62`, `5876e33`, `9b35a45`, `8987a3e`
 >
 > Find out what happens with images today, in the browser, on a phone and in VS Code, then decide what to improve.
 > What the code says: an image with a web address is shown. A path to a file is shown in VS Code, if the file is next to the document; on the website it becomes a placeholder with the image's text and path. An image that does not load gets the same placeholder. The path in the file is never changed (FR-27).
@@ -404,14 +406,16 @@ A card names the cards it is linked to, always on both cards:
 >
 > Also (`347ee62`): in VS Code, an image path that starts with `/` is looked up from the workspace folder. The caption is darker. Links that start with `/` open from there too (`5876e33`).
 >
+> A click puts the cursor at the end of the markdown for large images too (`8987a3e`). Backspace deletes the image when all of its markdown is selected (Cmd+A).
+>
 > Pasting (`9b35a45`): an address pasted into `![alt](` or `[text](` became a link and broke the markdown; it stays an address now. Text typed right behind a pasted link no longer becomes part of it. Addresses with brackets, such as `Name_(town)`, are not taken as finished at their own `)`.
 >
 > Tried in Chrome, Firefox and WebKit, the iOS Simulator, and VS Code for the web. Not tried on a real phone, or in VS Code on the desktop. In a shared document a link around an image is still lost (LAT-67).
 >
 > Related to LAT-73
 
-> [!bug] LAT-65 Arrow up in the hash signs of a column's heading stays there
-> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
+> [!done]- LAT-65 Arrow up in the hash signs of a column's heading stays there
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
 > Commit `f0aa029`
 >
 > With the cursor in the hash signs of a column's heading, arrow up should move it to the end of the column before, as it does from the heading's text. Today nothing happens.
@@ -425,8 +429,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Tried in Chrome, Firefox and WebKit.
 
-> [!bug] LAT-64 With many people in a document, the search button covers the name on a phone
-> :white_circle: P3 · S · :robot: · created 2026-12-22 · started 2026-12-23
+> [!done]- LAT-64 With many people in a document, the search button covers the name on a phone
+> :white_circle: P3 · S · :robot: · created 2026-12-22 · started 2026-12-23 · done 2026-12-23
 > Commit `4a43de0`
 >
 > Seen with six people on an iPhone: their circles push the search button over "Lateral". Show fewer circles (staggered) and a number for the rest.
@@ -436,8 +440,6 @@ A card names the cards it is linked to, always on both cards:
 > The circles overlap, on every screen. On small screens at most three stand beside one's own, elsewhere six. If there are more people, the last circle is a number for the rest, and lists their names when the mouse is over it. On a phone, one's own circle opens the list of everyone, as before.
 >
 > Measured with up to eleven others in windows from 320 px: the buttons no longer cover the name.
-
-## Done
 
 > [!done]- LAT-54 On small screens, the title bar makes room while scrolling down
 > :orange_circle: P2 · M · :robot: · created 2026-12-22 · started 2026-12-22 · done 2026-12-22
