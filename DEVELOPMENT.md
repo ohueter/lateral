@@ -244,8 +244,11 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
+## Review
+
 > [!todo] LAT-58 Test and revisit how images are shown
 > :orange_circle: P2 · M · created 2026-12-22 · started 2026-12-23
+> Commits `77d6214`, `b115678`
 >
 > Find out what happens with images today, in the browser, on a phone and in VS Code, then decide what to improve.
 > What the code says: an image with a web address is shown. A path to a file is shown in VS Code, if the file is next to the document; on the website it becomes a placeholder with the image's text and path. An image that does not load gets the same placeholder. The path in the file is never changed (FR-27).
@@ -278,8 +281,16 @@ A card names the cards it is linked to, always on both cards:
 > Fixed (`77d6214`), as both changed the file: images in paragraphs that follow each other were joined into one paragraph, and a path with spaces or a title with quotes was written so that the image was lost.
 >
 > Decided (2026-12-23): a click shows the image's markdown to edit, on top of a large image, and in the place of a small one or a placeholder. The title is the caption of an image that stands alone. The edit button comes with LAT-59.
-
-## Review
+>
+> Built:
+>
+> - A click on an image, or the left and right arrow keys, show its markdown to edit, with the link around it. Nothing moves if the image is at least 240 × 80 px, also between words. Enter or a click elsewhere takes the change over, Esc gives it up. After a click all of the text is selected, so Backspace still deletes the image.
+> - Text that is no image any more becomes ordinary text. Typed markdown becomes an image with a title of several words too.
+> - The title is the caption of an image that stands alone, and of its placeholder.
+> - An image that loads slowly says so, and one that can't be loaded says "Image not found". The text below still moves when a slow image arrives, as its size is not known before.
+> - On a phone, the field stays above the keyboard. If someone else changes the document while the field is open, what was typed stays.
+>
+> Tried in Chrome, Firefox and WebKit, the iOS Simulator, and VS Code for the web. Not tried on a real phone, or in VS Code on the desktop. In a shared document a link around an image is still lost (LAT-67).
 
 > [!bug] LAT-65 Arrow up in the hash signs of a column's heading stays there
 > :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
