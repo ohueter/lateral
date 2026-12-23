@@ -75,6 +75,17 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-28
 
+> [!todo] LAT-71 A paragraph at the end of each column
+> :orange_circle: P2 · S · created 2026-12-23
+>
+> Each column gets an empty paragraph at its end, so there is always a place to go on writing, also below a table, an image, a box or a code block. Use Tiptap's Trailing Node if it fits.
+>
+> ---
+>
+> Trailing Node is already on, as part of Tiptap's StarterKit, but does nothing here: it looks only at the end of the document, and that is always a column. To work in each column, it needs a version of its own. The file stays as it is: empty paragraphs at the end of a column are already left out when it is written.
+>
+> Related to LAT-69
+
 > [!todo] LAT-62 A table with many columns scrolls sideways
 > :white_circle: P3 · S · :robot: · created 2026-12-22
 >
@@ -129,11 +140,14 @@ A card names the cards it is linked to, always on both cards:
 > ---
 >
 > There might be a Tiptap plugin for it. A first search (2026-12-23) found none: Tiptap's Floating Menu shows on empty lines only, and Trailing Node adds a paragraph only at the end of the document.
+>
+> Related to LAT-71
 
 > [!todo] LAT-70 A menu on right click in the editor
 > :orange_circle: P2 · M · created 2026-12-23
 >
 > A right click in the editor opens a dropdown menu for creating the more complex markdown objects: links, tables, images, alert boxes, quotes and code blocks. It uses the toolbar's menus again, see LAT-59.
+> Check if Tiptap's Floating Menu, which shows on empty lines, can be used for this as well.
 >
 > ---
 >
