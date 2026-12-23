@@ -5,6 +5,7 @@ import { columnAnchor } from "@lateral/editor/model/anchors"
 import { COLUMN } from "@lateral/editor/model/columns"
 import { contentText } from "@lateral/editor/model/syntax"
 import { isColumnHeading } from "@lateral/editor/extensions/column"
+import { blocksEnd } from "@lateral/editor/extensions/last-line"
 import { dragRange, type Range } from "@lateral/editor/extensions/moves"
 
 /**
@@ -101,7 +102,7 @@ export function blockChoices(
   for (const column of columnEntries(doc)) {
     const node = doc.nodeAt(column.pos)!
     const first = column.pos + 1 + (column.introduction ? 0 : node.firstChild!.nodeSize)
-    const last = column.pos + node.nodeSize - 1
+    const last = column.pos + 1 + blocksEnd(node)
     const isOwn = column.pos === own
     start.push({ column, to: first, own: isOwn, disabled: isOwn })
     end.push({ column, to: last, own: isOwn, disabled: isOwn })

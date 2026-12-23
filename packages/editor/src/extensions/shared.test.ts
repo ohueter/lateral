@@ -17,7 +17,7 @@ import { editorSchema } from "@lateral/editor/extensions/schema"
 import { withTrueMarkers } from "@lateral/editor/extensions/shared"
 import { Title } from "@lateral/editor/extensions/title"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
-import { fromSharedDocument, toSharedDocument, withPlainAddresses } from "@lateral/editor/model/shared-document"
+import { fromSharedDocument, toSharedDocument, withLastLines, withPlainAddresses } from "@lateral/editor/model/shared-document"
 
 const editors: Editor[] = []
 afterEach(() => {
@@ -467,6 +467,48 @@ test("addresses that were links to themselves are plain text once an older docum
   shared.getMap(SHARED.meta).delete("plainAddresses")
   withPlainAddresses(shared)
   expect(file(shared)).toBe("## A\n\nsee https://example.org/a and [b](https://b.org)")
+})
+
+describe("the line at the end of a column (LAT-71)", () => {
+  const blocks = (shared: Y.Doc) =>
+    shared
+      .getXmlFragment(SHARED.content)
+      .toArray()
+      .slice(1)
+      .map((column) => (column as Y.XmlElement).toArray().map((block) => (block as Y.XmlElement).nodeName).join(" "))
+
+  test("an older document gets it once it is opened", () => {
+    const md = "text\n\n## A\n\n- item\n\n## B\n\n![p](p.png)\n\n## C\n\na ![p](p.png)\n\n## D"
+    const shared = toSharedDocument(parseMarkdown(md))
+    const all = blocks(shared)
+    expect(all).toEqual(["paragraph", "heading bulletList paragraph", "heading paragraph paragraph", "heading paragraph", "heading paragraph"])
+    for (const at of [2, 3, 5]) {
+      const column = shared.getXmlFragment(SHARED.content).get(at) as Y.XmlElement
+      column.delete(column.length - 1)
+    }
+    withLastLines(shared)
+    // Made by this version: every change has kept the lines since.
+    expect(blocks(shared)).not.toEqual(all)
+    shared.getMap(SHARED.meta).delete("lastLines")
+    withLastLines(shared)
+    expect(blocks(shared)).toEqual(all)
+    expect(file(shared)).toBe(md)
+  })
+
+  test("one fills it, the other sees one line only, and undo brings it back", async () => {
+    const { a, b, docs } = twoPeople("# T\n\n## A\n\n- item")
+    await settled()
+    a.commands.setTextSelection(a.state.doc.content.size - 2)
+    a.commands.insertContent("more")
+    await settled()
+    expect(blocks(docs[1])).toEqual(["heading bulletList paragraph"])
+    expect(file(docs[1])).toBe("# T\n\n## A\n\n- item\n\nmore")
+    expect(b.getJSON()).toEqual(a.getJSON())
+    a.commands.undo()
+    await settled()
+    expect(file(docs[1])).toBe("# T\n\n## A\n\n- item")
+    expect(blocks(docs[1])).toEqual(["heading bulletList paragraph"])
+  })
 })
 
 /** What a line can hold besides text, with formatting around it. */

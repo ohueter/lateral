@@ -1,7 +1,7 @@
 import { Node, type JSONContent } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
-import { COLUMN, isEmptyParagraph, isHeading, COLUMN_HEADING_LEVEL } from "@lateral/editor/model/columns"
+import { COLUMN, isEmptyParagraph, isHeading, COLUMN_HEADING_LEVEL, withLastLines } from "@lateral/editor/model/columns"
 import { contentText, withoutSyntax } from "@lateral/editor/model/syntax"
 
 /**
@@ -221,7 +221,7 @@ export function toEditorContent(content: JSONContent, title: string): JSONConten
   }
   return {
     type: "doc",
-    content: [{ type: TITLE, content: title ? [{ type: "text", text: title }] : [] }, ...columns],
+    content: [{ type: TITLE, content: title ? [{ type: "text", text: title }] : [] }, ...withLastLines(columns)],
   }
 }
 

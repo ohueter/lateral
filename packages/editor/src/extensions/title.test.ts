@@ -141,7 +141,7 @@ describe("the title's marker", () => {
     tr.setSelection(TextSelection.create(tr.doc, start))
     const next = after(state, tr)
     expect(file(next.doc)).toBe("## Title\n\nintro\n\n## A")
-    expect(columns(next.doc)).toEqual(["heading2,paragraph", "heading2"])
+    expect(columns(next.doc)).toEqual(["heading2,paragraph", "heading2,paragraph"])
     expect(cursor(next)).toBe("heading:Title@0")
   })
 
@@ -160,14 +160,14 @@ describe("the title's marker", () => {
     tr.setSelection(TextSelection.create(tr.doc, start + 1))
     const next = after(state, tr)
     expect(next.doc.firstChild?.textContent).toBe("")
-    expect(columns(next.doc)).toEqual(["paragraph", "heading2"])
+    expect(columns(next.doc)).toEqual(["paragraph", "heading2,paragraph"])
     expect(cursor(next)).toBe("paragraph:#Title@1")
   })
 })
 
 describe("the introduction", () => {
   test("is not there without text before the first heading", () => {
-    expect(columns(editing("# T\n\n## A\n\na\n\n## B").doc)).toEqual(["heading2,paragraph", "heading2"])
+    expect(columns(editing("# T\n\n## A\n\na\n\n## B").doc)).toEqual(["heading2,paragraph", "heading2,paragraph"])
     // A document stored with an empty one loses it when it is opened.
     const stored = { type: "doc", content: [{ type: "column", content: [{ type: "paragraph" }] }, ...(parseMarkdown("## A").content.content ?? [])] }
     expect(toEditorContent(stored, "").content?.map((node) => node.type)).toEqual(["title", "column"])
@@ -178,14 +178,14 @@ describe("the introduction", () => {
   test("Enter in the title makes it", () => {
     const state = editing("# T\n\n## A", undefined, 1)
     const next = after(state, enterIntroduction(state))
-    expect(columns(next.doc)).toEqual(["paragraph", "heading2"])
+    expect(columns(next.doc)).toEqual(["paragraph", "heading2,paragraph"])
     expect(cursor(next)).toBe("paragraph:@0")
   })
 
   test("Enter in the title goes to the one that is there", () => {
     const state = editing("# T\n\nintro\n\n## A")
     const next = after(state, enterIntroduction(state))
-    expect(columns(next.doc)).toEqual(["paragraph", "heading2"])
+    expect(columns(next.doc)).toEqual(["paragraph", "heading2,paragraph"])
     expect(cursor(next)).toBe("paragraph:intro@0")
     // Elsewhere, Enter is the editor's own.
     expect(enterIntroduction(editing("# T\n\nintro", "intro"))).toBeNull()
@@ -200,7 +200,7 @@ describe("the introduction", () => {
       if (node.type.name === "heading") heading = pos + 1
     })
     const left = after(inIntro, inIntro.tr.setSelection(TextSelection.create(inIntro.doc, heading)))
-    expect(columns(left.doc)).toEqual(["heading2"])
+    expect(columns(left.doc)).toEqual(["heading2,paragraph"])
     expect(cursor(left)).toBe("heading:A@0")
   })
 
@@ -224,7 +224,7 @@ describe("the introduction", () => {
     const state = editing("# T\n\n## A", undefined, 1)
     const inIntro = after(state, enterIntroduction(state))
     const next = after(inIntro, leaveEmptyIntroduction(inIntro, "Backspace"))
-    expect(columns(next.doc)).toEqual(["heading2"])
+    expect(columns(next.doc)).toEqual(["heading2,paragraph"])
     expect(cursor(next)).toBe("title:T@1")
   })
 
@@ -232,7 +232,7 @@ describe("the introduction", () => {
     const state = editing("# T\n\n## A", undefined, 1)
     const inIntro = after(state, enterIntroduction(state))
     const next = after(inIntro, leaveEmptyIntroduction(inIntro, "Delete"))
-    expect(columns(next.doc)).toEqual(["heading2"])
+    expect(columns(next.doc)).toEqual(["heading2,paragraph"])
     expect(cursor(next)).toBe("heading:A@0")
     // With text in it, the keys are the editor's own.
     const withText = editing("intro\n\n## A", "intro")

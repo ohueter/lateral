@@ -2,6 +2,7 @@ import { Extension } from "@tiptap/core"
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import { BLOCK_DRAG } from "@lateral/config/editor"
+import { hasLastLine } from "@lateral/editor/extensions/last-line"
 import { isColumnHeading } from "@lateral/editor/extensions/column"
 import { gripMenuRange, requestFromEvent, TOUCH_SCREEN } from "@lateral/editor/extensions/grip-menu"
 import { dragRange, moveBlocks, type Range } from "@lateral/editor/extensions/moves"
@@ -77,7 +78,11 @@ function findDropTarget(view: EditorView, x: number, y: number): DropTarget | nu
   const body = column?.querySelector(":scope > .lateral-column-body")
   if (!column || !body || !view.dom.contains(column)) return null
 
-  const blocks = blockElements(body)
+  // The empty line at the end is the end of the column, not a block.
+  const $body = view.state.doc.resolve(view.posAtDOM(body, 0))
+  const lined = hasLastLine($body.parent)
+  const all = blockElements(body)
+  const blocks = lined ? all.slice(0, -1) : all
   if (blocks.length === 0) return null
   const rects = blocks.map((el) => el.getBoundingClientRect())
 
@@ -89,7 +94,7 @@ function findDropTarget(view: EditorView, x: number, y: number): DropTarget | nu
 
   // The position comes from the block itself, not from counting elements,
   // so it stays right whatever else the editor has put between the blocks.
-  const end = view.state.doc.resolve(view.posAtDOM(body, 0)).end()
+  const end = $body.end() - (lined ? $body.parent.lastChild!.nodeSize : 0)
   const pos = index < blocks.length ? blockPos(view, blocks[index]) : end
   if (pos === null) return null
 

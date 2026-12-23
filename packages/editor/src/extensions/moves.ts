@@ -1,5 +1,6 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { Selection, TextSelection, type Transaction } from "@tiptap/pm/state"
+import { blockCount } from "@lateral/editor/extensions/last-line"
 import { firstColumnIndex, introduction } from "@lateral/editor/extensions/title"
 
 /**
@@ -18,7 +19,8 @@ export interface Range {
  * position right before a block inside a column.
  *
  * A heading takes its section along: everything up to the next heading of
- * the same or a higher level, or the end of the column.
+ * the same or a higher level, or the end of the column. The column's last
+ * line stays (see last-line.ts).
  */
 export function dragRange(doc: PMNode, pos: number): Range {
   const $pos = doc.resolve(pos)
@@ -28,7 +30,7 @@ export function dragRange(doc: PMNode, pos: number): Range {
 
   let to = pos + block.nodeSize
   if (block.type.name === "heading") {
-    for (let i = index + 1; i < column.childCount; i++) {
+    for (let i = index + 1; i < blockCount(column); i++) {
       const next = column.child(i)
       if (next.type.name === "heading" && next.attrs.level <= block.attrs.level) break
       to += next.nodeSize

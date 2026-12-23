@@ -2,6 +2,7 @@ import { Extension } from "@tiptap/core"
 import { Fragment, type Node as PMNode } from "@tiptap/pm/model"
 import { type EditorState, TextSelection, type Transaction } from "@tiptap/pm/state"
 import { COLUMN } from "@lateral/editor/model/columns"
+import { blockCount } from "@lateral/editor/extensions/last-line"
 import { firstColumnIndex } from "@lateral/editor/extensions/title"
 import { LISTS } from "@lateral/editor/extensions/list-join"
 
@@ -69,13 +70,14 @@ function linesOf(state: EditorState): Lines | null {
  * Where a block at the top level of a column goes when it moves past the
  * block above (dir -1) or below (dir 1): the position in front of that
  * block or behind it. That block may be in the column before or after.
- * null at the start or the end of the document.
+ * null at the start or the end of the document. The empty line at the end
+ * of a column (see last-line.ts) is no block.
  */
 function pastNeighbour(doc: PMNode, columnIndex: number, columnPos: number, first: number, last: number, dir: -1 | 1) {
   const column = doc.child(columnIndex)
   const start = columnPos + 1
   if (dir < 0 && first > 0) return childStart(column, start, first - 1)
-  if (dir > 0 && last < column.childCount - 1) return childStart(column, start, last + 2)
+  if (dir > 0 && last < blockCount(column) - 1) return childStart(column, start, last + 2)
   // The neighbour is in the next column over.
   const index = columnIndex + dir
   if (index < firstColumnIndex(doc) || index >= doc.childCount) return null
@@ -83,7 +85,7 @@ function pastNeighbour(doc: PMNode, columnIndex: number, columnPos: number, firs
   if (other.type.name !== COLUMN) return null
   const otherPos = dir < 0 ? columnPos - other.nodeSize : columnPos + column.nodeSize
   return dir < 0
-    ? childStart(other, otherPos + 1, other.childCount - 1)
+    ? childStart(other, otherPos + 1, blockCount(other) - 1)
     : childStart(other, otherPos + 1, 1)
 }
 

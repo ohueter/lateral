@@ -44,6 +44,22 @@ function column(blocks: JSONContent[]): JSONContent {
   return { type: COLUMN, content: blocks.length > 0 ? blocks : [emptyParagraph()] }
 }
 
+/**
+ * The columns with an empty paragraph at the end of each that does not end
+ * in text, as the editor has them (see extensions/last-line.ts).
+ */
+export function withLastLines(columns: JSONContent[]): JSONContent[] {
+  const isPicture = (node: JSONContent) => node.type === "image"
+  const isSpace = (node: JSONContent) => node.type === "text" && !node.text?.trim()
+  return columns.map((col) => {
+    const last = col.content?.at(-1)
+    const inside = last?.content ?? []
+    const pictures = inside.some(isPicture) && inside.every((node) => isPicture(node) || isSpace(node))
+    if (!last || (last.type === "paragraph" && !pictures)) return col
+    return { ...col, content: [...(col.content ?? []), emptyParagraph()] }
+  })
+}
+
 /** Groups a flat list of blocks into columns. */
 export function splitIntoColumns(blocks: JSONContent[]): JSONContent[] {
   const columns: JSONContent[][] = [[]]

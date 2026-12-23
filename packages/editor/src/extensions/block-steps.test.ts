@@ -135,11 +135,11 @@ describe("up and down", () => {
   })
 
   test("not out of the column", () => {
-    editing("# T\n\none\n\n## A\n\n- a\n- b")
+    editing("# T\n\none\n\n## A\n\n- a\n- b\n\ntwo")
     expect(beside("one", -1)).toBeNull()
     expect(beside("one", 1)).toBeNull()
     expect(beside("A", -1)).toBeNull()
-    expect(beside("b", 1)).toBeNull()
+    expect(beside("two", 1)).toBeNull()
   })
 
   test("not into a table or a code block, and not inside a table", () => {
@@ -190,10 +190,10 @@ describe("up and down through a table", () => {
   })
 
   test("not where there is no table, a code block, or another column", () => {
-    editing("one\n\ntwo\n\n| c |\n| - |\n\n```\ncode\n```\n\n## A\n\n| e |\n| - |")
+    editing("one\n\ntwo\n\n| c |\n| - |\n\n```\ncode\n```\n\n## A\n\nthree")
     expect(step("one", 1, 50)).toBe(false)
     expect(step("c", 1, 50)).toBe(false)
-    expect(step("e", 1, 50)).toBe(false)
+    expect(step("three", 1, 50)).toBe(false)
   })
 })
 
@@ -215,16 +215,18 @@ describe("up and down from the marker of a column's heading", () => {
     expect(where()).toBe("T|")
   })
 
-  test("down goes into the next column if this one is only a heading", () => {
+  test("down goes into the empty line below if the column is only a heading", () => {
     editing("## A\n\n## B\n\none")
     expect(step("A", 1)).toBe(true)
-    expect(where()).toBe("|B")
+    expect(where()).toBe("|")
+    expect(editor.state.selection.$head.index(0)).toBe(1)
   })
 
-  test("into the last cell of a table that ends the column before", () => {
+  test("into the line below a table that ends the column before", () => {
     editing("## A\n\n| c | d |\n| - | - |\n| e | f |\n\n## B")
     step("B", -1)
-    expect(where()).toBe("f|")
+    expect(where()).toBe("|")
+    expect(editor.state.selection.$head.index(0)).toBe(1)
   })
 
   test("with Shift, the selection reaches into that column", () => {

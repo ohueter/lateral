@@ -1,7 +1,9 @@
 import { Extension } from "@tiptap/core"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { type EditorState, Plugin, PluginKey, type Transaction } from "@tiptap/pm/state"
+import { Mapping } from "@tiptap/pm/transform"
 import { isColumnHeading } from "@lateral/editor/extensions/column"
+import { addLastLines, dropSpareLines } from "@lateral/editor/extensions/last-line"
 import { joinNeighbourLists } from "@lateral/editor/extensions/list-join"
 import { isFromSharedDocument, isUndoOrRemote } from "@lateral/editor/extensions/shared"
 import { dropEmptyIntroduction, firstColumnIndex, isTitle, promoteTitle, TITLE } from "@lateral/editor/extensions/title"
@@ -88,7 +90,7 @@ export const NormalizeColumns = Extension.create<NormalizeColumnsOptions>({
     return [
       new Plugin({
         key: normalizeColumnsKey,
-        appendTransaction(transactions, _oldState, newState) {
+        appendTransaction(transactions, oldState, newState) {
           // Changes from the shared document were repaired where they were
           // made. Undo there is left alone too: a repair would be a change of
           // its own, which empties the list of things to redo. A rule an undo
@@ -96,6 +98,14 @@ export const NormalizeColumns = Extension.create<NormalizeColumnsOptions>({
           const own = transactions.some((tr) => tr.docChanged && !isFromSharedDocument(tr))
           if (!own) return null
           const tr = normalizeDocument(newState.tr)
+          // Every column ends in a line to go on writing (see last-line.ts).
+          if (!transactions.some(isUndoOrRemote)) {
+            const toNow = new Mapping()
+            for (const change of [...transactions, tr]) toNow.appendMapping(change.mapping)
+            const others = (othersAt?.(newState) ?? []).map((pos) => tr.mapping.map(pos))
+            dropSpareLines(tr, oldState, toNow, others)
+          }
+          addLastLines(tr)
           return tr.docChanged ? tr : null
         },
       }),
