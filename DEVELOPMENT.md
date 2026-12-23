@@ -51,25 +51,31 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog S
 
-> [!warning] LAT-2 Publish the VS Code extension on the Marketplace
-> :orange_circle: P2 · S · created 2026-12-18
+> [!bug] LAT-64 With many people in a document, the search button covers the name on a phone
+> :white_circle: P3 · S · :robot: · created 2026-12-22
 >
-> Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
+> Seen with six people on an iPhone: their circles push the search button over "Lateral". Show fewer circles (staggered) and a number for the rest.
 
-> [!bug] LAT-39 Undo leaves text behind when markers on both sides of it go
-> :white_circle: P3 · S · :robot: · created 2026-12-21
+> [!bug] LAT-65 Arrow up in the hash signs of a column's heading stays there
+> :orange_circle: P2 · S · created 2026-12-23
 >
-> In a shared document, type `x<sup>2</sup> y`, move the cursor away so the tags turn into formatting, then press Cmd+Z: the "2" stays. `y-tiptap` writes a changed paragraph into the shared document as one replaced stretch, from its first difference to its last (`updateYText`, with `simpleDiff`). When both tags go, the "2" between them is deleted and written anew, in a change undo does not know. The same could move what someone else types inside that stretch at the same moment.
-> Two ways out, both open: a patch to `y-tiptap` that writes each changed place on its own, or sending the marker changes into the shared document one place at a time. Tiptap's issue #8537 has the same cause with another effect.
->
-> Related to LAT-37
+> With the cursor in the hash signs of a column's heading, arrow up should move it to the end of the column before, as it does from the heading's text. Today nothing happens.
+> What the code says: the step to the line above stops at the edge of the column (`lineBeside` in `line-step.ts`). In the text the browser then moves the cursor itself; the hash signs are a field of their own, where it can't. Arrow down should have the same problem in a column that is only a heading.
 
 > [!todo] LAT-58 Test and revisit how images are shown
 > :orange_circle: P2 · S · created 2026-12-22
 >
 > Find out what happens with images today, in the browser, on a phone and in VS Code, then decide what to improve.
 > What the code says: an image with a web address is shown. A path to a file is shown in VS Code, if the file is next to the document; on the website it becomes a placeholder with the image's text and path. An image that does not load gets the same placeholder. The path in the file is never changed (FR-27).
-> To try: large and very wide images, SVG, animated GIFs, images inside links, tables and boxes, addresses that fail or are slow, and pasting or dropping an image file.
+> To try: large and very wide images, SVG, animated GIFs, images inside links, tables and boxes, addresses that fail or are slow, and pasting or dropping an image file. What happens with very small images like a badge? Are we treating inline images and image paragraphs differently?
+>
+> Additionally we need to work on the UI: The raw markdown is not accessible or editable. Maybe when an image is selected (clicked on), we can show a placeholder with the same dimensions in the background (to avoid other content from shifting), and display the editable raw Markdown inside.
+>
+> Display and editing of local image placeholders should have a similar UI for consistency.
+>
+> In LAT-59 a popover UI for editing URL and caption should be built (toggled by the toolbar). Maybe we can also add a translucent edit button in the top right corner of the image that opens the popover, when the image is large enough.
+>
+> Image caption text is not shown.
 >
 > Related to LAT-59
 
@@ -83,6 +89,19 @@ A card names the cards it is linked to, always on both cards:
 > - [ ] Hacks: https://www.markdownguide.org/hacks/
 >
 > Related to LAT-22
+
+> [!warning] LAT-2 Publish the VS Code extension on the Marketplace
+> :orange_circle: P2 · S · created 2026-12-18
+>
+> Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
+
+> [!bug] LAT-39 Undo leaves text behind when markers on both sides of it go
+> :white_circle: P3 · S · :robot: · created 2026-12-21
+>
+> In a shared document, type `x<sup>2</sup> y`, move the cursor away so the tags turn into formatting, then press Cmd+Z: the "2" stays. `y-tiptap` writes a changed paragraph into the shared document as one replaced stretch, from its first difference to its last (`updateYText`, with `simpleDiff`). When both tags go, the "2" between them is deleted and written anew, in a change undo does not know. The same could move what someone else types inside that stretch at the same moment.
+> Two ways out, both open: a patch to `y-tiptap` that writes each changed place on its own, or sending the marker changes into the shared document one place at a time. Tiptap's issue #8537 has the same cause with another effect.
+>
+> Related to LAT-37
 
 > [!todo] LAT-61 Revisit when the introduction is shown
 > :orange_circle: P2 · S · created 2026-12-22
@@ -105,18 +124,20 @@ A card names the cards it is linked to, always on both cards:
 > Once, holding a word selected everything from the end of the introduction up to that word. Five more tries did not show it again.
 > Both were seen in the iOS Simulator only. It could not be reproduced on a real iPhone (2026-12-22).
 
-> [!bug] LAT-64 With many people in a document, the search button covers the name on a phone
-> :white_circle: P3 · S · :robot: · created 2026-12-22
->
-> Seen with six people on an iPhone: their circles push the search button over "Lateral". Show fewer circles and a number for the rest.
-
-> [!bug] LAT-65 Arrow up in the hash signs of a column's heading stays there
-> :orange_circle: P2 · S · created 2026-12-23
->
-> With the cursor in the hash signs of a column's heading, arrow up should move it to the end of the column before, as it does from the heading's text. Today nothing happens.
-> What the code says: the step to the line above stops at the edge of the column (`lineBeside` in `line-step.ts`). In the text the browser then moves the cursor itself; the hash signs are a field of their own, where it can't. Arrow down should have the same problem in a column that is only a heading.
-
 ## Backlog M
+
+> [!todo] LAT-59 Toolbar tools for tables, images and boxes
+> :orange_circle: P2 · M · created 2026-12-22
+>
+> Buttons in the toolbar that create a table, an image and an alert box. Today all three are made by typing or pasting markdown.
+>
+> Related to LAT-58
+
+> [!todo] LAT-19 Front matter in a view left of the first column
+> :orange_circle: P2 · M · created 2026-12-21
+>
+> Front matter is kept unchanged today, but not shown (FR-21). Show it in a view of its own to the left of the first column, where it can be read and edited, in shared documents too.
+> To decide before **Ready**: edited as YAML text, or as fields.
 
 > [!todo] LAT-32 Markdown for `Accept: text/markdown`
 > :white_circle: P3 · M · created 2026-12-21
@@ -129,12 +150,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > - [x] Needs LAT-1, markdown conversion in a Worker
 > - [x] Needs LAT-24, a column's anchor in the address
-
-> [!todo] LAT-19 Front matter in a view left of the first column
-> :orange_circle: P2 · M · created 2026-12-21
->
-> Front matter is kept unchanged today, but not shown (FR-21). Show it in a view of its own to the left of the first column, where it can be read and edited, in shared documents too.
-> To decide before **Ready**: edited as YAML text, or as fields.
 
 > [!todo] LAT-38 A design system for the app, and a logo
 > :white_circle: P3 · M · created 2026-12-21
@@ -149,13 +164,6 @@ A card names the cards it is linked to, always on both cards:
 > In a 685 kB document, more than half of the time a key takes is the browser going through all of the editor's text (see LAT-7). `content-visibility: auto` on the columns brought a key from 25 ms down to 12 ms in a quick try. But the browser then only guesses the height of columns that were never on screen, and the map, scrolling to a column and dragging rely on these heights.
 >
 > Related to LAT-7
-
-> [!todo] LAT-59 Toolbar tools for tables, images and boxes
-> :orange_circle: P2 · M · created 2026-12-22
->
-> Buttons in the toolbar that create a table, an image and an alert box. Today all three are made by typing or pasting markdown.
->
-> Related to LAT-58
 
 > [!todo] LAT-55 Show LaTeX formulas
 > :white_circle: P3 · M · created 2026-12-22
