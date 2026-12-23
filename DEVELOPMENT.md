@@ -81,14 +81,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
 
-> [!bug] LAT-82 Markdown inside `<b>`, `<strong>` and `<em>` is lost
-> :orange_circle: P2 · S · :robot: · created 2026-12-23
->
-> In a file, `<b>a [x](u)</b>` and `<strong>*x*</strong>` become bold, but the link and the italic inside are not read, and their characters become text: `**a \[x](u)**`. In files in VS Code too.
-> Lateral's own files can have this: Tiptap's writer uses these tags where bold or italic begins again without a space in front. A way out may be to read these tags as `<sub>` and `<kbd>` are read.
->
-> Related to LAT-80
-
 ## Backlog M
 
 > [!todo] LAT-59 Toolbar tools for tables, images and boxes
@@ -177,22 +169,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-7
 
-> [!bug] LAT-83 The title loses images, emoji and links
-> :red_circle: P1 · M · :robot: · created 2026-12-23
->
-> The title keeps plain text only. `# ![logo](p.png) Name`, `# :tada: Hi` and `# [Name](url)` lose the image, the emoji and the link, and a title that is only an image disappears. Many READMEs begin like this.
-> To decide before **Ready**: whether the title may have images, emoji and links, or shows them as the characters in the file.
->
-> Related to LAT-67
-
-> [!bug] LAT-84 Two people in one line can see different markers
-> :white_circle: P3 · M · :robot: · created 2026-12-23
->
-> When two people edit the same line at the same time, one can see `**` or `[` where the other does not. Older than LAT-39 and LAT-81. The stored document is the same for both. In random tests with two people in one short line, about one round in seven ended with different markers when they took turns, and nearly half when both changed the line at once.
-> In 14 of 1,500 of these rounds, letters were lost or there twice in the file, most often after someone had typed inside a link's address. The link itself can be lost too, or be split in two with the address in both.
->
-> Related to LAT-39
-
 ## Backlog L
 
 > [!todo] LAT-10 Edit documents without a connection
@@ -256,39 +232,31 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
-## Review
+> [!bug] LAT-82 Markdown inside `<b>`, `<strong>` and `<em>` is lost
+> :orange_circle: P2 · S · :robot: · created 2026-12-23 · started 2026-12-23
+>
+> In a file, `<b>a [x](u)</b>` and `<strong>*x*</strong>` become bold, but the link and the italic inside are not read, and their characters become text: `**a \[x](u)**`. In files in VS Code too.
+> Lateral's own files can have this: Tiptap's writer uses these tags where bold or italic begins again without a space in front. A way out may be to read these tags as `<sub>` and `<kbd>` are read.
+>
+> Related to LAT-80
 
-> [!todo] LAT-85 Undo by what was done, not by time
-> :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23
-> Commit `30c8c44`
+> [!bug] LAT-83 The title loses images, emoji and links
+> :red_circle: P1 · M · :robot: · created 2026-12-23 · started 2026-12-23
 >
-> Undo takes back steps as VS Code does, by the kind of edit and not by pauses in typing. Today a pause of half a second ends a step, so one undo can take back several sentences typed quickly, or almost single letters typed slowly.
+> The title keeps plain text only. `# ![logo](p.png) Name`, `# :tada: Hi` and `# [Name](url)` lose the image, the emoji and the link, and a title that is only an image disappears. Many READMEs begin like this.
+> To decide before **Ready**: whether the title may have images, emoji and links, or shows them as the characters in the file.
 >
-> A new step begins:
+> Related to LAT-67
+
+> [!bug] LAT-84 Two people in one line can see different markers
+> :white_circle: P3 · M · :robot: · created 2026-12-23 · started 2026-12-23
 >
-> - before a space behind a word, so undo goes back word by word, and each space goes with the word after it
-> - before Enter
-> - when typing changes to deleting or back, and between Backspace and Delete
-> - after the cursor was moved, by key or by click
-> - before and after pasting, and a pair typed around a selection (done in LAT-77)
-> - when the file is saved
+> When two people edit the same line at the same time, one can see `**` or `[` where the other does not. Older than LAT-39 and LAT-81. The stored document is the same for both. In random tests with two people in one short line, about one round in seven ended with different markers when they took turns, and nearly half when both changed the line at once.
+> In 14 of 1,500 of these rounds, letters were lost or there twice in the file, most often after someone had typed inside a link's address. The link itself can be lost too, or be split in two with the address in both.
 >
-> It should be the same alone, in shared documents and in VS Code. `undo-step.ts` already ends a step in all three; the half second in each of them has to go.
->
-> To find out first, for VS Code: it makes a step of every change it gets, and Lateral sends one after each pause in typing, so that the file is up to date. A pause within a word would still end a step there.
->
-> ---
->
-> Built with these rules (`undo-step.ts`), the same in shared documents and in VS Code. Pauses no longer count.
->
-> - In VS Code, Lateral says with each text it sends whether it goes on with the step before. When undo or redo ends within a step, it goes on to its end (`undo-parts.ts`), from the Edit menu too. Only undo pressed in a text view next to Lateral still stops at a pause.
-> - Someone else's changes end no step.
-> - Formatting, moving a block and deleting a word at once are steps of their own.
-> - Not taken over: VS Code also ends a step when it saves by itself, which would be a matter of time again.
->
-> Tried in Chrome, Firefox and WebKit, also with two people typing at once, and in VS Code for the web. Not yet in desktop VS Code, nor on a phone.
->
-> Related to LAT-6, LAT-77
+> Related to LAT-39
+
+## Review
 
 > [!todo] LAT-69 A plus button between paragraphs
 > :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23
@@ -330,6 +298,38 @@ A card names the cards it is linked to, always on both cards:
 > Related to LAT-69
 
 ## Done
+
+> [!done]- LAT-85 Undo by what was done, not by time
+> :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
+> Commit `30c8c44`
+>
+> Undo takes back steps as VS Code does, by the kind of edit and not by pauses in typing. Today a pause of half a second ends a step, so one undo can take back several sentences typed quickly, or almost single letters typed slowly.
+>
+> A new step begins:
+>
+> - before a space behind a word, so undo goes back word by word, and each space goes with the word after it
+> - before Enter
+> - when typing changes to deleting or back, and between Backspace and Delete
+> - after the cursor was moved, by key or by click
+> - before and after pasting, and a pair typed around a selection (done in LAT-77)
+> - when the file is saved
+>
+> It should be the same alone, in shared documents and in VS Code. `undo-step.ts` already ends a step in all three; the half second in each of them has to go.
+>
+> To find out first, for VS Code: it makes a step of every change it gets, and Lateral sends one after each pause in typing, so that the file is up to date. A pause within a word would still end a step there.
+>
+> ---
+>
+> Built with these rules (`undo-step.ts`), the same in shared documents and in VS Code. Pauses no longer count.
+>
+> - In VS Code, Lateral says with each text it sends whether it goes on with the step before. When undo or redo ends within a step, it goes on to its end (`undo-parts.ts`), from the Edit menu too. Only undo pressed in a text view next to Lateral still stops at a pause.
+> - Someone else's changes end no step.
+> - Formatting, moving a block and deleting a word at once are steps of their own.
+> - Not taken over: VS Code also ends a step when it saves by itself, which would be a matter of time again.
+>
+> Tried in Chrome, Firefox and WebKit, also with two people typing at once, and in VS Code for the web. Not yet in desktop VS Code, nor on a phone.
+>
+> Related to LAT-6, LAT-77
 
 > [!done]- LAT-77 Three backticks over a selected paragraph make a code block
 > :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
