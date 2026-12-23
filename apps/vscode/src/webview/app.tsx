@@ -5,6 +5,7 @@ import { WRITE_DELAY_MS } from "@lateral/config/vscode"
 import { ownColumnWidth } from "@lateral/editor/model/columns"
 import { readSource, type SourceFile, writeSource } from "@lateral/editor/model/write-back"
 import type { Place } from "@lateral/editor/extensions/place"
+import { UNDO_STEP_EVENT } from "@lateral/editor/extensions/undo-step"
 import type { EditorHost } from "@lateral/editor/ui/editor-host"
 import { LateralEditor } from "@lateral/editor/ui/lateral-editor"
 import { type ImageFolders, imageAddress } from "@lateral/vscode/shared/images"
@@ -135,11 +136,14 @@ export function App() {
     window.addEventListener("keydown", onKey, true)
     window.addEventListener("pointerdown", flush, true)
     window.addEventListener(HISTORY, onHistory)
+    // Where the editor says that a step ends, such as after a pair of brackets.
+    window.addEventListener(UNDO_STEP_EVENT, flush)
     document.addEventListener("visibilitychange", onHide)
     return () => {
       window.removeEventListener("keydown", onKey, true)
       window.removeEventListener("pointerdown", flush, true)
       window.removeEventListener(HISTORY, onHistory)
+      window.removeEventListener(UNDO_STEP_EVENT, flush)
       document.removeEventListener("visibilitychange", onHide)
     }
   }, [flush])

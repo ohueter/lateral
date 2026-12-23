@@ -7,6 +7,7 @@ import {
   type Transaction,
 } from "@tiptap/pm/state"
 import { isUndoOrRemote } from "@lateral/editor/extensions/shared"
+import { asOwnStep } from "@lateral/editor/extensions/undo-step"
 
 /**
  * Several cursors at once.
@@ -165,16 +166,19 @@ export function typeText(state: EditorState, text: string): Transaction | null {
   const close = PAIRS[text]
   const several = multiOf(state).extras.length > 0
   if (!several && !(close && !state.selection.empty)) return null
-  return editEach(state, (tr, range) => {
+  let wraps = false
+  const tr = editEach(state, (tr, range) => {
     const start = startOf(range)
     const end = endOf(range)
     if (close && start !== end) {
+      wraps = true
       tr.insertText(close, end).insertText(text, start)
       return { anchor: range.anchor + text.length, head: range.head + text.length }
     }
     tr.insertText(text, start, end)
     return cursor(start + text.length)
   })
+  return wraps ? asOwnStep(tr) : tr
 }
 
 /** Puts one text at each cursor, in the order of the document. */

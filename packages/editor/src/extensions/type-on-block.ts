@@ -4,6 +4,7 @@ import { findWrapping } from "@tiptap/pm/transform"
 import { serializeMarkdown } from "@lateral/editor/model/markdown"
 import { SYNTAX_MARK } from "@lateral/editor/model/syntax"
 import { endOf, place, type Range, rangesOf, startOf } from "@lateral/editor/extensions/multi-cursor"
+import { asOwnStep } from "@lateral/editor/extensions/undo-step"
 
 /**
  * Two characters that change the whole paragraph when they are typed over
@@ -48,7 +49,7 @@ export function typeOnBlocks(state: EditorState, text: string): Transaction | nu
         : { anchor: moved.map(range.anchor), head: moved.map(range.head) },
     )
   }
-  return place(tr, now, main)
+  return asOwnStep(place(tr, now, main))
 }
 
 /** Changes the paragraph at `pos`. Returns what is selected then, or null if it cannot be done. */

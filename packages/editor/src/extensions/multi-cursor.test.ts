@@ -262,6 +262,49 @@ describe("`>` over selected text makes its paragraph a quote (LAT-76)", () => {
   })
 })
 
+describe("undo", () => {
+  const back = () => undo(editor.state, editor.view.dispatch)
+
+  test("takes back one pair at a time, however quickly they were typed", () => {
+    editing("one two three")
+    selectText("two")
+    type("([*`")
+    for (const text of ["([*`two`*])", "([*two*])", "([two])", "(two)", "two"]) {
+      expect(file()).toBe(`one ${text} three`)
+      back()
+    }
+  })
+
+  test("a pair is apart from what is typed before and after it", () => {
+    editing("one two")
+    select(pos("one"))
+    type("ab")
+    selectText("two")
+    type("(")
+    type("xyz")
+    expect(file()).toBe("abone (xyz)")
+    back()
+    expect(file()).toBe("abone (two)")
+    back()
+    expect(file()).toBe("abone two")
+    back()
+    expect(file()).toBe("one two")
+  })
+
+  test("a quote too, and pairs at several cursors go together", () => {
+    editing("one a\n\none b")
+    select(pos("one"))
+    cmdD()
+    cmdD()
+    type("(>")
+    expect(file()).toBe("> (one) a\n\n> (one) b")
+    back()
+    expect(file()).toBe("(one) a\n\n(one) b")
+    back()
+    expect(file()).toBe("one a\n\none b")
+  })
+})
+
 describe("three backticks over a whole paragraph make a code block (LAT-77)", () => {
   const over = (md: string, from: string, to: string) => {
     editing(md)
