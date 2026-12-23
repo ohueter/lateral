@@ -1,5 +1,6 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state"
+import { AddMarkStep, RemoveMarkStep } from "@tiptap/pm/transform"
 import { type Decoration, DecorationSet } from "@tiptap/pm/view"
 
 /** What is drawn in one block of text, whose content begins at `start`. */
@@ -23,7 +24,7 @@ function next(tr: Transaction, set: DecorationSet, draw: Draw): DecorationSet {
   const blocks = new Map<number, PMNode>()
   tr.mapping.maps.forEach((map, i) => {
     const rest = tr.mapping.slice(i + 1)
-    map.forEach((_oldFrom, _oldTo, from, to) => {
+    const touched = (from: number, to: number) => {
       const a = Math.max(0, rest.map(from, -1) - 1)
       const b = Math.min(size, rest.map(to, 1) + 1)
       tr.doc.nodesBetween(a, b, (node, pos) => {
@@ -31,7 +32,11 @@ function next(tr: Transaction, set: DecorationSet, draw: Draw): DecorationSet {
         blocks.set(pos, node)
         return false
       })
-    })
+    }
+    map.forEach((_oldFrom, _oldTo, from, to) => touched(from, to))
+    // A change of formatting only moves nothing, so its map is empty.
+    const step = tr.steps[i]
+    if (step instanceof AddMarkStep || step instanceof RemoveMarkStep) touched(step.from, step.to)
   })
   for (const [pos, node] of blocks) {
     const from = pos + 1

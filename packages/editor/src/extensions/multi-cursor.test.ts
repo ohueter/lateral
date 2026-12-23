@@ -279,6 +279,16 @@ describe("three backticks over a whole paragraph make a code block (LAT-77)", ()
     expect(file()).toBe("one two\n\nthree")
   })
 
+  test("no backticks are drawn beside the ones that are typed", () => {
+    for (const [from, to] of [["one", "two"], ["two", "two"]]) {
+      over("one two\n\nthree", from, to)
+      type("``")
+      expect(editor.view.dom.querySelector(".lateral-md-tick-drawn")).toBeNull()
+      editor.destroy()
+    }
+    editing("one two")
+  })
+
   test("formatting and links become what the file has for them, the text stays as it is", () => {
     over("one **two** [x](u) :tada: ![p](p.png) a\\*b\\* 1 < 2", "one", "1 < 2")
     type("```")
