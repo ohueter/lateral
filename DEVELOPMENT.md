@@ -365,7 +365,7 @@ A card names the cards it is linked to, always on both cards:
 
 > [!bug] LAT-72 A paragraph's grip disappears while its menu is open
 > :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
-> Commit `714428e`
+> Commits `714428e`, `162a5f5`
 >
 > A left click on a paragraph's grip opens its menu, but the grip itself is hidden while the menu is shown. It should stay visible until the menu closes.
 >
@@ -374,6 +374,8 @@ A card names the cards it is linked to, always on both cards:
 > Cause, from the code, not tried yet: letting go of the mouse calls `stop()` in `block-drag.ts`, which also cleans up after a drag and hides the grip, right before the menu opens. Nothing shows it again until the mouse moves over a block. A right click probably has the same problem a little later: the grip hides once the mouse leaves it for the menu.
 >
 > Fixed: the grip stays beside its block until the menu closes, after a right click too, and when someone else changes the document meanwhile.
+>
+> Added after a first review: a column's grip stays in the same way.
 >
 > Tried in Chrome, Firefox and WebKit.
 >
