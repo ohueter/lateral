@@ -676,8 +676,10 @@ export const InlineSource = TiptapMark.create<{ owners: MarkerOwners }>({
           // person's typing would take that typing out of undo with them
           // (LAT-37). There they join the typing's undo step; undo then
           // brings back the markers as they were before it, which are put
-          // right afterwards as after any undo.
-          if (settled && since.text && isShared(state)) settled.setMeta("addToHistory", true)
+          // right afterwards as after any undo. The same goes for any other
+          // change of the person's, such as bold from the toolbar (LAT-81).
+          const undoable = transactions.some((tr) => tr.docChanged && tr.getMeta("addToHistory") !== false)
+          if (settled && (since.text || undoable) && isShared(state)) settled.setMeta("addToHistory", true)
           return settled
         },
 

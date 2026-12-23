@@ -3,6 +3,8 @@ import { prosemirrorJSONToYDoc, yXmlFragmentToProsemirrorJSON } from "@tiptap/y-
 import * as Y from "yjs"
 import { SHARED } from "@lateral/config/collab"
 import { editorSchema } from "@lateral/editor/extensions/schema"
+// Sets how stored text is read (see withTrueMarkers).
+import "@lateral/editor/extensions/shared"
 import { fromEditorContent, toEditorContent } from "@lateral/editor/extensions/title"
 import { isOwnAddress } from "@lateral/editor/model/addresses"
 import type { LateralDocument } from "@lateral/editor/model/document"

@@ -19,6 +19,31 @@ export function withoutSyntax(node: JSONContent): JSONContent {
   return { ...node, content }
 }
 
+const TARGET = String.raw`(?:<[^<>\n]*>|(?:\\.|[^\s()\\]|\((?:\\.|[^\s()\\])*\))*)`
+const TITLE = String.raw`(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\)))?`
+
+/** The characters a marker can have, by what it stands for: `bold`, or `link open` where the two ends differ. */
+const MARKER_FORMS: Record<string, RegExp> = {
+  bold: /^(?:\*\*|__)/,
+  italic: /^[*_]/,
+  strike: /^~~?/,
+  highlight: /^==/,
+  "code open": /^`+(?: $)?/,
+  "code close": /^ ?`+/,
+  "link open": /^\[/,
+  "link close": new RegExp(String.raw`^\]\(\s*${TARGET}${TITLE}\s*\)`),
+}
+const TAG = /^<\/?[a-z]+(?:\s[^<>]*)?>/i
+
+/** How many characters at the start of a text really are the marker they are said to be. */
+export function markerLength(text: string, kind: string, end: string): number {
+  const form = MARKER_FORMS[kind] ?? MARKER_FORMS[`${kind} ${end}`] ?? TAG
+  const found = form.exec(text)?.[0].length ?? 0
+  // An address with more brackets than the form knows.
+  if (!found && kind === "link" && end === "close" && /^\]\([^\n]*\)$/.test(text)) return text.length
+  return found
+}
+
 /** A block's text without those characters. */
 export function contentText(block: PMNode): string {
   let text = ""

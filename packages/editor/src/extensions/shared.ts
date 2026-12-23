@@ -1,7 +1,55 @@
 import type { EditorState, Transaction } from "@tiptap/pm/state"
-import { relativePositionToAbsolutePosition, ySyncPluginKey, type SyncPluginState } from "@tiptap/y-tiptap"
+import {
+  relativePositionToAbsolutePosition,
+  setTextDeltaReader,
+  ySyncPluginKey,
+  type SyncPluginState,
+  type TextDelta,
+} from "@tiptap/y-tiptap"
 import type { Awareness } from "y-protocols/awareness"
 import * as Y from "yjs"
+import { markerLength, SYNTAX_MARK } from "@lateral/editor/model/syntax"
+
+/**
+ * Takes the mark of a marker off text that is none. In a shared document a
+ * mark goes on until its end is found, and undo can bring back a beginning
+ * without its end. Everything behind it would then count as a marker, and be
+ * cleared away with the markers.
+ */
+export function withTrueMarkers(delta: TextDelta[]): TextDelta[] {
+  type Stored = { kind?: string; end?: string; owner?: number | null }
+  const markerOf = (piece: TextDelta | undefined) =>
+    typeof piece?.insert === "string" ? (piece.attributes?.[SYNTAX_MARK] as Stored | undefined) : undefined
+  if (!delta.some(markerOf)) return delta
+  const same = (a: Stored, b: Stored | undefined) => a.kind === b?.kind && a.end === b?.end && a.owner === b?.owner
+
+  const read: TextDelta[] = []
+  for (let i = 0; i < delta.length; ) {
+    const marker = markerOf(delta[i])
+    if (!marker) {
+      read.push(delta[i++])
+      continue
+    }
+    // One marker can be in several pieces, with other formatting on a part of it.
+    const pieces: TextDelta[] = []
+    while (i < delta.length && same(marker, markerOf(delta[i]))) pieces.push(delta[i++])
+    const whole = pieces.map((piece) => piece.insert as string).join("")
+    let left = markerLength(whole, marker.kind ?? "bold", marker.end ?? "open")
+    for (const piece of pieces) {
+      const text = piece.insert as string
+      const length = Math.min(left, text.length)
+      left -= length
+      if (length) read.push(length === text.length ? piece : { ...piece, insert: text.slice(0, length) })
+      if (length === text.length) continue
+      const { [SYNTAX_MARK]: _, ...attributes } = piece.attributes ?? {}
+      const rest: TextDelta = { insert: text.slice(length) }
+      if (Object.keys(attributes).length) rest.attributes = attributes
+      read.push(rest)
+    }
+  }
+  return read
+}
+setTextDeltaReader(withTrueMarkers)
 
 /**
  * Whether a change came from the shared document rather than from this

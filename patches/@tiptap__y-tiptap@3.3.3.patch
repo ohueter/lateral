@@ -1,8 +1,39 @@
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 8a2d7b2ccf6fdebdd0815433e2903da896b0acc3..5d34aad356a3765b54eef85b8609af97c0e80c36 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -259,4 +259,8 @@ interface CursorAwarenessState {
+   [key: string]: unknown;
+ }
+ export type { BindingMetadata, ColorDef, CursorAwarenessLastSelection, CursorAwarenessSelection, CursorAwarenessState, CursorPluginOptions, CursorUser, InitialProseMirrorDoc, ProsemirrorJSONMark, ProsemirrorJSONNode, ProsemirrorMapping, RelativePosition, RelativeSelection, SyncPluginOptions, SyncPluginState, UndoPluginOptions, UndoPluginState };
++/** Lateral: a piece of a stored text, as Yjs gives it. */
++export interface TextDelta { insert?: unknown; attributes?: Record<string, unknown> }
++/** Lateral: sets a function that puts the pieces of a text right when they are read. The characters have to stay. */
++export declare const setTextDeltaReader: (reader: (delta: TextDelta[]) => TextDelta[]) => void;
+ //# sourceMappingURL=index.d.ts.map
+\ No newline at end of file
 diff --git a/dist/index.js b/dist/index.js
-index d16fd4cd6e9517fab63faccf21788640bf840ca9..277803f8465923d4ddf5789715dae612b7b99276 100644
+index d16fd4cd6e9517fab63faccf21788640bf840ca9..29455796e5067b6cb16b700c6b9559972b1e9c66 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -852,6 +852,20 @@ const mergeNextYText = (text) => {
+@@ -823,9 +823,15 @@ const deleteYType = (type) => {
+ /** Wraps a thrown value in an `Error`. */
+ const toError = (value) => value instanceof Error ? value : new Error(String(value));
+ // src/lib/utils/conversion/createTextNodesFromYText.ts
++// Lateral: how the pieces of a stored text are read, for the editor and as JSON.
++let readTextDelta = (delta) => delta;
++/** Sets a function that puts the pieces of a text (`toDelta`) right when they are read. The characters have to stay. */
++const setTextDeltaReader = (reader) => {
++	readTextDelta = reader;
++};
+ const createTextNodesFromYText = (text, schema, meta, snapshot, prevSnapshot, computeYChange) => {
+ 	const contentSnapshot = getContentSnapshot(text, snapshot, prevSnapshot);
+-	const deltas = contentSnapshot !== snapshot && contentSnapshot !== void 0 ? getRemovedTextDeltas(text, contentSnapshot, computeYChange) : text.toDelta(snapshot, prevSnapshot, computeYChange);
++	const deltas = contentSnapshot !== snapshot && contentSnapshot !== void 0 ? getRemovedTextDeltas(text, contentSnapshot, computeYChange) : readTextDelta(text.toDelta(snapshot, prevSnapshot, computeYChange));
+ 	try {
+ 		return deltas.map((delta) => {
+ 			if (typeof delta.insert !== "string") throw new Error("Cannot project a Yjs text embed");
+@@ -852,6 +858,20 @@ const mergeNextYText = (text) => {
  		nextItem.delete(transaction);
  	});
  };
@@ -23,7 +54,7 @@ index d16fd4cd6e9517fab63faccf21788640bf840ca9..277803f8465923d4ddf5789715dae612
  // src/lib/utils/conversion/createNodeFromYElement.ts
  const isAbsentFromSnapshots = (type, snapshot, prevSnapshot) => snapshot !== void 0 && prevSnapshot !== void 0 && type._item !== null && !isVisible(type._item, snapshot) && !isVisible(type._item, prevSnapshot);
  const getSnapshotChildren = (el, snapshot, prevSnapshot, contentSnapshot) => {
-@@ -899,10 +913,10 @@ const createNodeFromYElement = (el, schema, meta, snapshot, prevSnapshot, comput
+@@ -899,10 +919,10 @@ const createNodeFromYElement = (el, schema, meta, snapshot, prevSnapshot, comput
  	};
  	getSnapshotChildren(el, snapshot, prevSnapshot, contentSnapshot).forEach(createChildren);
  	try {
@@ -36,7 +67,7 @@ index d16fd4cd6e9517fab63faccf21788640bf840ca9..277803f8465923d4ddf5789715dae612
  		if (cachedSingleNode === null || cachedSingleNode === void 0 ? void 0 : cachedSingleNode.eq(node)) node = cachedSingleNode;
  		if (hasSkippedChild && meta.reportInvalidContent) {
  			deleteMapping(meta.mapping, el);
-@@ -975,6 +989,7 @@ const createTypeFromElementNode = (node, meta) => {
+@@ -975,6 +995,7 @@ const createTypeFromElementNode = (node, meta) => {
  		const val = node.attrs[key];
  		if (val !== null && key !== "ychange") type.setAttribute(key, val);
  	}
@@ -44,7 +75,7 @@ index d16fd4cd6e9517fab63faccf21788640bf840ca9..277803f8465923d4ddf5789715dae612
  	type.insert(0, normalizePNodeContent(node).map((n) => createTypeFromTextOrElementNode(n, meta)));
  	meta.mapping.set(type, node);
  	return type;
-@@ -1048,12 +1063,12 @@ const mappedIdentity = (mapped, pcontent) => mapped === pcontent || mapped insta
+@@ -1048,12 +1069,12 @@ const mappedIdentity = (mapped, pcontent) => mapped === pcontent || mapped insta
  const matchNodeName = (yElement, pNode) => !(pNode instanceof Array) && yElement.nodeName === pNode.type.name;
  // src/lib/utils/reconciliation/equalYTypePNode.ts
  const equalYElementAttrs = (element, node, allowMissingDefaults) => {
@@ -59,7 +90,111 @@ index d16fd4cd6e9517fab63faccf21788640bf840ca9..277803f8465923d4ddf5789715dae612
  };
  const equalYTypePNode = (ytype, pnode, mapping, options) => {
  	if (ytype instanceof Y.XmlElement && !(pnode instanceof Array) && matchNodeName(ytype, pnode)) {
-@@ -1223,7 +1238,7 @@ const computeChildEqualityFactor = (ytype, pnode, meta) => {
+@@ -1113,6 +1134,89 @@ const ytextTrans = (ytext) => {
+ 		nAttrs
+ 	};
+ };
++// Lateral: markdown markers such as `**` are text that comes and goes with the
++// cursor. When those on both sides of a word go, only they are written, not
++// the word between them. Written anew, it would stay behind after undo.
++const markersMark = "markdownSyntax";
++/** The text without markers, and the markers in front of each of its characters and at the end. */
++const withMarkersApart = (pieces) => {
++	let text = "";
++	const markers = [""];
++	for (const piece of pieces) if (piece.isMarker) markers[markers.length - 1] += piece.text;
++	else {
++		text += piece.text;
++		for (let i = 0; i < piece.text.length; i++) markers.push("");
++	}
++	return {
++		text,
++		markers
++	};
++};
++/** The changes that make `after` of `before`, in order, with places in the text before. */
++const changesBesideMarkers = (before, after) => {
++	const { index, remove, insert } = simpleDiff(before.text, after.text);
++	const stretch = ({ text, markers }, from, to) => {
++		let all = markers[from];
++		for (let i = from; i < to; i++) all += text[i] + markers[i + 1];
++		return all;
++	};
++	const changes = [];
++	let at = 0;
++	const compare = (old, now) => {
++		if (old !== now) {
++			const change = simpleDiff(old, now);
++			changes.push({
++				...change,
++				index: at + change.index
++			});
++		}
++		at += old.length;
++	};
++	for (let i = 0; i < index; i++) {
++		compare(before.markers[i], after.markers[i]);
++		at += 1;
++	}
++	compare(stretch(before, index, index + remove), stretch(after, index, index + insert.length));
++	for (let i = index + remove; i < before.text.length; i++) {
++		at += 1;
++		compare(before.markers[i + 1], after.markers[i + 1 - remove + insert.length]);
++	}
++	return changes;
++};
++/** How much a list of changes writes anew: text that is no marker counts first, then everything. */
++const weigh = (changes, before, after) => {
++	const flags = (pieces) => pieces.flatMap(({ text, isMarker }) => Array(text.length).fill(isMarker ? 0 : 1));
++	const [old, now] = [flags(before), flags(after)];
++	const count = (list, from, to) => list.slice(from, to).reduce((sum, one) => sum + one, 0);
++	let text = 0;
++	let all = 0;
++	let moved = 0;
++	for (const { index, remove, insert } of changes) {
++		text += count(old, index, index + remove) + count(now, index + moved, index + moved + insert.length);
++		all += remove + insert.length;
++		moved += insert.length - remove;
++	}
++	return {
++		text,
++		all
++	};
++};
++/** One replaced stretch, or several small changes where that leaves more of the text alone. */
++const textChanges = (ytext, str, ptexts, next) => {
++	const whole = [simpleDiff(str, next)];
++	const before = readTextDelta(ytext.toDelta()).map(({ insert, attributes }) => ({
++		text: insert,
++		isMarker: Object.keys(attributes !== null && attributes !== void 0 ? attributes : {}).some((name) => yattr2markname(name) === markersMark)
++	}));
++	const after = ptexts.map(({ text, marks }) => ({
++		text,
++		isMarker: marks.some((mark) => mark.type.name === markersMark)
++	}));
++	if (![...before, ...after].some(({ isMarker }) => isMarker) || before.some(({ text }) => typeof text !== "string")) return whole;
++	const apart = changesBesideMarkers(withMarkersApart(before), withMarkersApart(after));
++	const [a, b] = [weigh(apart, before, after), weigh(whole, before, after)];
++	return a.text < b.text || a.text === b.text && a.all < b.all ? apart : whole;
++};
+ // src/lib/utils/reconciliation/updateYText.ts
+ const updateYText = (ytext, ptexts, meta) => {
+ 	meta.mapping.set(ytext, ptexts);
+@@ -1124,9 +1228,10 @@ const updateYText = (ytext, ptexts, meta) => {
+ 			attributes: Object.assign({}, nAttrs, marksToAttributes(p.marks, meta))
+ 		};
+ 	});
+-	const { insert, remove, index } = simpleDiff(str, content.map((c) => c.insert).join(""));
+-	ytext.delete(index, remove);
+-	ytext.insert(index, insert);
++	for (const { insert, remove, index } of textChanges(ytext, str, ptexts, content.map((c) => c.insert).join("")).reverse()) {
++		ytext.delete(index, remove);
++		ytext.insert(index, insert);
++	}
+ 	ytext.applyDelta(content.map((c) => ({
+ 		retain: c.insert.length,
+ 		attributes: c.attributes
+@@ -1223,7 +1328,7 @@ const computeChildEqualityFactor = (ytype, pnode, meta) => {
  };
  // src/lib/utils/reconciliation/updateYElementAttributes.ts
  const updateYElementAttributes = (element, node, mapped) => {
@@ -68,7 +203,7 @@ index d16fd4cd6e9517fab63faccf21788640bf840ca9..277803f8465923d4ddf5789715dae612
  	const { attrs } = node;
  	for (const key in attrs) {
  		var _node$type$spec$attrs;
-@@ -1238,6 +1253,9 @@ const updateYElementAttributes = (element, node, mapped) => {
+@@ -1238,6 +1343,9 @@ const updateYElementAttributes = (element, node, mapped) => {
  		element.setAttribute(key, value);
  	}
  	for (const key in previous) if (attrs[key] === void 0) element.removeAttribute(key);
@@ -78,7 +213,16 @@ index d16fd4cd6e9517fab63faccf21788640bf840ca9..277803f8465923d4ddf5789715dae612
  };
  // src/lib/utils/reconciliation/updateYFragment.ts
  /** Updates a Yjs XML fragment to match a ProseMirror node while preserving mapped children. */
-@@ -1996,8 +2014,9 @@ function yXmlFragmentToProsemirrorJSON(xmlFragment) {
+@@ -1980,7 +2088,7 @@ function yXmlFragmentToProsemirrorJSON(xmlFragment) {
+ 	const items = xmlFragment.toArray();
+ 	const serialize = (item) => {
+ 		let response;
+-		if (item instanceof Y.XmlText) response = item.toDelta().map((d) => {
++		if (item instanceof Y.XmlText) response = readTextDelta(item.toDelta()).map((d) => {
+ 			const text = {
+ 				type: "text",
+ 				text: d.insert
+@@ -1996,8 +2104,9 @@ function yXmlFragmentToProsemirrorJSON(xmlFragment) {
  		});
  		else if (item instanceof Y.XmlElement) {
  			response = { type: item.nodeName };
@@ -89,3 +233,11 @@ index d16fd4cd6e9517fab63faccf21788640bf840ca9..277803f8465923d4ddf5789715dae612
  			const children = item.toArray();
  			if (children.length) response.content = children.map(serialize).flat();
  		} else error.unexpectedCase();
+@@ -2061,6 +2170,6 @@ const initProseMirrorDoc = (yXmlFragment, schema) => {
+ 		mapping: meta.mapping
+ 	};
+ };
+-export { ProsemirrorBinding, absolutePositionToRelativePosition, createDecorations, defaultAwarenessStateFilter, defaultCursorBuilder, defaultDeleteFilter, defaultProtectedNodes, defaultSelectionBuilder, findAbsolutePositionAfterStructuralChange, getRelativeSelection, initProseMirrorDoc, isMisresolvedAfterStructuralChange, isMisresolvedTextPosition, isStructuralTransaction, isVisible, prosemirrorJSONToYDoc, prosemirrorJSONToYXmlFragment, prosemirrorToYDoc, prosemirrorToYXmlFragment, redo, relativePositionToAbsolutePosition, setMeta, undo, updateYFragment, yCursorPlugin, yCursorPluginKey, yDocToProsemirror, yDocToProsemirrorJSON, ySyncPlugin, ySyncPluginKey, yUndoPlugin, yUndoPluginKey, yXmlFragmentToProseMirrorFragment, yXmlFragmentToProseMirrorRootNode, yXmlFragmentToProsemirror, yXmlFragmentToProsemirrorJSON };
++export { ProsemirrorBinding, absolutePositionToRelativePosition, createDecorations, defaultAwarenessStateFilter, defaultCursorBuilder, defaultDeleteFilter, defaultProtectedNodes, defaultSelectionBuilder, findAbsolutePositionAfterStructuralChange, getRelativeSelection, initProseMirrorDoc, isMisresolvedAfterStructuralChange, isMisresolvedTextPosition, isStructuralTransaction, isVisible, prosemirrorJSONToYDoc, prosemirrorJSONToYXmlFragment, prosemirrorToYDoc, prosemirrorToYXmlFragment, redo, relativePositionToAbsolutePosition, setMeta, setTextDeltaReader, undo, updateYFragment, yCursorPlugin, yCursorPluginKey, yDocToProsemirror, yDocToProsemirrorJSON, ySyncPlugin, ySyncPluginKey, yUndoPlugin, yUndoPluginKey, yXmlFragmentToProseMirrorFragment, yXmlFragmentToProseMirrorRootNode, yXmlFragmentToProsemirror, yXmlFragmentToProsemirrorJSON };
+ 
+ //# sourceMappingURL=index.js.map

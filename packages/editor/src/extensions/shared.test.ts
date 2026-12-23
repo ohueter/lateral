@@ -14,6 +14,7 @@ import { MarkdownMarks } from "@lateral/editor/extensions/markdown-marks"
 import { moveColumn } from "@lateral/editor/extensions/moves"
 import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
 import { editorSchema } from "@lateral/editor/extensions/schema"
+import { withTrueMarkers } from "@lateral/editor/extensions/shared"
 import { Title } from "@lateral/editor/extensions/title"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
 import { fromSharedDocument, toSharedDocument, withPlainAddresses } from "@lateral/editor/model/shared-document"
@@ -186,6 +187,141 @@ describe("editing together", () => {
     while (a.can().undo()) a.commands.undo()
     await settled()
     expect(paragraphWith(a, "First")).toBe("First")
+  })
+
+  // The markers go when the cursor does, in a change that undo leaves out.
+  // The text between them has to stay the text that was typed (LAT-39).
+  test.each([
+    ["superscript", "x<sup>2</sup> y", "x<sup>2</sup> y"],
+    ["bold at the end", "**bold**", "**bold**"],
+    ["a link", "[li](https://e.org)", "[li](https://e.org)"],
+    ["bold in italic", "*a **b** c*", "*a **b** c*"],
+    ["two in a line", "**a** and **b**", "**a** and **b**"],
+  ])("undo takes back typed %s after the cursor has moved away (LAT-39)", async (_name, typed, written) => {
+    const { a, docs } = twoPeople("# Plan\n\n## One\n\nFirst\n\nEnd")
+    await settled()
+    const before = file(docs[0])
+    cursorAtEndOf(a, "First")
+    for (const character of ` ${typed}`) a.commands.insertContent(character)
+    cursorAtEndOf(a, "End")
+    await settled()
+    expect(file(docs[1])).toBe(before.replace("First", `First ${written}`))
+    while (a.can().undo()) a.commands.undo()
+    await settled()
+    expect(file(docs[1])).toBe(before)
+    while (a.can().redo()) a.commands.redo()
+    await settled()
+    expect(file(docs[0])).toBe(file(docs[1]))
+    expect(a.state.doc.textContent.match(/First/g)).toHaveLength(1)
+  })
+
+  // Undo brings back the beginning of a marker's mark without its end. What
+  // is behind it is no marker, and must not go with the markers.
+  test("undo next to a link takes no text away", async () => {
+    const { a, docs } = twoPeople("# Plan\n\nsix [seven](u) `eight` nine\n\nEnd")
+    await settled()
+    const before = file(docs[0])
+    cursorIn(a, "eight", 3)
+    cursorIn(a, "six ", 4)
+    for (const character of "**k**") a.commands.insertContent(character)
+    await settled()
+    cursorIn(a, "six ", 3)
+    await settled()
+    expect(file(docs[0])).toContain("six **k**[seven](u) `eight` nine")
+    while (a.can().undo()) a.commands.undo()
+    await settled()
+    expect(file(docs[0])).toBe(before)
+  })
+
+  test("only real markers are read as markers", () => {
+    const piece = (insert: string, kind: string, end: string, more = {}) => ({
+      insert,
+      attributes: { markdownSyntax: { kind, end, owner: 1 }, ...more },
+    })
+    // Whole markers stay, also in several pieces.
+    for (const whole of [
+      [piece("**", "bold", "open")],
+      [piece("__", "bold", "close")],
+      [piece("`` ", "code", "open")],
+      [piece(" ``", "code", "close")],
+      [piece("<sup>", "superscript", "open")],
+      [piece("</kbd>", "kbd", "close")],
+      [piece("](https://e.org/a_(b))", "link", "close")],
+      [piece('](<a b> "t (u)")', "link", "close")],
+      [piece("](a(b(c)))", "link", "close")],
+      [piece("]", "link", "close"), piece("(u", "link", "close", { italic: {} }), piece(")", "link", "close")],
+    ]) {
+      expect(withTrueMarkers(whole)).toEqual(whole)
+    }
+    expect(withTrueMarkers([piece("**seven", "bold", "open", { bold: {} })])).toEqual([
+      piece("**", "bold", "open", { bold: {} }),
+      { insert: "seven", attributes: { bold: {} } },
+    ])
+    expect(withTrueMarkers([piece("](u) and (more)", "link", "close")])).toEqual([
+      piece("](u)", "link", "close"),
+      { insert: " and (more)" },
+    ])
+    expect(withTrueMarkers([piece("` a", "code", "open")])).toEqual([piece("`", "code", "open"), { insert: " a" }])
+  })
+
+  test("what one types between markers stays in place when the other's cursor leaves", async () => {
+    const { a, b, docs, apart } = twoPeople("# Plan\n\nx **bold word** y\n\nEnd")
+    await settled()
+    cursorIn(a, "bold word", 4)
+    expect(aroundCursor(a)).toBe("x **bold| word** y")
+    const together = apart()
+    cursorAtEndOf(a, "End")
+    cursorIn(b, "bold word", 4)
+    b.commands.insertContent(" new")
+    together()
+    await settled()
+    for (const doc of docs) expect(file(doc)).toBe("# Plan\n\nx **bold new word** y\n\nEnd")
+  })
+
+  test.each(
+    ["bold", "italic", "strike", "code"].flatMap((mark) => [
+      [mark, "at once", false] as const,
+      [mark, "after the cursor has moved away", true] as const,
+    ]),
+  )("undo takes back %s given to selected text %s (LAT-81)", async (mark, _when, away) => {
+    const { a, b, docs } = twoPeople("# Plan\n\nOne two :tada: three\n\nEnd")
+    await settled()
+    const before = file(docs[0])
+    cursorIn(a, "One two ", 4)
+    const from = a.state.selection.from
+    a.chain().setTextSelection({ from, to: from + 3 }).toggleMark(mark).run()
+    if (away) cursorAtEndOf(a, "End")
+    await settled()
+    const formatted = file(docs[1])
+    expect(formatted).not.toBe(before)
+    a.commands.undo()
+    await settled()
+    expect(file(docs[1])).toBe(before)
+    expect(a.can().undo()).toBe(false)
+    a.commands.redo()
+    await settled()
+    expect(file(docs[1])).toBe(formatted)
+    expect(b.getJSON()).toEqual(a.getJSON())
+  })
+
+  test("undo takes back typing and bold one after the other", async () => {
+    const { a, docs } = twoPeople("# Plan\n\nOne two three\n\nEnd")
+    await settled()
+    cursorIn(a, "One two three", 7)
+    a.commands.insertContent("s")
+    // Long enough for a step of its own.
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    const from = a.state.selection.from - 4
+    a.chain().setTextSelection({ from, to: from + 4 }).toggleBold().run()
+    cursorAtEndOf(a, "End")
+    await settled()
+    expect(file(docs[1])).toContain("One **twos** three")
+    a.commands.undo()
+    await settled()
+    expect(file(docs[1])).toContain("One twos three")
+    a.commands.undo()
+    await settled()
+    expect(file(docs[1])).toContain("One two three")
   })
 
   test("moving the cursor past markers adds nothing to undo", async () => {

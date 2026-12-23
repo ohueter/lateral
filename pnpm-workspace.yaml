@@ -20,4 +20,7 @@ patchedDependencies:
   # Once https://github.com/ueberdosis/tiptap/pull/9088 is released, see
   # whether it can go: the tests are in shared.test.ts. It keeps the
   # formatting in an attribute named `ymarks`, and so do our documents.
+  # It also writes markers that come and go as changes of their own, so undo
+  # leaves the text between them alone (LAT-39), and lets us put the pieces
+  # of a stored text right when they are read (`setTextDeltaReader`).
   '@tiptap/y-tiptap@3.3.3': patches/@tiptap__y-tiptap@3.3.3.patch
