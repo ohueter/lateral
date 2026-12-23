@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react"
 import type { Awareness } from "y-protocols/awareness"
+import { PEOPLE_BADGES } from "@lateral/config/web"
+import { useMediaQuery } from "@lateral/editor/hooks/use-media-query"
+import { SMALL_SCREEN } from "@lateral/editor/ui/breakpoints"
 import { COLORS, type Identity, initials } from "@lateral/web/identity"
 import { Popover } from "@lateral/web/popover"
 
@@ -54,22 +57,35 @@ interface PeopleProps {
 }
 
 /**
- * Who is there, as round badges. One's own badge opens a panel to change
+ * How many of the others get a badge of their own where there is room for
+ * `room` badges. If not all fit, the last one is a number for the rest.
+ */
+export const shownBadges = (others: number, room: number) => (others <= room ? others : room - 1)
+
+/**
+ * Who is there, as round badges that overlap a little. One's own badge opens a panel to change
  * one's name and colour.
  */
 export function People({ awareness, identity, onIdentity }: PeopleProps) {
   const people = usePeople(awareness)
   const others = people.filter((person) => person.clientId !== awareness.clientID)
+  const small = useMediaQuery(SMALL_SCREEN)
+  const shown = shownBadges(others.length, small ? PEOPLE_BADGES.small : PEOPLE_BADGES.large)
+  const rest = others.slice(shown)
   const [name, setName] = useState(identity.name)
 
   return (
-    <div className="flex items-center gap-1">
-      {others.slice(0, 5).map((person) => (
-        <span key={person.clientId} title={person.name} className="flex">
+    <div className="lateral-people">
+      {others.slice(0, shown).map((person) => (
+        <span key={person.clientId} title={person.name}>
           <Badge person={person} />
         </span>
       ))}
-      {others.length > 5 && <span className="text-xs opacity-70">+{others.length - 5}</span>}
+      {rest.length > 0 && (
+        <span className="lateral-badge is-rest" title={rest.map((person) => person.name).join(", ")}>
+          +{rest.length}
+        </span>
+      )}
       <Popover
         label={<Badge person={identity} />}
         title={`You: ${identity.name}`}
