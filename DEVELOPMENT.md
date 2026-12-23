@@ -73,7 +73,7 @@ A card names the cards it is linked to, always on both cards:
 > In a shared document, type `x<sup>2</sup> y`, move the cursor away so the tags turn into formatting, then press Cmd+Z: the "2" stays. `y-tiptap` writes a changed paragraph into the shared document as one replaced stretch, from its first difference to its last (`updateYText`, with `simpleDiff`). When both tags go, the "2" between them is deleted and written anew, in a change undo does not know. The same could move what someone else types inside that stretch at the same moment.
 > Two ways out, both open: a patch to `y-tiptap` that writes each changed place on its own, or sending the marker changes into the shared document one place at a time. Tiptap's issue #8537 has the same cause with another effect.
 >
-> Related to LAT-37
+> Related to LAT-37, LAT-67
 
 > [!todo] LAT-61 Revisit when the introduction is shown
 > :orange_circle: P2 · S · created 2026-12-22
@@ -172,6 +172,15 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-58, LAT-59
 
+> [!bug] LAT-67 Shared documents lose the formatting of images and emoji
+> :red_circle: P1 · M · :robot: · created 2026-12-23
+>
+> On the website, open a file with `[![build](badge.svg)](https://example.com)` and download it: the link is gone, and only `![build](badge.svg)` is left. In the same way `**Done :tada: yes**` becomes `**Done** :tada: **yes**`. The VS Code extension is not affected.
+> Cause: `y-tiptap`, which stores the document for editing together, keeps formatting on text only. Images and emoji are items between the text, and theirs is dropped.
+> Two ways out, both open: a patch to `y-tiptap`, or keeping the link and the formatting as attributes of the image and the emoji, which are stored.
+>
+> Related to LAT-39, LAT-58
+
 ## Backlog L
 
 > [!todo] LAT-10 Edit documents without a connection
@@ -250,7 +259,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > Image caption text is not shown.
 >
-> Related to LAT-59, LAT-66
+> Related to LAT-59, LAT-66, LAT-67
 >
 > ---
 >
