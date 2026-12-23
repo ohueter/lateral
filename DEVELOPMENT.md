@@ -301,7 +301,7 @@ A card names the cards it is linked to, always on both cards:
 
 > [!todo] LAT-58 Test and revisit how images are shown
 > :orange_circle: P2 · M · created 2026-12-22 · started 2026-12-23
-> Commits `77d6214`, `b115678`, `b893b51`, `db777cd`, `347ee62`, `5876e33`
+> Commits `77d6214`, `b115678`, `b893b51`, `db777cd`, `347ee62`, `5876e33`, `9b35a45`
 >
 > Find out what happens with images today, in the browser, on a phone and in VS Code, then decide what to improve.
 > What the code says: an image with a web address is shown. A path to a file is shown in VS Code, if the file is next to the document; on the website it becomes a placeholder with the image's text and path. An image that does not load gets the same placeholder. The path in the file is never changed (FR-27).
@@ -353,6 +353,8 @@ A card names the cards it is linked to, always on both cards:
 > Changed after a second review (`db777cd`): a click on an image in the line puts the cursor at the end of its markdown; a large one that stands alone is still selected as a whole. The image is paler behind the text, and the frame goes around the caption too.
 >
 > Also (`347ee62`): in VS Code, an image path that starts with `/` is looked up from the workspace folder. The caption is darker. Links that start with `/` open from there too (`5876e33`).
+>
+> Pasting (`9b35a45`): an address pasted into `![alt](` or `[text](` became a link and broke the markdown; it stays an address now. Text typed right behind a pasted link no longer becomes part of it. Addresses with brackets, such as `Name_(town)`, are not taken as finished at their own `)`.
 >
 > Tried in Chrome, Firefox and WebKit, the iOS Simulator, and VS Code for the web. Not tried on a real phone, or in VS Code on the desktop. In a shared document a link around an image is still lost (LAT-67).
 
