@@ -75,10 +75,22 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-28
 
+> [!bug] LAT-72 A paragraph's grip disappears while its menu is open
+> :orange_circle: P2 · S · created 2026-12-23
+>
+> A left click on a paragraph's grip opens its menu, but the grip itself is hidden while the menu is shown. It should stay visible until the menu closes.
+>
+> ---
+>
+> Cause, from the code, not tried yet: letting go of the mouse calls `stop()` in `block-drag.ts`, which also cleans up after a drag and hides the grip, right before the menu opens. Nothing shows it again until the mouse moves over a block. A right click probably has the same problem a little later: the grip hides once the mouse leaves it for the menu.
+>
+> Related to LAT-28
+
 > [!todo] LAT-71 A paragraph at the end of each column
 > :orange_circle: P2 · S · created 2026-12-23
 >
 > Each column gets an empty paragraph at its end, so there is always a place to go on writing, also below a table, an image, a box or a code block. Use Tiptap's Trailing Node if it fits.
+> Otherwise, maybe take inspiration from how it is built, as part of Tiptap's StarterKit: [trailing-node.ts](https://github.com/ueberdosis/tiptap/blob/acba5b1/packages/extensions/src/trailing-node/trailing-node.ts).
 >
 > ---
 >
@@ -733,7 +745,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > - [x] Needs LAT-27, the menu on a column's grip
 >
-> Related to LAT-68
+> Related to LAT-68, LAT-72
 
 > [!done]- LAT-1 Measure markdown conversion in a Worker
 > :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
