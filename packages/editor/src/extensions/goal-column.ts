@@ -48,6 +48,11 @@ export function aimFor(view: EditorView, x: number, markers = false): number {
   return goal.x + left
 }
 
+/** Gives the place up: the next up or down arrow starts from where the cursor is. */
+export function forgetGoal(view: EditorView): void {
+  goals.delete(view)
+}
+
 /** Whether this run of up and down arrows goes through the markers. */
 export function throughMarkers(view: EditorView): boolean {
   return goals.get(view)?.markers ?? false

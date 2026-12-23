@@ -2,7 +2,7 @@ import type { ResolvedPos } from "@tiptap/pm/model"
 import { Selection, TextSelection } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import { COLUMN } from "@lateral/editor/model/columns"
-import { indexInField, throughMarkers, xInField } from "@lateral/editor/extensions/goal-column"
+import { forgetGoal, indexInField, throughMarkers, xInField } from "@lateral/editor/extensions/goal-column"
 
 /**
  * Steps of the cursor from one line to the line above or below, for the
@@ -124,9 +124,42 @@ export function stepLine(
   }
   if (anchor === null && enterFence(view, edgeBeside($pos, dir, true), dir, x)) return true
   const line = lineBeside($pos, dir)
-  if (!line) return anchor === null && stepInTable(view, $pos, dir, x)
-  arrive(view, line, x, anchor)
+  if (line) {
+    arrive(view, line, x, anchor)
+    return true
+  }
+  return (anchor === null && stepInTable(view, $pos, dir, x)) || stepOut(view, $pos, dir, x, anchor)
+}
+
+/**
+ * The step where there is no line above or below in the same column: to the
+ * end of the column before, or the start of the next. From a block's text
+ * the browser does this by itself; from a marker, which is a field of its
+ * own, it cannot.
+ *
+ * If a heading is there, a cursor that goes through the markers goes into
+ * its marker, as far into it as it was. With `anchor`, a selection is
+ * stretched instead, also into a table or a code block of the same column.
+ */
+function stepOut(view: EditorView, $pos: ResolvedPos, dir: -1 | 1, x: number, anchor: number | null): boolean {
+  const { doc } = view.state
+  const found = Selection.findFrom(doc.resolve(dir < 0 ? $pos.before() : $pos.after()), dir, true)
+  if (!found) return false
+  // The columns stand side by side: the place in this one says nothing
+  // about the other.
+  const outside = dir < 0 ? $pos.before(1) : $pos.after(1)
+  if (anchor !== null || !enterFence(view, outside + dir, dir, null)) {
+    const heading = anchor === null && found.$head.parent.type.name === "heading"
+    arrive(view, found, heading ? x + leftOf(view, found.$head) - leftOf(view, $pos) : null, anchor)
+  }
+  forgetGoal(view)
   return true
+}
+
+/** Where on the page the block around this place begins. */
+function leftOf(view: EditorView, $pos: ResolvedPos): number {
+  const block = view.nodeDOM($pos.before())
+  return block instanceof HTMLElement ? block.getBoundingClientRect().left : 0
 }
 
 /**

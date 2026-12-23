@@ -3,7 +3,7 @@ import { Editor } from "@tiptap/core"
 import { Selection, TextSelection } from "@tiptap/pm/state"
 import { afterEach, describe, expect, test } from "vitest"
 import { BlockSteps, enterAtLineBreak } from "@lateral/editor/extensions/block-steps"
-import { edgeBeside, lineBeside as textLineBeside, stepInTable } from "@lateral/editor/extensions/line-step"
+import { edgeBeside, lineBeside as textLineBeside, stepInTable, stepLine } from "@lateral/editor/extensions/line-step"
 import { Column, ColumnsDocument } from "@lateral/editor/extensions/column"
 import { contentExtensions } from "@lateral/editor/extensions/content-extensions"
 import { InlineSource } from "@lateral/editor/extensions/inline-source-plugin"
@@ -194,6 +194,49 @@ describe("up and down through a table", () => {
     expect(step("one", 1, 50)).toBe(false)
     expect(step("c", 1, 50)).toBe(false)
     expect(step("e", 1, 50)).toBe(false)
+  })
+})
+
+describe("up and down from the marker of a column's heading", () => {
+  /** The step the marker's field makes, from the start of the block with this text. */
+  const step = (text: string, dir: -1 | 1, stretch = false) => {
+    const { view } = editor
+    view.coordsAtPos = () => ({ left: 0, right: 0, top: 0, bottom: 1 })
+    view.posAtCoords = () => null
+    const start = block(text)
+    return stepLine(view, editor.state.doc.resolve(start), dir, 0, stretch ? start : null)
+  }
+
+  test("up goes to the end of the column before", () => {
+    editing("# T\n\n## A\n\none\n\ntwo\n\n## B\n\nthree")
+    expect(step("B", -1)).toBe(true)
+    expect(where()).toBe("two|")
+    expect(step("A", -1)).toBe(true)
+    expect(where()).toBe("T|")
+  })
+
+  test("down goes into the next column if this one is only a heading", () => {
+    editing("## A\n\n## B\n\none")
+    expect(step("A", 1)).toBe(true)
+    expect(where()).toBe("|B")
+  })
+
+  test("into the last cell of a table that ends the column before", () => {
+    editing("## A\n\n| c | d |\n| - | - |\n| e | f |\n\n## B")
+    step("B", -1)
+    expect(where()).toBe("f|")
+  })
+
+  test("with Shift, the selection reaches into that column", () => {
+    editing("## A\n\none\n\n## B")
+    expect(step("B", -1, true)).toBe(true)
+    expect(where()).toBe("one|")
+    expect(editor.state.selection.anchor).toBe(block("B"))
+  })
+
+  test("nowhere to go in the first and the last line", () => {
+    editing("## A\n\none")
+    expect(step("one", 1)).toBe(false)
   })
 })
 
