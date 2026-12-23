@@ -236,7 +236,7 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 > [!todo] LAT-58 Test and revisit how images are shown
-> :orange_circle: P2 · S · created 2026-12-22 · started 2026-12-23
+> :orange_circle: P2 · M · created 2026-12-22 · started 2026-12-23
 >
 > Find out what happens with images today, in the browser, on a phone and in VS Code, then decide what to improve.
 > What the code says: an image with a web address is shown. A path to a file is shown in VS Code, if the file is next to the document; on the website it becomes a placeholder with the image's text and path. An image that does not load gets the same placeholder. The path in the file is never changed (FR-27).
@@ -267,6 +267,8 @@ A card names the cards it is linked to, always on both cards:
 > - VS Code shows an image next to the file.
 >
 > Fixed (`77d6214`), as both changed the file: images in paragraphs that follow each other were joined into one paragraph, and a path with spaces or a title with quotes was written so that the image was lost.
+>
+> Decided (2026-12-23): a click shows the image's markdown to edit, on top of a large image, and in the place of a small one or a placeholder. The title is the caption of an image that stands alone. The edit button comes with LAT-59.
 
 ## Review
 
