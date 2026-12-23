@@ -51,37 +51,6 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog S
 
-> [!todo] LAT-68 Move to top and Move to bottom in a block's menu
-> :orange_circle: P2 · S · created 2026-12-23
->
-> The menu on a paragraph's grip gets two items of its own, Move to top and Move to bottom, for the column the paragraph is in. They get todays icons from the existing Move menu entries. The Move to top of column X entries do not have an icon anymore.
->
-> In the lists of columns that fold out of Move to top of column and Move to bottom of column, the current column is then always disabled and greyed out. Today it is only greyed out where the paragraph already is at that end. 
->
-> Related to LAT-28, LAT-75
-
-> [!todo] LAT-75 Stay in place when a block is moved to the top or bottom
-> :orange_circle: P2 · S · created 2026-12-23
->
-> When the menu on a grip sends a paragraph to the top or the bottom of a column, the page should not scroll after it. If the cursor has to go somewhere, it can go where the paragraph was before the move.
->
-> ---
->
-> Today the view goes to the paragraph in its new place, with the cursor at its start: decided in LAT-28, in `moveTo` in `grip-menu.tsx`.
->
-> Related to LAT-28, LAT-68
-
-> [!bug] LAT-72 A paragraph's grip disappears while its menu is open
-> :orange_circle: P2 · S · created 2026-12-23
->
-> A left click on a paragraph's grip opens its menu, but the grip itself is hidden while the menu is shown. It should stay visible until the menu closes.
->
-> ---
->
-> Cause, from the code, not tried yet: letting go of the mouse calls `stop()` in `block-drag.ts`, which also cleans up after a drag and hides the grip, right before the menu opens. Nothing shows it again until the mouse moves over a block. A right click probably has the same problem a little later: the grip hides once the mouse leaves it for the menu.
->
-> Related to LAT-28
-
 > [!todo] LAT-60 Compare Lateral with the Markdown Guide
 > :orange_circle: P2 · S · created 2026-12-22
 >
@@ -98,40 +67,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > In a new document, **Add column** should add a column next to the introduction. Today the new column takes its place: an empty introduction goes away as soon as the cursor leaves it (FR-13).
 > Test and revisit the idea in general: when the introduction is there, when it goes, and how it comes back. Cases to try: a new document, Add column, typing `## `, Enter in the title, deleting all its text, undo, a file that starts with a `##` heading, and two people in one document.
-
-> [!todo] LAT-71 A paragraph at the end of each column
-> :orange_circle: P2 · S · created 2026-12-23
->
-> Each column gets an empty paragraph at its end, so there is always a place to go on writing, also below a table, an image, a box or a code block. Use Tiptap's Trailing Node if it fits.
-> Otherwise, maybe take inspiration from how it is built, as part of Tiptap's StarterKit: [trailing-node.ts](https://github.com/ueberdosis/tiptap/blob/acba5b1/packages/extensions/src/trailing-node/trailing-node.ts).
->
-> ---
->
-> Trailing Node is already on, as part of Tiptap's StarterKit, but does nothing here: it looks only at the end of the document, and that is always a column. To work in each column, it needs a version of its own. The file stays as it is: empty paragraphs at the end of a column are already left out when it is written.
->
-> Related to LAT-69
-
-> [!todo] LAT-76 `>` over selected text makes the paragraph a quote
-> :orange_circle: P2 · S · created 2026-12-23
->
-> When text inside a paragraph is selected and `>` is typed, the whole paragraph becomes a quote, not only the selected part.
->
-> ---
->
-> Today `>` replaces the selected text, as every character does that is not in the list of pairs in `multi-cursor.ts`. Go by the character, not by the keys: `>` is Shift+. on a US keyboard, but elsewhere on others.
->
-> Related to LAT-77
-
-> [!todo] LAT-77 Three backticks over a selected paragraph make a code block
-> :orange_circle: P2 · S · created 2026-12-23
->
-> When a whole paragraph is selected and the backtick is pressed three times, it becomes a fenced code block.
->
-> ---
->
-> Today each backtick goes around the selection as a pair, and the text stays selected (`typeText` in `multi-cursor.ts`). So the first two can stay as they are, and the third makes the code block. With only a part of the paragraph selected, nothing changes.
->
-> Related to LAT-76
 
 > [!todo] LAT-62 A table with many columns scrolls sideways
 > :white_circle: P3 · S · :robot: · created 2026-12-22
@@ -162,17 +97,6 @@ A card names the cards it is linked to, always on both cards:
 > Buttons in the toolbar that create a table, an image and an alert box. Today all three are made by typing or pasting markdown.
 >
 > Needed by LAT-70 · Related to LAT-58, LAT-66
-
-> [!todo] LAT-69 A plus button between paragraphs
-> :orange_circle: P2 · M · created 2026-12-23
->
-> With the mouse between two paragraphs, a narrow separator with a Plus icon button shows. It takes no room of its own: nothing in the layout changes or moves when it appears. A click on the plus inserts a paragraph in that place.
->
-> ---
->
-> There might be a Tiptap plugin for it. A first search (2026-12-23) found none: Tiptap's Floating Menu shows on empty lines only, and Trailing Node adds a paragraph only at the end of the document.
->
-> Related to LAT-71
 
 > [!todo] LAT-70 A menu on right click in the editor
 > :orange_circle: P2 · M · created 2026-12-23
@@ -333,6 +257,123 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!todo] LAT-69 A plus button between paragraphs
+> :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23
+> Commit `9e9c7ee`
+>
+> With the mouse between two paragraphs, a narrow separator with a Plus icon button shows. It takes no room of its own: nothing in the layout changes or moves when it appears. A click on the plus inserts a paragraph in that place.
+>
+> ---
+>
+> There might be a Tiptap plugin for it. A first search (2026-12-23) found none: Tiptap's Floating Menu shows on empty lines only, and Trailing Node adds a paragraph only at the end of the document.
+>
+> The line shows with the mouse in the space between two blocks of any kind, and a click on the plus puts the cursor into the new paragraph. There is none next to an empty paragraph, while dragging, or on a touch screen.
+>
+> Tried in Chrome, Firefox and WebKit, light and dark.
+>
+> Related to LAT-71
+
+> [!todo] LAT-77 Three backticks over a selected paragraph make a code block
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
+> Commit `0ebb4d2`
+>
+> When a whole paragraph is selected and the backtick is pressed three times, it becomes a fenced code block.
+>
+> ---
+>
+> Today each backtick goes around the selection as a pair, and the text stays selected (`typeText` in `multi-cursor.ts`). So the first two can stay as they are, and the third makes the code block. With only a part of the paragraph selected, nothing changes.
+>
+> Bold, links and images in the paragraph become the markdown the file has for them, and line breaks stay. In a table the backticks go around the text, as before.
+>
+> Tried in Chrome, Firefox and WebKit.
+>
+> Related to LAT-76
+
+> [!todo] LAT-76 `>` over selected text makes the paragraph a quote
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
+> Commit `0ebb4d2`
+>
+> When text inside a paragraph is selected and `>` is typed, the whole paragraph becomes a quote, not only the selected part.
+>
+> ---
+>
+> Today `>` replaces the selected text, as every character does that is not in the list of pairs in `multi-cursor.ts`. Go by the character, not by the keys: `>` is Shift+. on a US keyboard, but elsewhere on others.
+>
+> The text stays selected, and one undo takes the quote away. With several cursors, every paragraph with selected text becomes a quote. In a heading, a table, code, the first line of a list item, or over several paragraphs `>` still replaces the selection.
+>
+> Tried in Chrome, Firefox and WebKit.
+>
+> Related to LAT-77
+
+> [!todo] LAT-71 A paragraph at the end of each column
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
+> Commit `ede4337`
+>
+> Each column gets an empty paragraph at its end, so there is always a place to go on writing, also below a table, an image, a box or a code block. Use Tiptap's Trailing Node if it fits.
+> Otherwise, maybe take inspiration from how it is built, as part of Tiptap's StarterKit: [trailing-node.ts](https://github.com/ueberdosis/tiptap/blob/acba5b1/packages/extensions/src/trailing-node/trailing-node.ts).
+>
+> ---
+>
+> Trailing Node is already on, as part of Tiptap's StarterKit, but does nothing here: it looks only at the end of the document, and that is always a column. To work in each column, it needs a version of its own. The file stays as it is: empty paragraphs at the end of a column are already left out when it is written.
+>
+> Built as its own rule (`last-line.ts`). As in Trailing Node, a column that ends in text gets no empty paragraph, as Enter makes one there. It comes below everything else: a table, a list, a quote, a box, code, a heading, and a picture that stands alone.
+>
+> - It goes when text stands at the end, and none is left behind in the middle of a column.
+> - Dragging, the grip's menu and Alt+↑/↓ take it for the end of the column, not for a block.
+> - Shared documents from before get the lines once, when they are opened.
+>
+> Tried in Chrome, Firefox and WebKit, with two people in an older document, and in VS Code for the web: opening a file does not change it.
+>
+> Related to LAT-69
+
+> [!todo] LAT-75 Stay in place when a block is moved to the top or bottom
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
+> Commit `714428e`
+>
+> When the menu on a grip sends a paragraph to the top or the bottom of a column, the page should not scroll after it. If the cursor has to go somewhere, it can go where the paragraph was before the move.
+>
+> ---
+>
+> Today the view goes to the paragraph in its new place, with the cursor at its start: decided in LAT-28, in `moveTo` in `grip-menu.tsx`.
+>
+> The view stays where it is. The cursor goes to the block that now stands where the moved one was, or to the end of the one before if it was the last. Moving a column from its menu still brings that column into the middle, as before.
+>
+> Tried in Chrome, Firefox and WebKit.
+>
+> Related to LAT-28, LAT-68
+
+> [!todo] LAT-68 Move to top and Move to bottom in a block's menu
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
+> Commit `714428e`
+>
+> The menu on a paragraph's grip gets two items of its own, Move to top and Move to bottom, for the column the paragraph is in. They get todays icons from the existing Move menu entries. The Move to top of column X entries do not have an icon anymore.
+>
+> In the lists of columns that fold out of Move to top of column and Move to bottom of column, the current column is then always disabled and greyed out. Today it is only greyed out where the paragraph already is at that end. 
+>
+> ---
+>
+> The two items stand first in the menu and have the icons; the two lists of columns have none, with their names still in line. An item is greyed out when the block is already there.
+>
+> Tried in Chrome, Firefox and WebKit.
+>
+> Related to LAT-28, LAT-75
+
+> [!bug] LAT-72 A paragraph's grip disappears while its menu is open
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
+> Commit `714428e`
+>
+> A left click on a paragraph's grip opens its menu, but the grip itself is hidden while the menu is shown. It should stay visible until the menu closes.
+>
+> ---
+>
+> Cause, from the code, not tried yet: letting go of the mouse calls `stop()` in `block-drag.ts`, which also cleans up after a drag and hides the grip, right before the menu opens. Nothing shows it again until the mouse moves over a block. A right click probably has the same problem a little later: the grip hides once the mouse leaves it for the menu.
+>
+> Fixed: the grip stays beside its block until the menu closes, after a right click too, and when someone else changes the document meanwhile.
+>
+> Tried in Chrome, Firefox and WebKit.
+>
+> Related to LAT-28
 
 ## Done
 
