@@ -110,6 +110,12 @@ A card names the cards it is linked to, always on both cards:
 >
 > Seen with six people on an iPhone: their circles push the search button over "Lateral". Show fewer circles and a number for the rest.
 
+> [!bug] LAT-65 Arrow up in the hash signs of a column's heading stays there
+> :orange_circle: P2 · S · created 2026-12-23
+>
+> With the cursor in the hash signs of a column's heading, arrow up should move it to the end of the column before, as it does from the heading's text. Today nothing happens.
+> What the code says: the step to the line above stops at the edge of the column (`lineBeside` in `line-step.ts`). In the text the browser then moves the cursor itself; the hash signs are a field of their own, where it can't. Arrow down should have the same problem in a column that is only a heading.
+
 ## Backlog M
 
 > [!todo] LAT-32 Markdown for `Accept: text/markdown`
