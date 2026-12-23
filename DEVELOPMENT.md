@@ -193,26 +193,6 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-39
 
-> [!todo] LAT-85 Undo by what was done, not by time
-> :orange_circle: P2 · M · created 2026-12-23
->
-> Undo takes back steps as VS Code does, by the kind of edit and not by pauses in typing. Today a pause of half a second ends a step, so one undo can take back several sentences typed quickly, or almost single letters typed slowly.
->
-> A new step begins:
->
-> - before a space behind a word, so undo goes back word by word, and each space goes with the word after it
-> - before Enter
-> - when typing changes to deleting or back, and between Backspace and Delete
-> - after the cursor was moved, by key or by click
-> - before and after pasting, and a pair typed around a selection (done in LAT-77)
-> - when the file is saved
->
-> It should be the same alone, in shared documents and in VS Code. `undo-step.ts` already ends a step in all three; the half second in each of them has to go.
->
-> To find out first, for VS Code: it makes a step of every change it gets, and Lateral sends one after each pause in typing, so that the file is up to date. A pause within a word would still end a step there.
->
-> Related to LAT-6, LAT-77
-
 ## Backlog L
 
 > [!todo] LAT-10 Edit documents without a connection
@@ -276,6 +256,26 @@ A card names the cards it is linked to, always on both cards:
 
 ## In progress
 
+> [!todo] LAT-85 Undo by what was done, not by time
+> :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23
+>
+> Undo takes back steps as VS Code does, by the kind of edit and not by pauses in typing. Today a pause of half a second ends a step, so one undo can take back several sentences typed quickly, or almost single letters typed slowly.
+>
+> A new step begins:
+>
+> - before a space behind a word, so undo goes back word by word, and each space goes with the word after it
+> - before Enter
+> - when typing changes to deleting or back, and between Backspace and Delete
+> - after the cursor was moved, by key or by click
+> - before and after pasting, and a pair typed around a selection (done in LAT-77)
+> - when the file is saved
+>
+> It should be the same alone, in shared documents and in VS Code. `undo-step.ts` already ends a step in all three; the half second in each of them has to go.
+>
+> To find out first, for VS Code: it makes a step of every change it gets, and Lateral sends one after each pause in typing, so that the file is up to date. A pause within a word would still end a step there.
+>
+> Related to LAT-6, LAT-77
+
 ## Review
 
 > [!todo] LAT-69 A plus button between paragraphs
@@ -295,42 +295,6 @@ A card names the cards it is linked to, always on both cards:
 > Tried in Chrome, Firefox and WebKit, light and dark.
 >
 > Related to LAT-71
-
-> [!todo] LAT-77 Three backticks over a selected paragraph make a code block
-> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
-> Commits `0ebb4d2`, `91105b3`, `c1558a6`
->
-> When a whole paragraph is selected and the backtick is pressed three times, it becomes a fenced code block.
->
-> ---
->
-> Today each backtick goes around the selection as a pair, and the text stays selected (`typeText` in `multi-cursor.ts`). So the first two can stay as they are, and the third makes the code block. With only a part of the paragraph selected, nothing changes.
->
-> Bold, links and images in the paragraph become the markdown the file has for them, and line breaks stay. In a table the backticks go around the text, as before.
->
-> Fixed after a first review: with two backticks typed, two more were drawn beside them. What is drawn in the text (`drawn-in-text.ts`) was not looked at again after a change of formatting only.
->
-> Also added: undo takes back one pair typed over a selection at a time, however quickly they were typed, and the same for a quote and a code block (`undo-step.ts`). Alone, in a shared document and in VS Code.
->
-> Tried in Chrome, Firefox and WebKit.
->
-> Related to LAT-76, LAT-85
-
-> [!todo] LAT-76 `>` over selected text makes the paragraph a quote
-> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
-> Commit `0ebb4d2`
->
-> When text inside a paragraph is selected and `>` is typed, the whole paragraph becomes a quote, not only the selected part.
->
-> ---
->
-> Today `>` replaces the selected text, as every character does that is not in the list of pairs in `multi-cursor.ts`. Go by the character, not by the keys: `>` is Shift+. on a US keyboard, but elsewhere on others.
->
-> The text stays selected, and one undo takes the quote away. With several cursors, every paragraph with selected text becomes a quote. In a heading, a table, code, the first line of a list item, or over several paragraphs `>` still replaces the selection.
->
-> Tried in Chrome, Firefox and WebKit.
->
-> Related to LAT-77
 
 > [!todo] LAT-71 A paragraph at the end of each column
 > :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
@@ -353,8 +317,46 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-69
 
-> [!todo] LAT-75 Stay in place when a block is moved to the top or bottom
-> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
+## Done
+
+> [!done]- LAT-77 Three backticks over a selected paragraph make a code block
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
+> Commits `0ebb4d2`, `91105b3`, `c1558a6`
+>
+> When a whole paragraph is selected and the backtick is pressed three times, it becomes a fenced code block.
+>
+> ---
+>
+> Today each backtick goes around the selection as a pair, and the text stays selected (`typeText` in `multi-cursor.ts`). So the first two can stay as they are, and the third makes the code block. With only a part of the paragraph selected, nothing changes.
+>
+> Bold, links and images in the paragraph become the markdown the file has for them, and line breaks stay. In a table the backticks go around the text, as before.
+>
+> Fixed after a first review: with two backticks typed, two more were drawn beside them. What is drawn in the text (`drawn-in-text.ts`) was not looked at again after a change of formatting only.
+>
+> Also added: undo takes back one pair typed over a selection at a time, however quickly they were typed, and the same for a quote and a code block (`undo-step.ts`). Alone, in a shared document and in VS Code.
+>
+> Tried in Chrome, Firefox and WebKit.
+>
+> Related to LAT-76, LAT-85
+
+> [!done]- LAT-76 `>` over selected text makes the paragraph a quote
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
+> Commit `0ebb4d2`
+>
+> When text inside a paragraph is selected and `>` is typed, the whole paragraph becomes a quote, not only the selected part.
+>
+> ---
+>
+> Today `>` replaces the selected text, as every character does that is not in the list of pairs in `multi-cursor.ts`. Go by the character, not by the keys: `>` is Shift+. on a US keyboard, but elsewhere on others.
+>
+> The text stays selected, and one undo takes the quote away. With several cursors, every paragraph with selected text becomes a quote. In a heading, a table, code, the first line of a list item, or over several paragraphs `>` still replaces the selection.
+>
+> Tried in Chrome, Firefox and WebKit.
+>
+> Related to LAT-77
+
+> [!done]- LAT-75 Stay in place when a block is moved to the top or bottom
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
 > Commits `714428e`, `08a1069`
 >
 > When the menu on a grip sends a paragraph to the top or the bottom of a column, the page should not scroll after it. If the cursor has to go somewhere, it can go where the paragraph was before the move.
@@ -371,8 +373,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-28, LAT-68
 
-> [!todo] LAT-68 Move to top and Move to bottom in a block's menu
-> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
+> [!done]- LAT-68 Move to top and Move to bottom in a block's menu
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
 > Commits `714428e`, `5d8eb4b`
 >
 > The menu on a paragraph's grip gets two items of its own, Move to top and Move to bottom, for the column the paragraph is in. They get todays icons from the existing Move menu entries. The Move to top of column X entries do not have an icon anymore.
@@ -389,8 +391,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-28, LAT-75
 
-> [!bug] LAT-72 A paragraph's grip disappears while its menu is open
-> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
+> [!done]- LAT-72 A paragraph's grip disappears while its menu is open
+> :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
 > Commits `714428e`, `162a5f5`
 >
 > A left click on a paragraph's grip opens its menu, but the grip itself is hidden while the menu is shown. It should stay visible until the menu closes.
@@ -406,8 +408,6 @@ A card names the cards it is linked to, always on both cards:
 > Tried in Chrome, Firefox and WebKit.
 >
 > Related to LAT-28
-
-## Done
 
 > [!done]- LAT-81 Bold from the toolbar cannot be undone in a shared document
 > :orange_circle: P2 · S · :robot: · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
