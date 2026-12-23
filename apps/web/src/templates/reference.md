@@ -233,6 +233,7 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 - **Ctrl+A and copy** gives the whole file, beginning with the `# Title` line.
 - **Pasted plain text is read as markdown.** A pasted `##` heading starts a new column; a `#` heading pasted into an empty document becomes its title.
 - **Ctrl+Shift+V** pastes without formatting: the characters as they are.
+- **A pasted web address becomes a link.** Inside `[text](` or `![text](` it stays an address, so a link or a picture can be written by hand.
 - Pasting into a code block keeps the characters as they are.
 
 ## Sharing and apps

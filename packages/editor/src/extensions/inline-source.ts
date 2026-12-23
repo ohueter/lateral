@@ -1,5 +1,5 @@
 import { readInline, type InlineToken } from "@lateral/editor/model/markdown"
-import { linkEnd, type Link } from "@lateral/editor/model/syntax"
+import { leavesBracketOpen, linkEnd, type Link } from "@lateral/editor/model/syntax"
 
 export type { Link }
 
@@ -188,7 +188,9 @@ export function constructsIn(cells: readonly Cell[], inert: (index: number) => b
             let asIs = true
             for (let i = innerEnd; i < to; i++) if (chars[i] !== cells[i].ch) asIs = false
             const link = { href: token.href ?? "", title: token.title || null }
-            if (asIs) found.push({ kind, from: at, inner, innerEnd, to, link })
+            // Behind the text come `](` and the address, then `)`.
+            const written = source.slice(innerEnd + 2, to - 1)
+            if (asIs && !leavesBracketOpen(written)) found.push({ kind, from: at, inner, innerEnd, to, link })
           } else if (kind) {
             found.push({ kind, from: at, inner, innerEnd, to })
           }

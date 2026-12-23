@@ -35,6 +35,24 @@ export interface Link {
 }
 
 /**
+ * Whether an address, as written in the text, leaves a bracket open, as
+ * `https://example.org/Name_(town` does. The `)` behind it then belongs to
+ * the address, and more is to come. The markdown reader sees a finished
+ * link there, against the rules of markdown.
+ */
+export function leavesBracketOpen(written: string): boolean {
+  const address = written.trimStart()
+  if (address.startsWith("<")) return false
+  let depth = 0
+  for (const ch of address.replace(/\\./g, "")) {
+    if (/\s/.test(ch)) break
+    if (ch === "(") depth++
+    else if (ch === ")") depth--
+  }
+  return depth > 0
+}
+
+/**
  * What the file has behind a link's text. An address that would not be
  * read back as it is written, one with a space in it for example, goes
  * between `<` and `>`.

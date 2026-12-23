@@ -1,5 +1,5 @@
 import { readInline } from "@lateral/editor/model/markdown"
-import { linkEnd, type Link } from "@lateral/editor/model/syntax"
+import { leavesBracketOpen, linkEnd, type Link } from "@lateral/editor/model/syntax"
 
 /** What the markdown of an image says. */
 export interface ImageSource {
@@ -75,7 +75,10 @@ export function imageAtEnd(text: string): { index: number; image: ImageSource } 
     // Behind a backtick that is still open it is going to be code.
     if ((text.slice(0, index).split("`").length - 1) % 2 === 1) continue
     const image = readImage(text.slice(index))
-    if (image) return { index, image }
+    if (!image) continue
+    // The `)` just typed belongs to the address: `![a](Name_(town)`.
+    if (leavesBracketOpen(text.slice(text.lastIndexOf("](") + 2, -1))) continue
+    return { index, image }
   }
   return null
 }
