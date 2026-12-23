@@ -199,7 +199,7 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 | Alt+↑, Alt+↓                   | The line with the cursor, past columns too |
 | A heading in the column list   | Its column                                 |
 
-- **A click on a grip** opens its menu, and so does a right click; dragging the grip moves instead. A column's: move it left or right, or before or after another column, copy a link to it in a shared document, copy, cut, delete. A block's: move it to the top or the bottom of its column or of another one, copy, cut, delete. The view stays where it is. Copy and cut give markdown.
+- **A click on a grip** opens its menu, and so does a right click; dragging the grip moves instead. A column's: move it left or right, or before or after another column, copy a link to it in a shared document, copy, cut, delete. A block's: move it to the top or the bottom of its column or of another one, copy, cut, delete. The view stays where it is when something moves. Copy and cut give markdown.
 - **A plus between two blocks** shows with the mouse there. A click on it puts a new paragraph in that place.
 - **An empty line at the end of a column** stands below a table, a list, a box, code, an image or a heading, to go on writing. It is not in the file.
 - **On a touch screen** every column and every block shows its grip. Hold it still a moment, then drag; a quick swipe over it scrolls. A tap on a grip opens its menu.

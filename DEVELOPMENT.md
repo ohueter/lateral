@@ -329,7 +329,7 @@ A card names the cards it is linked to, always on both cards:
 
 > [!todo] LAT-75 Stay in place when a block is moved to the top or bottom
 > :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
-> Commit `714428e`
+> Commits `714428e`, `08a1069`
 >
 > When the menu on a grip sends a paragraph to the top or the bottom of a column, the page should not scroll after it. If the cursor has to go somewhere, it can go where the paragraph was before the move.
 >
@@ -337,7 +337,9 @@ A card names the cards it is linked to, always on both cards:
 >
 > Today the view goes to the paragraph in its new place, with the cursor at its start: decided in LAT-28, in `moveTo` in `grip-menu.tsx`.
 >
-> The view stays where it is. The cursor goes to the block that now stands where the moved one was, or to the end of the one before if it was the last. Moving a column from its menu still brings that column into the middle, as before.
+> The view stays where it is. The cursor goes to the block that now stands where the moved one was, or to the end of the one before if it was the last.
+>
+> Added after a first review: a column moved from its menu does not take the view along either. A cursor in it goes to the top of the column that stands in its place then: the next one, or the one before if it was the last. A cursor in another column stays in its text, also when that column is out of view. Dragging a column, and the list of columns, still go to the moved column.
 >
 > Tried in Chrome, Firefox and WebKit.
 >
@@ -355,7 +357,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > The two items stand first in the menu and have the icons; the two lists of columns have none, with their names still in line. An item is greyed out when the block is already there.
 >
-> Added after a first review: Move left and Move right in a column's menu, with the icons of its two lists of columns, which have none now. Cut has no icon in either menu. The hash signs of a greyed-out column no longer light up under the mouse. In Safari, a column moved from the menu did not always end up in the middle of the window; it does now.
+> Added after a first review: Move left and Move right in a column's menu, with the icons of its two lists of columns, which have none now. Cut has no icon in either menu. The hash signs of a greyed-out column no longer light up under the mouse.
 >
 > Tried in Chrome, Firefox and WebKit.
 >
