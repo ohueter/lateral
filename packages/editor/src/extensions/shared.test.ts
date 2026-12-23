@@ -2,6 +2,7 @@
 import { Editor } from "@tiptap/core"
 import { Collaboration } from "@tiptap/extension-collaboration"
 import { TextSelection } from "@tiptap/pm/state"
+import { prosemirrorToYDoc, yXmlFragmentToProsemirrorJSON } from "@tiptap/y-tiptap"
 import { afterEach, describe, expect, test } from "vitest"
 import * as Y from "yjs"
 import { SHARED } from "@lateral/config/collab"
@@ -12,6 +13,7 @@ import { InlineSource } from "@lateral/editor/extensions/inline-source-plugin"
 import { MarkdownMarks } from "@lateral/editor/extensions/markdown-marks"
 import { moveColumn } from "@lateral/editor/extensions/moves"
 import { NormalizeColumns } from "@lateral/editor/extensions/normalize-columns"
+import { editorSchema } from "@lateral/editor/extensions/schema"
 import { Title } from "@lateral/editor/extensions/title"
 import { parseMarkdown, serializeMarkdown } from "@lateral/editor/model/markdown"
 import { fromSharedDocument, toSharedDocument, withPlainAddresses } from "@lateral/editor/model/shared-document"
@@ -26,12 +28,25 @@ function twoPeople(md: string) {
   const seed = toSharedDocument(parseMarkdown(md, "notes.md"))
   const docs = [new Y.Doc(), new Y.Doc()]
   for (const doc of docs) Y.applyUpdate(doc, Y.encodeStateAsUpdate(seed))
-  docs[0].on("update", (update: Uint8Array, origin: unknown) => {
-    if (origin !== "wire") Y.applyUpdate(docs[1], update, "wire")
+  // What one did while they are apart, for the other.
+  let held: (() => void)[] | null = null
+  docs.forEach((doc, index) => {
+    doc.on("update", (update: Uint8Array, origin: unknown) => {
+      if (origin === "wire") return
+      const send = () => Y.applyUpdate(docs[1 - index], update, "wire")
+      if (held) held.push(send)
+      else send()
+    })
   })
-  docs[1].on("update", (update: Uint8Array, origin: unknown) => {
-    if (origin !== "wire") Y.applyUpdate(docs[0], update, "wire")
-  })
+  /** Cuts the connection, and gives back what connects them again. */
+  const apart = () => {
+    held = []
+    return () => {
+      const sends = held ?? []
+      held = null
+      for (const send of sends) send()
+    }
+  }
   // Who has the document open.
   const here = new Set(docs.map((doc) => doc.clientID))
   const [a, b] = docs.map((document) => {
@@ -52,7 +67,7 @@ function twoPeople(md: string) {
     editors.push(editor)
     return editor
   })
-  return { a, b, docs, here }
+  return { a, b, docs, here, apart }
 }
 
 /** Lets the markers of the document as it was opened be put right. */
@@ -316,4 +331,154 @@ test("addresses that were links to themselves are plain text once an older docum
   shared.getMap(SHARED.meta).delete("plainAddresses")
   withPlainAddresses(shared)
   expect(file(shared)).toBe("## A\n\nsee https://example.org/a and [b](https://b.org)")
+})
+
+/** What a line can hold besides text, with formatting around it. */
+const FORMATTED_ITEMS = [
+  "[![build](badge.svg)](https://example.com)",
+  "**Done :tada: yes**",
+  "**:tada:**",
+  "~~:tada:~~ and *a :tada:*",
+  "**bold *both :tada: both* bold**",
+  "[see :tada: this](https://example.com) :tada:",
+]
+
+describe("formatting of images and emoji (LAT-67)", () => {
+  test.each(FORMATTED_ITEMS)("%s is kept in a shared document", (line) => {
+    const shared = toSharedDocument(parseMarkdown(`# T\n\n${line}`, "t.md"))
+    expect(file(shared)).toBe(`# T\n\n${line}`)
+  })
+
+  test("every item in a line keeps every mark it may have", () => {
+    const schema = editorSchema()
+    const items = Object.values(schema.nodes).filter((type) => type.isInline && !type.isText)
+    expect(items.map((type) => type.name)).toEqual(expect.arrayContaining(["image", "emoji"]))
+    for (const item of items) {
+      for (const mark of Object.values(schema.marks)) {
+        if (!schema.nodes.paragraph.allowsMarkType(mark)) continue
+        const line = schema.nodes.paragraph.create(null, item.create(null, null, [mark.create()]))
+        const doc = prosemirrorToYDoc(schema.nodes.doc.create(null, line), "x")
+        const back = schema.nodeFromJSON(yXmlFragmentToProsemirrorJSON(doc.getXmlFragment("x")))
+        expect(back.firstChild?.firstChild?.marks.map((m) => m.type.name), `${mark.name} on ${item.name}`).toEqual([mark.name])
+      }
+    }
+  })
+
+  /** Everything that is not text or a marker, with the names of its marks. */
+  const itemsIn = (editor: Editor) => {
+    const items: string[] = []
+    editor.state.doc.descendants((node) => {
+      if (node.isInline && !node.isText) items.push(`${node.type.name}: ${node.marks.map((m) => m.type.name).join(" ")}`)
+    })
+    return items
+  }
+
+  test("both see it when the document is opened", async () => {
+    const { a, b, docs } = twoPeople("# T\n\n**Done :tada: yes**\n\nEnd")
+    await settled()
+    expect(itemsIn(a)).toEqual(["emoji: bold"])
+    expect(itemsIn(b)).toEqual(["emoji: bold"])
+    cursorAtEndOf(a, "End")
+    a.commands.insertContent("!")
+    await settled()
+    for (const doc of docs) expect(file(doc)).toBe("# T\n\n**Done :tada: yes**\n\nEnd!")
+  })
+
+  test("formatting given to an emoji or an image reaches the other person, and so does undo", async () => {
+    const { a, b, docs } = twoPeople("# T\n\nx :tada: y ![p](p.png) z\n\nEnd")
+    await settled()
+    const before = file(docs[1])
+    let line = { from: 0, to: 0 }
+    a.state.doc.descendants((node, pos) => {
+      if (node.type.name === "paragraph" && node.textContent.startsWith("x")) line = { from: pos + 1, to: pos + node.nodeSize - 1 }
+    })
+    // Without the cursor in the line: markers that come and go there are
+    // another matter for undo (LAT-39).
+    cursorAtEndOf(a, "End")
+    a.view.dispatch(a.state.tr.addMark(line.from, line.to, a.schema.marks.bold.create()))
+    await settled()
+    expect(itemsIn(b)).toEqual(["emoji: bold", "image: bold"])
+    expect(file(docs[1])).toContain("**x :tada: y")
+    expect(file(docs[1])).toBe(file(docs[0]))
+    a.commands.undo()
+    await settled()
+    expect(itemsIn(b)).toEqual(["emoji: ", "image: "])
+    expect(file(docs[1])).toBe(before)
+    a.commands.redo()
+    await settled()
+    expect(itemsIn(b)).toEqual(["emoji: bold", "image: bold"])
+  })
+
+  test("a link around an image alone can be changed and taken off", async () => {
+    const { a, b, docs } = twoPeople("# T\n\n[![p](p.png)](https://a.org) x\n\nEnd")
+    await settled()
+    const change = (link: string | null) => {
+      a.state.doc.descendants((node, pos) => {
+        if (node.type.name !== "image") return
+        const { tr, schema } = a.state
+        tr.removeMark(pos, pos + 1, schema.marks.link)
+        if (link) tr.addMark(pos, pos + 1, schema.marks.link.create({ href: link }))
+        a.view.dispatch(tr)
+      })
+    }
+    change("https://b.org")
+    await settled()
+    expect(file(docs[1])).toContain("[![p](p.png)](https://b.org)")
+    change(null)
+    await settled()
+    expect(itemsIn(b)).toEqual(["image: "])
+    expect(file(docs[1])).toContain("\n![p](p.png) x")
+    while (a.can().undo()) a.commands.undo()
+    await settled()
+    expect(file(docs[1])).toContain("[![p](p.png)](https://a.org)")
+  })
+
+  test("an image keeps its place when its formatting is not known, as from a newer version", async () => {
+    const { a, b, docs } = twoPeople("# T\n\n**x** ![p](p.png)\n\nEnd")
+    await settled()
+    const image = docs[0].getXmlFragment(SHARED.content).createTreeWalker((node) => (node as Y.XmlElement).nodeName === "image").next()
+    ;(image.value as Y.XmlElement).setAttribute("ymarks", [{ type: "glitter" }, { type: "bold" }] as unknown as string)
+    await settled()
+    expect(itemsIn(a)).toEqual(["image: bold"])
+    expect(itemsIn(b)).toEqual(["image: bold"])
+  })
+
+  test("one changes the link of an image while the other changes its text", async () => {
+    const { a, b, docs, apart } = twoPeople("# T\n\n[![p](p.png)](https://a.org) x\n\nEnd")
+    await settled()
+    const imageOf = (editor: Editor) => {
+      let at = -1
+      editor.state.doc.descendants((node, pos) => {
+        if (node.type.name === "image") at = pos
+      })
+      return at
+    }
+    const link = a.schema.marks.link
+    const together = apart()
+    a.view.dispatch(
+      a.state.tr.removeMark(imageOf(a), imageOf(a) + 1, link).addMark(imageOf(a), imageOf(a) + 1, link.create({ href: "https://b.org" })),
+    )
+    b.view.dispatch(b.state.tr.setNodeAttribute(imageOf(b), "alt", "q"))
+    together()
+    await settled()
+    for (const doc of docs) expect(file(doc)).toContain("[![q](p.png)](https://b.org)")
+  })
+
+  test("changes made at the same time do not take it away", async () => {
+    const { a, b, docs, apart } = twoPeople("# T\n\n**Done :tada: yes** and\n\nEnd")
+    await settled()
+    const together = apart()
+    cursorIn(a, " and", 4)
+    a.commands.insertContent(" more")
+    cursorIn(b, " yes", 4)
+    b.commands.insertContent("!")
+    together()
+    cursorAtEndOf(a, "End")
+    cursorAtEndOf(b, "End")
+    await settled()
+    expect(itemsIn(a)).toEqual(["emoji: bold"])
+    expect(file(docs[0])).toBe(file(docs[1]))
+    expect(file(docs[0])).toContain("**Done :tada: yes")
+    expect(file(docs[0])).toContain("and more")
+  })
 })

@@ -13,3 +13,11 @@ allowBuilds:
   # Downloads Chromium for @vscode/test-web. Not needed: VS Code for the Web
   # is opened in a browser that is already there (`--browser=none`).
   '@playwright/browser-chromium': false
+
+# Changes to packages, made with `pnpm patch` and applied by every install.
+patchedDependencies:
+  # Keeps the formatting of images and emoji in shared documents (LAT-67).
+  # Once https://github.com/ueberdosis/tiptap/pull/9088 is released, see
+  # whether it can go: the tests are in shared.test.ts. It keeps the
+  # formatting in an attribute named `ymarks`, and so do our documents.
+  '@tiptap/y-tiptap@3.3.3': patches/@tiptap__y-tiptap@3.3.3.patch
