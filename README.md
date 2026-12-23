@@ -150,7 +150,7 @@ A new package needs a line in both, and its own `package.json` and
 
 `apps/vscode/build/` holds the extension's built files, which F5 runs and
 which go into the package. `apps/vscode/dist/` holds only the packages
-that are handed out, one for each version: `lateral-0.1.10.vsix`. The version is
+that are handed out, one for each version: `lateral-0.1.11.vsix`. The version is
 the one in `apps/vscode/package.json`.
 
 To try it, open this folder in VS Code and press F5. A second VS Code window
@@ -162,7 +162,7 @@ webview's console.
 To install it for good:
 
 ```bash
-code --install-extension apps/vscode/dist/lateral-0.1.10.vsix
+code --install-extension apps/vscode/dist/lateral-0.1.11.vsix
 ```
 
 `apps/vscode/README.md` is what users see; it explains what happens to the
