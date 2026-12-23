@@ -1,5 +1,6 @@
 import { Extension } from "@tiptap/core"
 import { Image } from "@tiptap/extension-image"
+import { linkEnd } from "@lateral/editor/model/syntax"
 
 const LOADABLE = /^(https?:|data:image\/|blob:)/i
 
@@ -12,6 +13,20 @@ export const ImageSources = Extension.create<{ resolve: ((src: string) => string
   addOptions: () => ({ resolve: null }),
 })
 
+/** The markdown of an image, written so that it is read back as it is. */
+export function imageMarkdown(attrs: Record<string, unknown>): string {
+  const alt = String(attrs.alt ?? "")
+  let depth = 0
+  let balanced = true
+  for (const ch of alt) {
+    if (ch === "[") depth++
+    if (ch === "]" && --depth < 0) balanced = false
+  }
+  // Brackets in pairs need no backslash.
+  const text = balanced && depth === 0 ? alt : alt.replace(/[[\]]/g, "\\$&")
+  return `![${text}${linkEnd({ href: String(attrs.src ?? ""), title: String(attrs.title ?? "") || null })}`
+}
+
 /**
  * Images as markdown has them: inline, with a source, alt text and title.
  *
@@ -23,13 +38,11 @@ export const ImageSources = Extension.create<{ resolve: ((src: string) => string
 export const MarkdownImage = Image.extend({
   // A picture can sit inside a link. Tiptap writes links around text only,
   // so the picture writes its own.
-  renderMarkdown(node, helpers, context) {
-    const image: string = this.parent?.(node, helpers, context) ?? ""
+  renderMarkdown(node) {
+    const image = imageMarkdown(node.attrs ?? {})
     const link = node.marks?.find((mark) => mark.type === "link")
     const href = link?.attrs?.href
-    if (!href) return image
-    const title = String(link.attrs?.title ?? "").replace(/["\\]/g, "\\$&")
-    return title ? `[${image}](${href} "${title}")` : `[${image}](${href})`
+    return href ? `[${image}${linkEnd({ href, title: link.attrs?.title || null })}` : image
   },
 
   addNodeView() {

@@ -405,6 +405,16 @@ export function contentExtensions({ undoRedo = true }: { undoRedo?: boolean } = 
       shouldAutoLink: isWrittenAddress,
     }),
     Paragraph.extend({
+      // Tiptap returns an image that is alone in its paragraph without the
+      // paragraph, which would put the images of paragraphs that follow each
+      // other into one.
+      parseMarkdown(token, helpers) {
+        const tokens = token.tokens ?? []
+        if (tokens.length === 1 && tokens[0].type === "image") {
+          return helpers.createNode("paragraph", undefined, helpers.parseInline(tokens))
+        }
+        return this.parent?.(token, helpers) ?? []
+      },
       renderMarkdown(node, helpers, context) {
         const text: string = this.parent?.(node, helpers, context) ?? ""
         return text.split("\n").map(escapeLineStart).join("\n")

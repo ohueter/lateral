@@ -44,6 +44,20 @@ describe("content that used to change", () => {
     expect(settled(markdown)).toBe(markdown)
   })
 
+  test.each([
+    ["images in paragraphs that follow each other", "![a](a.png)\n\n![b](b.png)\n\n![c](c.png)\n"],
+    ["the same in a quote", "> ![a](a.png)\n>\n> ![b](b.png)\n"],
+    ["the same in an item of a list", "- ![a](a.png)\n\n  ![b](b.png)\n"],
+    ["images on lines of one paragraph", "![a](a.png)\n![b](b.png)\n"],
+    ["an image's path with spaces", "![a](<my cat (1.png>)\n"],
+    ["an image's title with quotes", '![a](a.png "a \\"good\\" cat")\n'],
+    ["an image's text with a bracket", "![a \\] b](a.png)\n"],
+    ["an image's text with brackets in pairs", "![a [b] c](a.png)\n"],
+    ["a linked image's address with spaces", "[![a](<b c.png>)](<d e>)\n"],
+  ])("%s", (_name, markdown) => {
+    expect(settled(markdown)).toBe(markdown)
+  })
+
   test("a linked image next to linked text", () => {
     const markdown = "See [the ![logo](l.png) page](https://example.com) here.\n"
     // Written as three links in a row, which reads the same.
