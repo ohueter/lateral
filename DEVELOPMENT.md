@@ -103,7 +103,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > Buttons in the toolbar that create a table, an image and an alert box. Today all three are made by typing or pasting markdown.
 >
-> Related to LAT-58
+> Related to LAT-58, LAT-66
 
 > [!todo] LAT-19 Front matter in a view left of the first column
 > :orange_circle: P2 · M · created 2026-12-21
@@ -163,6 +163,14 @@ A card names the cards it is linked to, always on both cards:
 > The column gets wider by itself to fit the content. Nothing in a column scrolls sideways: where the column cannot get wider, as on a phone, the content is made smaller to fit.
 >
 > Related to LAT-55, LAT-56, LAT-62
+
+> [!idea] LAT-66 Paste and drop image files
+> :white_circle: P3 · M · :robot: · created 2026-12-23
+>
+> Pasting an image, such as a screenshot, does nothing today, and dropping an image file says that it is not a markdown file. A markdown file can only point to an image, so the image needs a place of its own.
+> In VS Code it can be saved next to the file. The website has no place for files: until it has one, it should at least say why nothing happens.
+>
+> Related to LAT-58, LAT-59
 
 ## Backlog L
 
@@ -242,7 +250,23 @@ A card names the cards it is linked to, always on both cards:
 >
 > Image caption text is not shown.
 >
-> Related to LAT-59
+> Related to LAT-59, LAT-66
+>
+> ---
+>
+> Tested 2026-12-23 in Chrome, Firefox, WebKit as an iPhone, and VS Code for the web:
+>
+> - Too wide an image is made as wide as the column, in lists, boxes and table cells too. Smaller ones keep their size, also a badge or a dot. A tall one is shown in full height.
+> - An image alone in its paragraph and one between words are treated the same. An image of 300 × 200 in a line makes the line 200 px high.
+> - Only the title (`"…"` behind the address) is left out of view: it shows when the mouse rests on the image. The text in `[…]` shows only in the placeholder.
+> - While an image loads it takes no room, and the text below jumps when it arrives.
+> - A click selects the image; typing then replaces it. Its markdown can't be seen or changed.
+> - Typed markdown becomes an image, but not with a title of more than one word, which stays text.
+> - Pasting an image file does nothing, and dropping one says it is not a markdown file (LAT-66).
+> - `<img>` tags are shown as source.
+> - VS Code shows an image next to the file.
+>
+> Fixed (`77d6214`), as both changed the file: images in paragraphs that follow each other were joined into one paragraph, and a path with spaces or a title with quotes was written so that the image was lost.
 
 ## Review
 
