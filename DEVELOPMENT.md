@@ -147,23 +147,37 @@ A card names the cards it is linked to, always on both cards:
 > In a shared document, type `x<sup>2</sup> y`, move the cursor away so the tags turn into formatting, then press Cmd+Z: the "2" stays. `y-tiptap` writes a changed paragraph into the shared document as one replaced stretch, from its first difference to its last (`updateYText`, with `simpleDiff`). When both tags go, the "2" between them is deleted and written anew, in a change undo does not know. The same could move what someone else types inside that stretch at the same moment.
 > Two ways out, both open: a patch to `y-tiptap` that writes each changed place on its own, or sending the marker changes into the shared document one place at a time. Tiptap's issue #8537 has the same cause with another effect.
 >
-> Related to LAT-37, LAT-67
+> Needed by LAT-81 · Related to LAT-37, LAT-67
 
 > [!warning] LAT-2 Publish the VS Code extension on the Marketplace
 > :orange_circle: P2 · S · created 2026-12-18
 >
 > Blocked: needs the publisher account `ohueter` on the Visual Studio Marketplace. github.dev and vscode.dev install extensions only from there. Open VSX can follow.
 
-## Backlog M
+> [!bug] LAT-79 Bold or italic around an image is lost on the image
+> :orange_circle: P2 · S · :robot: · created 2026-12-23
+>
+> Read `**x ![p](p.png) z**`: the image is not bold, and once the paragraph is written again it is `**x** ![p](p.png) **z**`. In `**![p](p.png)**` the stars are gone. `[a ![p](p.png) b](u)` becomes three links. This happens to files in VS Code too, not only in shared documents. Tiptap's reader puts formatting on text only; ours adds it for emoji, and the link for images. The writer closes all formatting in front of an image, so it needs a stand-in character there, as emoji have (`model/markdown.ts`).
+>
+> Related to LAT-67, LAT-80
 
-> [!bug] LAT-67 Shared documents lose the formatting of images and emoji
-> :red_circle: P1 · M · :robot: · created 2026-12-23
+> [!bug] LAT-80 Bold that begins with a link is written the wrong way round
+> :red_circle: P1 · S · :robot: · created 2026-12-23
 >
-> On the website, open a file with `[![build](badge.svg)](https://example.com)` and download it: the link is gone, and only `![build](badge.svg)` is left. In the same way `**Done :tada: yes**` becomes `**Done** :tada: **yes**`. The VS Code extension is not affected.
-> Cause: `y-tiptap`, which stores the document for editing together, keeps formatting on text only. Images and emoji are items between the text, and theirs is dropped.
-> Two ways out, both open: a patch to `y-tiptap`, or keeping the link and the formatting as attributes of the image and the emoji, which are stored.
+> Read `**[a *b* c](u) more**`, and once the paragraph is written again it is `[**a *b* c](u) more**`: the bold begins inside the link and ends behind it. Opened again, the bold is gone and the stars are text. It needs a link in several pieces (with italic, code or bold inside) at the start of bold, italic or struck-out text that goes on behind it. In files in VS Code too. Tiptap's writer looks only one piece ahead to decide what goes outside (`getMarksToOpenForSerialization` in `@tiptap/markdown`).
 >
-> Related to LAT-39, LAT-58
+> Related to LAT-67, LAT-79
+
+> [!bug] LAT-81 Bold from the toolbar cannot be undone in a shared document
+> :orange_circle: P2 · S · :robot: · created 2026-12-23
+>
+> On the website, select a word, press Cmd+B, then Cmd+Z: it stays bold. The same with italic, strike and code. The stars that come with it are left out of undo and take the bold out with them, as they did with typing before LAT-37. Letting them join the undo step is one line in `inline-source-plugin.ts`, but then the text is there twice when the cursor has moved away before Cmd+Z, for the reason in LAT-39. So LAT-39 has to be fixed first.
+>
+> - [ ] Needs LAT-39, undo and markers that go
+>
+> Related to LAT-37, LAT-67
+
+## Backlog M
 
 > [!todo] LAT-59 Toolbar tools for tables, images and boxes
 > :orange_circle: P2 · M · created 2026-12-22
@@ -326,6 +340,27 @@ A card names the cards it is linked to, always on both cards:
 ## In progress
 
 ## Review
+
+> [!bug] LAT-67 Shared documents lose the formatting of images and emoji
+> :red_circle: P1 · M · :robot: · created 2026-12-23 · started 2026-12-23
+> Commits `f03c2f0`, `7ad6454`
+>
+> On the website, open a file with `[![build](badge.svg)](https://example.com)` and download it: the link is gone, and only `![build](badge.svg)` is left. In the same way `**Done :tada: yes**` becomes `**Done** :tada: **yes**`. The VS Code extension is not affected.
+> Cause: `y-tiptap`, which stores the document for editing together, keeps formatting on text only. Images and emoji are items between the text, and theirs is dropped.
+> Two ways out, both open: a patch to `y-tiptap`, or keeping the link and the formatting as attributes of the image and the emoji, which are stored.
+>
+> ---
+>
+> `y-tiptap` is updated to 3.3.3 and patched with `pnpm patch` (`patches/`, explained in `pnpm-workspace.yaml`). The formatting of an image or an emoji is stored with it, in an attribute named `ymarks`. This follows a draft for Tiptap, [#9088](https://github.com/ueberdosis/tiptap/pull/9088). One difference: formatting Lateral does not know is left out, where the draft would delete the image.
+>
+> - What was lost in documents that are already online does not come back.
+> - A page opened before this update takes the formatting off an image or emoji when it changes it. Reloading helps.
+> - The version of `y-tiptap` is fixed, so an update has to look at the patch.
+> - An emoji inside a link inside bold is now written with the stars outside the link.
+>
+> Tried with two people in Chrome, Firefox and WebKit, with a reload, and by uploading a file and downloading it again. Found on the way: LAT-79, LAT-80 and LAT-81.
+>
+> Related to LAT-39, LAT-58, LAT-79, LAT-80, LAT-81
 
 ## Done
 
@@ -970,7 +1005,7 @@ A card names the cards it is linked to, always on both cards:
 >
 > VS Code has neither: there undo is the editor's own history, not the shared document's, and markers stay out of it as they should (covered by the undo tests in `inline-source-plugin.test.ts`).
 >
-> Related to LAT-39
+> Related to LAT-39, LAT-81
 
 > [!done]- LAT-21 Show `<kbd>` as a key
 > :white_circle: P3 · S · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
