@@ -118,6 +118,28 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-69
 
+> [!todo] LAT-76 `>` over selected text makes the paragraph a quote
+> :orange_circle: P2 · S · created 2026-12-23
+>
+> When text inside a paragraph is selected and `>` is typed, the whole paragraph becomes a quote, not only the selected part.
+>
+> ---
+>
+> Today `>` replaces the selected text, as every character does that is not in the list of pairs in `multi-cursor.ts`. Go by the character, not by the keys: `>` is Shift+. on a US keyboard, but elsewhere on others.
+>
+> Related to LAT-77
+
+> [!todo] LAT-77 Three backticks over a selected paragraph make a code block
+> :orange_circle: P2 · S · created 2026-12-23
+>
+> When a whole paragraph is selected and the backtick is pressed three times, it becomes a fenced code block.
+>
+> ---
+>
+> Today each backtick goes around the selection as a pair, and the text stays selected (`typeText` in `multi-cursor.ts`). So the first two can stay as they are, and the third makes the code block. With only a part of the paragraph selected, nothing changes.
+>
+> Related to LAT-76
+
 > [!todo] LAT-62 A table with many columns scrolls sideways
 > :white_circle: P3 · S · :robot: · created 2026-12-22
 >
