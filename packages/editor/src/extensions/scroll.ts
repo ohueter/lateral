@@ -72,21 +72,6 @@ export function goToColumn(
   scrollBoth(scroller, { left: scroller.scrollLeft + offCentre(scroller, column), top: 0 }, behavior)
 }
 
-/**
- * Shows a block that has just been moved: its column in the middle, and the
- * block on screen, a third of the way down, if it was not on screen already.
- */
-export function goToBlock(scroller: HTMLElement, column: Element, block: Element) {
-  const rect = block.getBoundingClientRect()
-  const bounds = scroller.getBoundingClientRect()
-  const cover = coverOf(scroller)
-  const from = bounds.top + cover
-  const shown = rect.top >= from && rect.bottom <= bounds.bottom
-  const { scrollTop } = upDownScroller(scroller)
-  const top = shown ? scrollTop : scrollTop + rect.top - from - (scroller.clientHeight - cover) / 3
-  scrollBoth(scroller, { left: scroller.scrollLeft + offCentre(scroller, column), top }, "smooth")
-}
-
 /** Scrolls the canvas to a place, sideways and up and down. */
 export function scrollBoth(scroller: HTMLElement, to: { left: number; top: number }, behavior: ScrollBehavior) {
   const upDown = upDownScroller(scroller)

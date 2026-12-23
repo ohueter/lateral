@@ -34,7 +34,7 @@ import {
 } from "@lateral/editor/extensions/grip-menu"
 import { moveBlocks, moveColumn } from "@lateral/editor/extensions/moves"
 import { titleText } from "@lateral/editor/extensions/outline"
-import { centerColumn, columnElements, goToBlock, scrollerOf } from "@lateral/editor/extensions/scroll"
+import { centerColumn, columnElements, scrollerOf } from "@lateral/editor/extensions/scroll"
 import { lucideIcon } from "@lateral/editor/ui/lucide-icon"
 
 const CopyIcon = lucideIcon(Copy, "CopyIcon")
@@ -53,6 +53,8 @@ interface Shown {
   /** Two lists of places: before and after a column, or start and end of a column. */
   first: Choice[]
   second: Choice[]
+  /** For a block: the two ends of the column it is in. */
+  own: { top: Choice; bottom: Choice } | null
   /** The address of the column, in a shared document. */
   link: string | null
   /** The document's title, which names the introduction. */
@@ -69,10 +71,10 @@ function show(view: EditorView, request: GripMenuRequest): Shown {
   if (request.kind === "column") {
     const { before, after } = columnChoices(doc, request.pos)
     const link = columnLink(doc, request.pos, window.location.href)
-    return { request, first: before, second: after, link, title: titleText(doc) }
+    return { request, first: before, second: after, own: null, link, title: titleText(doc) }
   }
-  const { start, end } = blockChoices(doc, request.pos)
-  return { request, first: start, second: end, link: null, title: titleText(doc) }
+  const { start, end, top, bottom } = blockChoices(doc, request.pos)
+  return { request, first: start, second: end, own: { top, bottom }, link: null, title: titleText(doc) }
 }
 
 /**
@@ -138,16 +140,17 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
       })
     } else {
       const now = blockChoices(doc, range.from)
-      const list = shown.first.includes(choice) ? now.start : now.end
-      const to = list.find((c) => c.column.index === choice.column.index && !c.disabled)
+      const own = shown.own
+      const to =
+        choice === own?.top
+          ? now.top
+          : choice === own?.bottom
+            ? now.bottom
+            : (shown.first.includes(choice) ? now.start : now.end).find((c) => c.column.index === choice.column.index)
       const tr = view.state.tr
-      if (!to || !moveBlocks(tr, blockRange(doc, range.from), to.to)) return
+      // The view stays where it is, and so does the cursor (LAT-75).
+      if (!to || to.disabled || !moveBlocks(tr, blockRange(doc, range.from), to.to, { stay: true })) return
       view.dispatch(tr)
-      requestAnimationFrame(() => {
-        const block = view.nodeDOM(view.state.selection.$from.before(2))
-        const column = columnElements(view)[choice.column.index]
-        if (block instanceof Element && column) goToBlock(scrollerOf(view), column, block)
-      })
     }
   }
 
@@ -188,10 +191,10 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
     </>
   )
 
-  const submenu = (title: string, Icon: typeof CopyIcon, choices: Choice[]) => (
+  const submenu = (title: string, Icon: typeof CopyIcon | null, choices: Choice[]) => (
     <Menu.SubmenuRoot>
       <Menu.SubmenuTrigger className="lateral-grip-menu-item" disabled={choices.every((choice) => choice.disabled)}>
-        <Icon className="lateral-grip-menu-icon" />
+        {Icon ? <Icon className="lateral-grip-menu-icon" /> : <span className="lateral-grip-menu-icon" />}
         <span className="lateral-grip-menu-label">{title}</span>
         <SubmenuIcon className="lateral-grip-menu-chevron" />
       </Menu.SubmenuTrigger>
@@ -213,6 +216,14 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
       </Menu.Portal>
     </Menu.SubmenuRoot>
   )
+
+  const moveItem = (title: string, Icon: typeof CopyIcon, choice: Choice | undefined) =>
+    choice && (
+      <Menu.Item className="lateral-grip-menu-item" disabled={choice.disabled} onClick={() => moveTo(choice)}>
+        <Icon className="lateral-grip-menu-icon" />
+        <span className="lateral-grip-menu-label">{title}</span>
+      </Menu.Item>
+    )
 
   return (
     <Menu.Root
@@ -245,8 +256,10 @@ export function GripMenu({ editor }: { editor: Editor | null }) {
               </>
             ) : (
               <>
-                {submenu("Move to top of column", StartIcon, shown.first)}
-                {submenu("Move to bottom of column", EndIcon, shown.second)}
+                {moveItem("Move to top", StartIcon, shown.own?.top)}
+                {moveItem("Move to bottom", EndIcon, shown.own?.bottom)}
+                {submenu("Move to top of column", null, shown.first)}
+                {submenu("Move to bottom of column", null, shown.second)}
               </>
             )}
             <Menu.Separator className="lateral-grip-menu-separator" />

@@ -85,10 +85,14 @@ export function columnChoices(doc: PMNode, pos: number): { before: Choice[]; aft
 /**
  * The columns the block at `pos` can be moved to the top or the bottom of.
  * A heading takes its section along, as when it is dragged. The top of a
- * column is right after its heading. A place where the blocks already are
- * is disabled.
+ * column is right after its heading. The column they are in now has two
+ * items of its own in the menu (`top` and `bottom`, LAT-68), so it is always
+ * disabled in the lists; those two are where the blocks already are there.
  */
-export function blockChoices(doc: PMNode, pos: number): { start: Choice[]; end: Choice[] } {
+export function blockChoices(
+  doc: PMNode,
+  pos: number,
+): { start: Choice[]; end: Choice[]; top: Choice; bottom: Choice } {
   const range = dragRange(doc, pos)
   const inRange = (place: number) => place >= range.from && place <= range.to
   const own = doc.resolve(pos).before(1)
@@ -99,10 +103,17 @@ export function blockChoices(doc: PMNode, pos: number): { start: Choice[]; end: 
     const first = column.pos + 1 + (column.introduction ? 0 : node.firstChild!.nodeSize)
     const last = column.pos + node.nodeSize - 1
     const isOwn = column.pos === own
-    start.push({ column, to: first, own: isOwn, disabled: inRange(first) })
-    end.push({ column, to: last, own: isOwn, disabled: inRange(last) })
+    start.push({ column, to: first, own: isOwn, disabled: isOwn })
+    end.push({ column, to: last, own: isOwn, disabled: isOwn })
   }
-  return { start, end }
+  const top = start.find((choice) => choice.own)!
+  const bottom = end.find((choice) => choice.own)!
+  return {
+    start,
+    end,
+    top: { ...top, disabled: inRange(top.to) },
+    bottom: { ...bottom, disabled: inRange(bottom.to) },
+  }
 }
 
 /**

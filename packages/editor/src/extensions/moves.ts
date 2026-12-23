@@ -1,5 +1,5 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
-import { TextSelection, type Transaction } from "@tiptap/pm/state"
+import { Selection, TextSelection, type Transaction } from "@tiptap/pm/state"
 import { firstColumnIndex, introduction } from "@lateral/editor/extensions/title"
 
 /**
@@ -40,8 +40,11 @@ export function dragRange(doc: PMNode, pos: number): Range {
 /**
  * Moves the blocks in `range` to the position `target`, which must be a
  * place between blocks inside a column. Returns false if nothing would change.
+ *
+ * The cursor goes to the start of the moved blocks, or with `stay` to where
+ * they were: to what follows there now, or else to what is in front.
  */
-export function moveBlocks(tr: Transaction, range: Range, target: number): boolean {
+export function moveBlocks(tr: Transaction, range: Range, target: number, { stay = false } = {}): boolean {
   if (target >= range.from && target <= range.to) return false
 
   const doc = tr.doc
@@ -59,10 +62,20 @@ export function moveBlocks(tr: Transaction, range: Range, target: number): boole
     tr.delete(from, to)
   }
 
-  // Put the cursor at the start of the moved blocks.
+  if (stay) {
+    tr.setSelection(nearInColumn(tr.doc, from))
+    return true
+  }
   const moved = tr.mapping.map(target, -1)
   tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(moved + 1, tr.doc.content.size))))
   return true
+}
+
+/** The text next to a place between blocks: behind it, or else in front of it, but in the same column. */
+function nearInColumn(doc: PMNode, pos: number): Selection {
+  const $pos = doc.resolve(pos)
+  const behind = $pos.nodeAfter && Selection.findFrom($pos, 1, true)
+  return behind && behind.from < $pos.end() ? behind : Selection.near($pos, -1)
 }
 
 /**

@@ -106,12 +106,42 @@ describe("columnChoices", () => {
 describe("blockChoices", () => {
   const { doc } = stateFrom(SAMPLE)
 
-  test("offers the top and the bottom of every column, disabled where the block already is", () => {
+  test("offers the top and the bottom of every other column", () => {
     const { start, end } = blockChoices(doc, posOf(doc, "a1"))
-    // a1 is already the first block of A, right after its heading.
     expect(listed(start)).toEqual(["intro", "(A)", "B", "C"])
-    expect(names(end)).toEqual(["(intro)", "A", "B", "C"])
+    expect(names(end)).toEqual(["(intro)", "B", "C"])
     expect(end.find((c) => c.own)?.column.text).toBe("A")
+  })
+
+  test("the two ends of its own column are disabled where the block already is", () => {
+    const ends = (text: string) => {
+      const { top, bottom } = blockChoices(doc, posOf(doc, text))
+      return [top.disabled, bottom.disabled]
+    }
+    // a1 is right after the heading, the section "A sub" is the rest of A.
+    expect(ends("a1")).toEqual([true, false])
+    expect(ends("A sub")).toEqual([false, true])
+    expect(ends("a2")).toEqual([false, true])
+    expect(ends("b1")).toEqual([true, true])
+  })
+
+  test("the cursor can stay where the block was", () => {
+    const after = (md: string, text: string, end: "top" | "bottom", column?: string) => {
+      const state = stateFrom(md)
+      const pos = posOf(state.doc, text)
+      const choices = blockChoices(state.doc, pos)
+      const to = column ? choices.end.find((c) => c.column.text === column)! : choices[end]
+      const tr = state.tr
+      moveBlocks(tr, blockRange(state.doc, pos), to.to, { stay: true })
+      return `${tr.selection.$head.parent.textContent}@${tr.selection.$head.parentOffset}`
+    }
+    const md = "## A\n\none\n\ntwo\n\nthree\n\n## B\n\nfour\n"
+    // What follows now; the last block of a column goes to the end of the one in front.
+    expect(after(md, "one", "bottom")).toBe("two@0")
+    expect(after(md, "two", "top")).toBe("three@0")
+    expect(after(md, "two", "bottom", "B")).toBe("three@0")
+    expect(after(md, "three", "top")).toBe("two@3")
+    expect(after(md, "four", "bottom", "A")).toBe("B@1")
   })
 
   test("the start of a column is after its heading; a section moves along with its heading", () => {

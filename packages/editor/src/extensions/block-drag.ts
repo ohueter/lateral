@@ -3,7 +3,7 @@ import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import { BLOCK_DRAG } from "@lateral/config/editor"
 import { isColumnHeading } from "@lateral/editor/extensions/column"
-import { requestFromEvent, TOUCH_SCREEN } from "@lateral/editor/extensions/grip-menu"
+import { gripMenuRange, requestFromEvent, TOUCH_SCREEN } from "@lateral/editor/extensions/grip-menu"
 import { dragRange, moveBlocks, type Range } from "@lateral/editor/extensions/moves"
 import { columnElements, coverOf, pullOnceInside, scrollerOf, steadyScroll, upDownScroller } from "@lateral/editor/extensions/scroll"
 
@@ -123,6 +123,8 @@ class BlockDragView {
     hold: number
   } | null = null
   private dragging = false
+  /** The grip's menu is open: the grip stays where it is until it closes (LAT-72). */
+  private menuOpen = false
   private pull = { x: pullOnceInside(), y: pullOnceInside() }
   private pointer = { x: 0, y: 0 }
   private frame = 0
@@ -198,7 +200,13 @@ class BlockDragView {
 
   /** The document changed: the handle may point at something that moved. */
   update(docChanged: boolean) {
+    if (this.menuOpen && !gripMenuRange(this.view)) {
+      this.menuOpen = false
+      this.hide()
+    }
     if (!docChanged) return
+    // Someone else changed the document while the menu is open.
+    if (this.menuOpen) requestAnimationFrame(this.followBlock)
     if (!this.pressed) this.hide()
     this.placeGripsSoon()
   }
@@ -275,11 +283,26 @@ class BlockDragView {
   private onContextMenu = (event: MouseEvent) => {
     event.preventDefault()
     if (!this.hovered || this.dragging) return
-    requestFromEvent(this.view, "block", this.hovered.pos, this.handle, event, false)
+    this.openMenu(this.hovered, this.handle, event, false)
+  }
+
+  private openMenu(block: { el: HTMLElement; pos: number }, grip: Element, event: MouseEvent, touch: boolean) {
+    requestFromEvent(this.view, "block", block.pos, grip, event, touch)
+    if (grip !== this.handle || !gripMenuRange(this.view)) return
+    this.menuOpen = true
+    this.hovered = { el: block.el, pos: block.pos }
+    this.handle.classList.add("is-visible")
+  }
+
+  /** Keeps the grip beside its block while the menu is open. */
+  private followBlock = () => {
+    if (!this.menuOpen || !this.hovered) return
+    if (this.hovered.el.isConnected) this.placeHandle(this.hovered.el)
+    else this.handle.classList.remove("is-visible")
   }
 
   private hide = () => {
-    if (this.pressed) return
+    if (this.pressed || this.menuOpen) return
     this.hovered = null
     this.handle.classList.remove("is-visible")
   }
@@ -293,7 +316,7 @@ class BlockDragView {
   private onMouseMove = (event: MouseEvent) => {
     // A touch screen has its grips beside every block. A tap there also
     // gives a mouse event, which must not show the one that follows the mouse.
-    if (this.pressed || event.buttons !== 0 || this.isTouchScreen) return
+    if (this.pressed || this.menuOpen || event.buttons !== 0 || this.isTouchScreen) return
 
     const target = event.target as Element
     const body = target.closest?.(".lateral-column-body")
@@ -318,12 +341,16 @@ class BlockDragView {
     if ($pos.index() === 0 && $pos.nodeAfter && isColumnHeading($pos.nodeAfter)) return this.hide()
 
     this.hovered = { el, pos }
+    this.placeHandle(el)
+    this.handle.classList.add("is-visible")
+  }
+
+  private placeHandle(el: HTMLElement) {
     const rect = el.getBoundingClientRect()
-    const columnRect = body.getBoundingClientRect()
+    const columnRect = el.parentElement!.getBoundingClientRect()
     const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 24
     this.handle.style.left = `${columnRect.left + 6}px`
     this.handle.style.top = `${rect.top + Math.max(0, (Math.min(lineHeight, rect.height) - 24) / 2)}px`
-    this.handle.classList.add("is-visible")
   }
 
   private onPointerDown = (event: PointerEvent) => {
@@ -431,7 +458,7 @@ class BlockDragView {
         const { state } = this.view
         this.view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pressed.pos)))
       }
-      requestFromEvent(this.view, "block", pressed.pos, pressed.grip, event, pressed.touch)
+      this.openMenu(pressed, pressed.grip, event, pressed.touch)
       return
     }
 
