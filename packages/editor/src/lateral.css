@@ -1045,6 +1045,11 @@ body {
   color: var(--tt-gray-dark-800);
 }
 
+/* And so is its bar. */
+.tiptap.ProseMirror.lateral-editor blockquote:not([data-callout])::before {
+  background-color: currentColor;
+}
+
 .tiptap.ProseMirror.lateral-editor .lateral-image {
   position: relative;
 }
