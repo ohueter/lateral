@@ -745,7 +745,9 @@ body {
     background-color var(--lateral-fade);
 }
 
+/* It stays while its menu is open, wherever the mouse is. */
 .lateral-column:hover .lateral-column-handle,
+.lateral-column.lateral-grip-target .lateral-column-handle,
 .lateral-column-handle:focus-visible {
   opacity: 0.6;
 }
