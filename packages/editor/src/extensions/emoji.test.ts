@@ -87,6 +87,11 @@ describe("writing gives back what was read", () => {
     expect(roundTrip(md)).toBe(md)
   })
 
+  test.each(["**[see :tada: this](u) more**", "**[:tada: x](u) more**", "**Done :tada: yes** no", "*a **b :tada:** c*"])(
+    "%s keeps its formatting in order",
+    (md) => expect(roundTrip(md)).toBe(md),
+  )
+
   test("text that looks like a shortcode gets a backslash", () => {
     const doc = parseMarkdown("x")
     const column = (doc.content as { content: { content: { content: unknown[] }[] }[] }).content[0]

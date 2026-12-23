@@ -192,8 +192,22 @@ function emojiAsText(node: JSONContent, names: string[]): JSONContent {
     return { type: "text", text, ...(node.marks && { marks: node.marks }) }
   }
   if (!node.content) return node
-  return { ...node, content: node.content.map((child) => emojiAsText(child, names)) }
+  // Joined with the text around it that is formatted the same. Tiptap's
+  // writer looks only one piece ahead: with a link in several pieces, it
+  // closes the link before bold that began inside it.
+  const content: JSONContent[] = []
+  for (const child of node.content) {
+    const next = emojiAsText(child, names)
+    const last = content.at(-1)
+    if (next.type === "text" && last?.type === "text" && sameMarks(last, next)) {
+      content[content.length - 1] = { ...last, text: `${last.text}${next.text}` }
+    } else content.push(next)
+  }
+  return { ...node, content }
 }
+
+const sameMarks = (a: JSONContent, b: JSONContent) =>
+  JSON.stringify(inOrder(a).marks ?? []) === JSON.stringify(inOrder(b).marks ?? [])
 
 /** One piece of a line as the markdown reader sees it. */
 export interface InlineToken {
