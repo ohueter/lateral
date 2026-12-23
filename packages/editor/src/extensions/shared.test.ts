@@ -660,3 +660,74 @@ describe("formatting of images and emoji (LAT-67)", () => {
     expect(file(docs[0])).toContain("and more")
   })
 })
+
+// LAT-84: what an editor put right after someone else's change was never
+// stored, so the next edits of the two started from different lines.
+describe("two people in one line see the same markers", () => {
+  const LINE = "# T\n\none **two** end"
+  const shown = (editor: Editor) => {
+    const pieces: string[] = []
+    const line = editor.state.doc.child(1).firstChild!
+    line.forEach((piece) => {
+      const marker = piece.marks.find((mark) => mark.type.name === "markdownSyntax")
+      pieces.push(marker ? `{${piece.text}}` : (piece.text ?? ""))
+    })
+    return pieces.join("")
+  }
+  const put = (editor: Editor, offset: number, text = "") => {
+    let start = 0
+    editor.state.doc.descendants((node, pos) => {
+      if (!start && node.type.name === "paragraph") start = pos + 1
+    })
+    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, start + offset)))
+    for (const ch of text) editor.view.dispatch(editor.state.tr.insertText(ch))
+  }
+
+  test("when both reach the same word at the same moment, it has them once", async () => {
+    const { a, b, docs, apart } = twoPeople(LINE)
+    await settled()
+    let updates = 0
+    for (const doc of docs) {
+      doc.on("update", () => {
+        if (++updates > 200) throw new Error("The two editors correct each other without end")
+      })
+    }
+    const join = apart()
+    put(a, 5)
+    put(b, 6)
+    expect([shown(a), shown(b)]).toEqual(["one {**}two{**} end", "one {**}two{**} end"])
+    join()
+    await settled()
+    await settled()
+    expect([shown(a), shown(b)]).toEqual(["one {**}two{**} end", "one {**}two{**} end"])
+    // The one who stays keeps them, whoever that is.
+    put(a, 0)
+    await settled()
+    expect([shown(a), shown(b)]).toEqual(["one {**}two{**} end", "one {**}two{**} end"])
+    put(b, 0)
+    await settled()
+    expect([shown(a), shown(b)]).toEqual(["one two end", "one two end"])
+  })
+
+  test("after one typed where the other's markers are", async () => {
+    const { a, b, docs } = twoPeople(LINE)
+    await settled()
+    put(a, 4, "*")
+    await settled()
+    put(b, 6, "**")
+    await settled()
+    expect(shown(a)).toBe(shown(b))
+    expect(file(docs[0])).toBe(file(docs[1]))
+  })
+
+  test("a star typed right behind the other's marker is not part of it", async () => {
+    const { a, b, docs } = twoPeople(LINE)
+    await settled()
+    put(a, 5)
+    await settled()
+    put(b, 11, "*")
+    await settled()
+    expect([shown(a), shown(b)]).toEqual(["one {**}two{**}* end", "one {**}two{**}* end"])
+    expect(file(docs[0])).toBe("# T\n\none **two*** end")
+  })
+})

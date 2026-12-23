@@ -17,8 +17,8 @@ import {
   type Marker,
 } from "@lateral/editor/extensions/inline-source"
 import { REPLAYED } from "@lateral/editor/extensions/multi-cursor"
-import { SYNTAX_MARK } from "@lateral/editor/model/syntax"
-import { isShared, isUndoOrRemote } from "@lateral/editor/extensions/shared"
+import { markerLength, SYNTAX_MARK } from "@lateral/editor/model/syntax"
+import { isFromSharedDocument, isShared, isUndoOrRemote } from "@lateral/editor/extensions/shared"
 
 const isKind = (name: string): name is Kind => (KINDS as readonly string[]).includes(name)
 
@@ -52,13 +52,63 @@ export interface MarkerOwners {
 /** Editing alone: every marker is one's own. */
 export const ALONE: MarkerOwners = { self: null, present: () => false }
 
-/** The cells of the line that hold markers of other editors still there. */
+/**
+ * The cells of the line that hold markers of other editors still there. What
+ * is typed right behind such a marker has its mark, but is not part of it.
+ */
 function othersMarkers(line: Line, who: MarkerOwners): Set<number> {
   const found = new Set<number>()
-  line.owners.forEach((owner, i) => {
-    if (owner !== null && owner !== who.self && who.present(owner)) found.add(i)
-  })
+  for (let i = 0; i < line.cells.length; ) {
+    const { marker } = line.cells[i]
+    const owner = line.owners[i]
+    const from = i++
+    if (!marker || owner === null || owner === who.self || !who.present(owner)) continue
+    let text = line.cells[from].ch
+    for (; line.owners[i] === owner && sameMarker(line.cells[i].marker, marker); i++) text += line.cells[i].ch
+    const length = markerLength(text, marker.kind, marker.end)
+    for (let at = from; at < from + length; at++) found.add(at)
+  }
   return found
+}
+
+/**
+ * The markers that will go because two people reached the same words at the
+ * same moment, and both their editors put markers in. The editor with the
+ * lower number keeps its own, and does not count on the other's. The other
+ * one takes out those of its own that are there twice. Without such an order
+ * both would take theirs out, then both put them in again, without end.
+ */
+function markersGivingWay(line: Line, others: ReadonlySet<number>, who: MarkerOwners): Set<number> {
+  const { self } = who
+  const giving = new Set<number>()
+  if (self === null || !line.owners.includes(self)) return giving
+  for (const i of others) if ((line.owners[i] as number) > self) giving.add(i)
+  // The markers between two pieces of text, each as a whole.
+  let between: { cells: number[]; text: string; marker: Marker; owner: number | null }[] = []
+  const compare = () => {
+    for (const mine of between) {
+      if (mine.owner !== self) continue
+      const twice = between.some(
+        (other) =>
+          others.has(other.cells[0]) &&
+          (other.owner as number) < self &&
+          sameMarker(other.marker, mine.marker) &&
+          other.text === mine.text,
+      )
+      if (twice) for (const cell of mine.cells) giving.add(cell)
+    }
+    between = []
+  }
+  line.cells.forEach(({ ch, marker }, i) => {
+    if (!marker) return compare()
+    const last = between.at(-1)
+    if (last && last.owner === line.owners[i] && sameMarker(last.marker, marker)) {
+      last.cells.push(i)
+      last.text += ch
+    } else between.push({ cells: [i], text: ch, marker, owner: line.owners[i] })
+  })
+  compare()
+  return giving
 }
 
 /**
@@ -556,9 +606,10 @@ export function settleMarkers(
       else if (others.size === 0) settledBlocks.add(found.block)
       continue
     }
-    const cells = since ? withChanges(line, since) : line.cells
+    const givingWay = markersGivingWay(line, others, who)
+    const cells = (since ? withChanges(line, since) : line.cells).filter((_, i) => !givingWay.has(i))
     const cursorCell = line.offsets.findIndex((offset) => offset >= $head.parentOffset)
-    const mine = settle(cells, cursorCell, lean)
+    const mine = settle(cells, cursorCell - [...givingWay].filter((i) => i < cursorCell).length, lean)
     const settled = keepOthers(line, others, mine.cells, mine.cursor)
     if (apply(tr, line, settled.cells, syntax, who)) changed = true
     if (settled.cursor !== null) {
@@ -629,6 +680,8 @@ export const InlineSource = TiptapMark.create<{ owners: MarkerOwners }>({
     let view: EditorView | null = null
     // Changes that were left alone because a character was being composed.
     let waiting: Since | null = null
+    // Whether the last change came from the shared document.
+    let takenIn = false
 
     return [
       // The backticks of code where the cursor is not: drawn, so that they
@@ -656,6 +709,7 @@ export const InlineSource = TiptapMark.create<{ owners: MarkerOwners }>({
           // part of the undo, and the next redo would take the markers away.
           // The markers are set right in a change of their own (see `view`).
           // The same goes for a change that repeats ones read before.
+          takenIn = transactions.some(isFromSharedDocument)
           if (transactions.some((tr) => isUndoOrRemote(tr) || tr.getMeta(REPLAYED))) {
             waiting = { ...since, text: false }
             return null
@@ -707,10 +761,19 @@ export const InlineSource = TiptapMark.create<{ owners: MarkerOwners }>({
             editorView.dispatch(editorView.state.tr.setMeta(inlineSourceKey, "catch-up"))
           })
           return {
-            // Catch up on what was left alone above.
+            // Catch up on what was left alone above. While a change from the
+            // shared document is taken in, nothing is written to it: what
+            // is put right then would only be seen here, and the next edits
+            // of two people would start from different lines (LAT-84). So
+            // that waits until the change is in.
             update(updated) {
               if (!waiting || updated.composing) return
-              updated.dispatch(updated.state.tr.setMeta(inlineSourceKey, "catch-up"))
+              const catchUp = () => {
+                if (updated.isDestroyed || updated.composing || !waiting) return
+                updated.dispatch(updated.state.tr.setMeta(inlineSourceKey, "catch-up"))
+              }
+              if (takenIn) queueMicrotask(catchUp)
+              else catchUp()
             },
             destroy() {
               view = null
