@@ -68,6 +68,13 @@ A card names the cards it is linked to, always on both cards:
 > In a new document, **Add column** should add a column next to the introduction. Today the new column takes its place: an empty introduction goes away as soon as the cursor leaves it (FR-13).
 > Test and revisit the idea in general: when the introduction is there, when it goes, and how it comes back. Cases to try: a new document, Add column, typing `## `, Enter in the title, deleting all its text, undo, a file that starts with a `##` heading, and two people in one document.
 
+> [!todo] LAT-68 Move to top and Move to bottom in a block's menu
+> :orange_circle: P2 · S · created 2026-12-23
+>
+> The menu on a paragraph's grip gets two items of its own, Move to top and Move to bottom, for the column the paragraph is in. In the lists of columns that fold out of Move to top of column and Move to bottom of column, the current column is then always disabled and greyed out. Today it is only greyed out where the paragraph already is at that end.
+>
+> Related to LAT-28
+
 > [!todo] LAT-62 A table with many columns scrolls sideways
 > :white_circle: P3 · S · :robot: · created 2026-12-22
 >
@@ -112,7 +119,27 @@ A card names the cards it is linked to, always on both cards:
 >
 > Buttons in the toolbar that create a table, an image and an alert box. Today all three are made by typing or pasting markdown.
 >
-> Related to LAT-58, LAT-66
+> Needed by LAT-70 · Related to LAT-58, LAT-66
+
+> [!todo] LAT-69 A plus button between paragraphs
+> :orange_circle: P2 · M · created 2026-12-23
+>
+> With the mouse between two paragraphs, a narrow separator with a Plus icon button shows. It takes no room of its own: nothing in the layout changes or moves when it appears. A click on the plus inserts a paragraph in that place.
+>
+> ---
+>
+> There might be a Tiptap plugin for it. A first search (2026-12-23) found none: Tiptap's Floating Menu shows on empty lines only, and Trailing Node adds a paragraph only at the end of the document.
+
+> [!todo] LAT-70 A menu on right click in the editor
+> :orange_circle: P2 · M · created 2026-12-23
+>
+> A right click in the editor opens a dropdown menu for creating the more complex markdown objects: links, tables, images, alert boxes, quotes and code blocks. It uses the toolbar's menus again, see LAT-59.
+>
+> ---
+>
+> To decide before **Ready**: how to still reach the browser's own menu, with Paste and the spelling suggestions, which this one replaces.
+>
+> - [ ] Needs LAT-59, toolbar tools for tables, images and boxes
 
 > [!todo] LAT-19 Front matter in a view left of the first column
 > :orange_circle: P2 · M · created 2026-12-21
@@ -691,6 +718,8 @@ A card names the cards it is linked to, always on both cards:
 > After a move the view goes to the blocks in their new column, with the cursor at their start. Tried in Chrome: moving a section to the start of another column, cut, and on a phone's screen size the menu from a tap, with the list of columns below its entry where there is no room beside it.
 >
 > - [x] Needs LAT-27, the menu on a column's grip
+>
+> Related to LAT-68
 
 > [!done]- LAT-1 Measure markdown conversion in a Worker
 > :orange_circle: P2 · S · created 2026-12-21 · started 2026-12-21 · done 2026-12-21
