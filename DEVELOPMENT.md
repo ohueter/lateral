@@ -327,8 +327,10 @@ A card names the cards it is linked to, always on both cards:
 
 ## Review
 
-> [!todo] LAT-73 What pasting does to text
-> :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23
+## Done
+
+> [!done]- LAT-73 What pasting does to text
+> :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
 > Commit `8331d38`
 >
 > The editor should behave as much like a plain text editor as possible. It may do more only where nobody expects anything from a plain text editor, such as pasting tables or images. Web addresses should not be turned into links.
@@ -380,8 +382,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-58, LAT-66, LAT-74, LAT-78
 
-> [!bug] LAT-74 A tag that is never closed is lost when a file is opened
-> :red_circle: P1 · S · :robot: · created 2026-12-23 · started 2026-12-23
+> [!done]- LAT-74 A tag that is never closed is lost when a file is opened
+> :red_circle: P1 · S · :robot: · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
 > Commit `8331d38`
 >
 > Open a file with `a <b> c`: the `<b>` is not shown, and once the file is edited and saved it is gone from the file. The same with `<i>`, and when such text is pasted. `Array<string>` is kept. A tag the editor knows, but which has no end, should stay text.
@@ -392,8 +394,8 @@ A card names the cards it is linked to, always on both cards:
 >
 > Related to LAT-73
 
-> [!bug] LAT-78 A table whose rows do not fit its header is damaged when a file is opened
-> :red_circle: P1 · S · :robot: · created 2026-12-23 · started 2026-12-23
+> [!done]- LAT-78 A table whose rows do not fit its header is damaged when a file is opened
+> :red_circle: P1 · S · :robot: · created 2026-12-23 · started 2026-12-23 · done 2026-12-23
 > Commit `8331d38`
 >
 > Markdown wants as many cells in the first row as in the line of dashes below it. If the first row has more, as in `Text | a | b |` above `| - | - |`, it is no table, and all of it should stay text. Lateral makes a table of `a` and `b`, and puts each letter of `Text` on a line of its own. A row further down with more cells than the header loses them.
@@ -403,8 +405,6 @@ A card names the cards it is linked to, always on both cards:
 > With another number of cells in the header it is text. A row with more cells than the header gives the header empty ones, so nothing is lost.
 >
 > Related to LAT-73
-
-## Done
 
 > [!done]- LAT-58 Test and revisit how images are shown
 > :orange_circle: P2 · M · created 2026-12-22 · started 2026-12-23 · done 2026-12-23
