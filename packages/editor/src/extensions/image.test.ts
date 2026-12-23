@@ -183,6 +183,20 @@ describe("editing the markdown of an image", () => {
     expect(field()?.parentElement?.draggable).toBe(false)
   })
 
+  test("a click puts the cursor at the end in the line, and selects a large image's markdown", () => {
+    editing("## A\n\nsee ![a](b.png)")
+    const image = editor.view.dom.querySelector<HTMLElement>(".lateral-image")!
+    image.click()
+    const { anchorOffset, isCollapsed } = getSelection()!
+    expect([anchorOffset, isCollapsed]).toEqual(["![a](b.png)".length, true])
+
+    editing("## A\n\n![a](https://example.org/b.png)")
+    const large = editor.view.dom.querySelector<HTMLElement>(".lateral-image")!
+    for (const part of large.children) part.getBoundingClientRect = () => new DOMRect(0, 0, 400, 300)
+    large.click()
+    expect(getSelection()?.toString()).toBe("![a](https://example.org/b.png)")
+  })
+
   test("not in a document that is only read", () => {
     editing("## A\n\n![a](b.png)")
     editor.setEditable(false)

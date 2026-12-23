@@ -1047,7 +1047,7 @@ body {
   display: block;
 }
 
-.tiptap.ProseMirror.lateral-editor .lateral-image.is-alone.has-caption > :is(img, .lateral-image-note) {
+.tiptap.ProseMirror.lateral-editor .lateral-image.is-alone.has-caption > :is(img, .lateral-image-note, .lateral-image-field) {
   border-bottom-right-radius: 0;
   border-bottom-left-radius: 0;
 }
@@ -1067,7 +1067,7 @@ body {
   border-top: 1px solid var(--tt-border-color);
 }
 
-/* Around the image alone, without its caption. Between words there is no
+/* Around the image, and its caption if it has one. Between words there is no
    frame, the image only turns paler. */
 .tiptap.ProseMirror.lateral-editor .lateral-image.ProseMirror-selectednode:not(img) {
   outline: none;
@@ -1084,6 +1084,13 @@ body {
 
 .tiptap.ProseMirror.lateral-editor .lateral-image.is-alone.ProseMirror-selectednode > :is(img, .lateral-image-note) {
   opacity: 1;
+}
+
+.tiptap.ProseMirror.lateral-editor
+  .lateral-image.is-alone.ProseMirror-selectednode:not(.has-caption)
+  > :is(img, .lateral-image-note),
+.tiptap.ProseMirror.lateral-editor
+  .lateral-image.is-alone.has-caption.ProseMirror-selectednode:not(.is-edited-in-line) {
   outline: 2px solid var(--lateral-accent);
 }
 
@@ -1150,22 +1157,24 @@ body {
   box-sizing: border-box;
   padding: 0.75rem;
   overflow: auto;
-  background: color-mix(in srgb, var(--tt-bg-color) 75%, transparent);
+  background: color-mix(in srgb, var(--tt-bg-color) 88%, transparent);
   border-radius: var(--tt-radius-sm);
   --lateral-image-syntax: color-mix(in srgb, var(--lateral-image-text) 65%, transparent);
 }
 
 /* The frame is the field's now: grayscale would turn the image's grey. */
-.lateral-image.is-edited-over.is-alone > .lateral-image-field {
+.lateral-image.is-edited-over.is-alone:not(.has-caption) > .lateral-image-field {
   outline: 2px solid var(--lateral-accent);
 }
 
-.tiptap.ProseMirror.lateral-editor .lateral-image.is-edited-over.ProseMirror-selectednode > :is(img, .lateral-image-note) {
-  opacity: 1;
+.tiptap.ProseMirror.lateral-editor
+  .lateral-image.is-alone.is-edited-over.ProseMirror-selectednode:not(.has-caption)
+  > :is(img, .lateral-image-note) {
   outline: none;
 }
 
-.tiptap.ProseMirror.lateral-editor .lateral-image.is-edited-over > img {
+.tiptap.ProseMirror.lateral-editor .lateral-image.is-edited-over.ProseMirror-selectednode > img {
+  opacity: 1;
   filter: grayscale(1);
 }
 

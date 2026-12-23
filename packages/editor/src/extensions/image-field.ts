@@ -47,8 +47,13 @@ export function changeImage(tr: Transaction, pos: number, text: string): void {
   tr.replaceWith(pos, pos + 1, content?.length ? content.map((child) => schema.nodeFromJSON(child)) : schema.text(text))
 }
 
-/** Where the cursor goes in the field: to one of its ends, or all of it is selected. */
-type Caret = "start" | "end" | "all"
+/**
+ * Where the cursor goes in the field: to one of its ends, or all of it is
+ * selected. After a click, it depends on the image: the markdown of a large
+ * one that stands alone is selected, so that Backspace deletes the image.
+ * In the line, the cursor goes to the end, as in any other text.
+ */
+type Caret = "start" | "end" | "all" | "click"
 
 /** What was typed in a field, and where the cursor was in it. */
 interface Draft {
@@ -205,7 +210,9 @@ export function imageField(
       select(draft.from, draft.to)
     } else {
       const end = textNow().length
-      select(caret === "end" ? end : 0, caret === "start" ? 0 : end)
+      const large = dom.classList.contains("is-alone") && dom.classList.contains("is-edited-over")
+      const all = caret === "all" || (caret === "click" && large)
+      select(all || caret === "start" ? 0 : end, caret === "start" ? 0 : end)
     }
     field.scrollIntoView({ block: "nearest", inline: "nearest" })
   }
@@ -365,7 +372,7 @@ export function imageField(
   // A plain click on the image. The editor has selected it by then.
   dom.addEventListener("click", (event) => {
     if (event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return
-    if (!field.contains(event.target as Node)) open("all")
+    if (!field.contains(event.target as Node)) open("click")
   })
 
   return {
