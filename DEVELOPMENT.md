@@ -278,7 +278,7 @@ A card names the cards it is linked to, always on both cards:
 
 > [!todo] LAT-77 Three backticks over a selected paragraph make a code block
 > :orange_circle: P2 · S · created 2026-12-23 · started 2026-12-23
-> Commits `0ebb4d2`, `91105b3`
+> Commits `0ebb4d2`, `91105b3`, `c1558a6`
 >
 > When a whole paragraph is selected and the backtick is pressed three times, it becomes a fenced code block.
 >
@@ -289,6 +289,8 @@ A card names the cards it is linked to, always on both cards:
 > Bold, links and images in the paragraph become the markdown the file has for them, and line breaks stay. In a table the backticks go around the text, as before.
 >
 > Fixed after a first review: with two backticks typed, two more were drawn beside them. What is drawn in the text (`drawn-in-text.ts`) was not looked at again after a change of formatting only.
+>
+> Also added: undo takes back one pair typed over a selection at a time, however quickly they were typed, and the same for a quote and a code block (`undo-step.ts`). Alone, in a shared document and in VS Code.
 >
 > Tried in Chrome, Firefox and WebKit.
 >

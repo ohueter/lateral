@@ -226,7 +226,7 @@ All emoji and their names: [Emojibase](https://emojibase.dev/emojis). Lateral us
 | Tab, Shift+Tab       | Move a list item in or out, or indent code    |
 | Enter in the title   | Go to the start of the text                   |
 
-- **A bracket around a selection:** select text and type `(`, `[`, `{`, `<`, `"` or `'` to put it around. `*`, `_`, `~` and `` ` `` make it italic, struck out or code; a second `*` makes it bold. `>` makes the whole paragraph a quote, and three backticks over a whole paragraph make it a code block.
+- **A bracket around a selection:** select text and type `(`, `[`, `{`, `<`, `"` or `'` to put it around. `*`, `_`, `~` and `` ` `` make it italic, struck out or code; a second `*` makes it bold. `>` makes the whole paragraph a quote, and three backticks over a whole paragraph make it a code block. Undo takes back one of these at a time.
 - **With several cursors,** typing, deleting, the arrow keys, Enter, Tab, formatting, copy and paste happen at every cursor. One undo takes it all back.
 
 ## Copy and paste
