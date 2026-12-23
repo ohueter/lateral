@@ -945,38 +945,59 @@ body {
   display: block;
 }
 
-/* The plus between two blocks (block-insert.ts): a line that lies over the
-   page. Only the plus takes clicks; the text under the line stays in reach. */
+/* The plus between two blocks (block-insert.ts), with a short line on each
+   side. It lies over the page. Only the plus takes clicks; the text under
+   the lines stays in reach. */
 .lateral-block-insert {
+  --lateral-insert-line: var(--tt-gray-light-300);
+  --lateral-insert-plus: var(--tt-gray-light-500);
   position: fixed;
   z-index: 39;
   display: flex;
   align-items: center;
-  justify-content: center;
   height: 1px;
-  background: color-mix(in srgb, var(--lateral-accent) 45%, transparent);
+  visibility: hidden;
   opacity: 0;
   pointer-events: none;
 }
 
-/* A moment later, so it does not flash while the mouse goes across a page. */
-.lateral-block-insert.is-visible {
-  opacity: 1;
-  transition: opacity 0.12s ease 0.12s;
+.dark .lateral-block-insert {
+  --lateral-insert-line: var(--tt-gray-dark-300);
+  --lateral-insert-plus: var(--tt-gray-dark-500);
 }
 
+.lateral-block-insert::before,
+.lateral-block-insert::after {
+  flex: 1;
+  height: 1px;
+  background: var(--lateral-insert-line);
+  content: "";
+}
+
+/* A moment later, so it does not flash, or take a click meant for the text,
+   while the mouse goes across a page. */
+.lateral-block-insert.is-visible {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity 0.12s ease 0.12s,
+    visibility 0s linear 0.12s;
+}
+
+/* What can be clicked is much larger than the plus: 44 px, the size
+   recommended for a finger. The room around the plus is also the gap
+   between it and the lines. */
 .lateral-block-insert button {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
-  color: var(--lateral-accent);
-  background: var(--tt-bg-color);
-  border: 1px solid color-mix(in srgb, var(--lateral-accent) 45%, transparent);
-  border-radius: 50%;
+  color: var(--lateral-insert-plus);
+  background: none;
+  border: none;
   cursor: pointer;
 }
 
@@ -984,10 +1005,33 @@ body {
   pointer-events: auto;
 }
 
+.lateral-block-insert button span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--tt-bg-color);
+  border: 1px solid var(--lateral-insert-line);
+  border-radius: 50%;
+}
+
 .lateral-block-insert button:hover {
-  color: #fff;
-  background: var(--lateral-accent);
-  border-color: var(--lateral-accent);
+  color: var(--tt-gray-light-700);
+}
+
+.lateral-block-insert button:hover span {
+  background: var(--tt-gray-light-100);
+  border-color: var(--tt-gray-light-400);
+}
+
+.dark .lateral-block-insert button:hover {
+  color: var(--tt-gray-dark-700);
+}
+
+.dark .lateral-block-insert button:hover span {
+  background: var(--tt-gray-dark-100);
+  border-color: var(--tt-gray-dark-400);
 }
 
 /* ---------- Content the template has no styles for ---------- */

@@ -137,8 +137,10 @@ export const BLOCK_DRAG = {
 export const BLOCK_INSERT = {
   /** How close to the middle between two blocks the mouse has to be, where they stand closer together than that. */
   reach: 6,
-  /** How far it may stray from there before the plus goes again. */
-  leave: 14,
+  /** How far it may stray from there before the plus goes again: as far as the plus can be clicked. */
+  leave: 22,
+  /** How much of the column's width the line takes, in its middle. */
+  share: 1 / 3,
 }
 
 /** Dragging a heading in the list of columns, to put its column somewhere else. */

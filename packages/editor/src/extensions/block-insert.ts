@@ -10,10 +10,11 @@ import { COLUMN } from "@lateral/editor/model/columns"
 import { scrollerOf } from "@lateral/editor/extensions/scroll"
 
 /**
- * A plus between two blocks (LAT-69). With the mouse between them, a thin
- * line with a plus in its middle shows there, and a click on the plus puts
- * an empty paragraph in that place, with the cursor in it. The line lies
- * over the page, so nothing moves when it comes and goes.
+ * A plus between two blocks (LAT-69). With the mouse between them, a plus
+ * with a short line on each side shows in the middle of the column, and a
+ * click on the plus puts an empty paragraph in that place, with the cursor
+ * in it. It lies over the page, so nothing moves when it comes and goes.
+ * The plus takes clicks from well around it, so it is easy to hit.
  *
  * There is none next to an empty paragraph, where one can write already,
  * and none on a touch screen, which has no pointing without pressing.
@@ -49,7 +50,9 @@ class BlockInsertView {
     button.tabIndex = -1
     button.title = "Insert a paragraph"
     button.setAttribute("aria-label", "Insert a paragraph here")
-    button.append(createElement(Plus, { width: 12, height: 12, "stroke-width": 2.5, "aria-hidden": "true" }))
+    const circle = document.createElement("span")
+    circle.append(createElement(Plus, { width: 12, height: 12, "stroke-width": 2.5, "aria-hidden": "true" }))
+    button.append(circle)
     // Keep the focus where it is, and the browser from selecting text.
     button.addEventListener("pointerdown", (event) => event.preventDefault())
     button.addEventListener("mousedown", (event) => event.preventDefault())
@@ -93,17 +96,21 @@ class BlockInsertView {
     const { view } = this
     if (event.buttons !== 0 || !view.editable || isTouchScreen()) return this.hide()
     if (blockDragKey.getState(view.state) || gripMenuRange(view)) return this.hide()
-    // On the way to the plus, the hand may stray a little.
-    if (this.place?.below.isConnected && Math.abs(event.clientY - this.place.y) <= BLOCK_INSERT.leave) return
+    // On the way to the plus, the hand may stray a little, within the column.
+    if (
+      this.place?.below.closest(".lateral-column")?.contains(event.target as Element) &&
+      Math.abs(event.clientY - this.place.y) <= BLOCK_INSERT.leave
+    )
+      return
 
     const found = this.between(event)
     if (!found) return this.hide()
     this.place = found
-    const { left, width } = found.below.getBoundingClientRect()
-    this.line.style.left = `${left}px`
+    const { left, width } = found.below.closest(".lateral-column")!.getBoundingClientRect()
+    this.line.style.left = `${left + (width * (1 - BLOCK_INSERT.share)) / 2}px`
     // On whole pixels, or the thin line would be blurred to grey.
     this.line.style.top = `${Math.round(found.y)}px`
-    this.line.style.width = `${width}px`
+    this.line.style.width = `${width * BLOCK_INSERT.share}px`
     this.line.classList.add("is-visible")
   }
 
