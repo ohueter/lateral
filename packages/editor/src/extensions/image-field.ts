@@ -47,13 +47,8 @@ export function changeImage(tr: Transaction, pos: number, text: string): void {
   tr.replaceWith(pos, pos + 1, content?.length ? content.map((child) => schema.nodeFromJSON(child)) : schema.text(text))
 }
 
-/**
- * Where the cursor goes in the field: to one of its ends, or all of it is
- * selected. After a click, it depends on the image: the markdown of a large
- * one that stands alone is selected, so that Backspace deletes the image.
- * In the line, the cursor goes to the end, as in any other text.
- */
-type Caret = "start" | "end" | "all" | "click"
+/** Where the cursor goes in the field. */
+type Caret = "start" | "end"
 
 /** What was typed in a field, and where the cursor was in it. */
 interface Draft {
@@ -209,10 +204,9 @@ export function imageField(
       show(draft.text)
       select(draft.from, draft.to)
     } else {
-      const end = textNow().length
-      const large = dom.classList.contains("is-alone") && dom.classList.contains("is-edited-over")
-      const all = caret === "all" || (caret === "click" && large)
-      select(all || caret === "start" ? 0 : end, caret === "start" ? 0 : end)
+      select(caret === "start" ? 0 : textNow().length)
+      // Long markdown on an image scrolls: to where the cursor is.
+      field.scrollTop = caret === "start" ? 0 : field.scrollHeight
     }
     field.scrollIntoView({ block: "nearest", inline: "nearest" })
   }
@@ -311,7 +305,7 @@ export function imageField(
         return close("after", false)
       case "Backspace":
       case "Delete":
-        // As long as nothing was typed, the image as a whole is selected.
+        // All of it selected and nothing typed: that is the image itself.
         if (text !== "" && !(from === 0 && to === text.length && text === shown)) return
         done()
         field.textContent = ""
@@ -354,8 +348,8 @@ export function imageField(
     })
   }
 
-  // Pressing the mouse on selected text would drag that text. As a click has
-  // selected all of it, nothing could be selected with the mouse.
+  // Pressing the mouse on selected text would drag that text. Here it starts
+  // a new selection.
   field.addEventListener("mousedown", (event) => {
     if (event.button === 0 && !event.shiftKey && event.detail === 1) document.getSelection()?.collapseToEnd()
   })
@@ -372,7 +366,7 @@ export function imageField(
   // A plain click on the image. The editor has selected it by then.
   dom.addEventListener("click", (event) => {
     if (event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return
-    if (!field.contains(event.target as Node)) open("click")
+    if (!field.contains(event.target as Node)) open("end")
   })
 
   return {
@@ -399,7 +393,7 @@ export function imageField(
         if (editor.isDestroyed) return
         const { selection } = editor.state
         if (!(selection instanceof NodeSelection)) return
-        openers.get(editor.view.nodeDOM(selection.from) as Node)?.("all", draft)
+        openers.get(editor.view.nodeDOM(selection.from) as Node)?.("end", draft)
       })
     },
   }

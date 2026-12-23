@@ -51,7 +51,7 @@ const field = () => editor.view.dom.querySelector<HTMLElement>(".lateral-image-f
 
 /** Opens the first image's markdown and puts `text` there instead. */
 function retype(text: string) {
-  editImage(editor, imagePos(), "all")
+  editImage(editor, imagePos(), "end")
   const area = field()
   if (!area) throw new Error("No field")
   area.textContent = text
@@ -108,7 +108,7 @@ describe("the markdown of an image", () => {
 describe("editing the markdown of an image", () => {
   test("shows it, and Enter takes over what was typed", () => {
     editing('## A\n\nsee ![a](b.png "t") there')
-    editImage(editor, imagePos(), "all")
+    editImage(editor, imagePos(), "end")
     expect(field()?.textContent).toBe('![a](b.png "t")')
     expect(editor.state.selection).toBeInstanceOf(NodeSelection)
     press(retype('![new](c.png "title")'), "Enter")
@@ -146,11 +146,12 @@ describe("editing the markdown of an image", () => {
     expect(file()).toBe("## A\n\nsee **this** one there")
   })
 
-  test("an empty field deletes the image, and so does Backspace at first", () => {
+  test("an empty field deletes the image, and so does Backspace with all of it selected", () => {
     editing("## A\n\nsee ![a](b.png)![c](d.png) there")
     press(retype(""), "Enter")
     expect(file()).toBe("## A\n\nsee ![c](d.png) there")
-    editImage(editor, imagePos(), "all")
+    editImage(editor, imagePos(), "end")
+    press(field() as HTMLElement, "a", { metaKey: true })
     press(field() as HTMLElement, "Backspace")
     expect(file()).toBe("## A\n\nsee  there")
   })
@@ -177,30 +178,29 @@ describe("editing the markdown of an image", () => {
 
   test("a press of the mouse on selected text can start a new selection", () => {
     editing("## A\n\nsee ![a](b.png)")
-    editImage(editor, imagePos(), "all")
+    editImage(editor, imagePos(), "end")
+    press(field()!, "a", { metaKey: true })
     field()!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, detail: 1 }))
     expect(getSelection()?.isCollapsed).toBe(true)
     expect(field()?.parentElement?.draggable).toBe(false)
   })
 
-  test("a click puts the cursor at the end in the line, and selects a large image's markdown", () => {
-    editing("## A\n\nsee ![a](b.png)")
+  test.each([
+    ["in the line", "see ![a](b.png)", 20],
+    ["a large one that stands alone", "![a](b.png)", 300],
+  ])("a click puts the cursor at the end: %s", (_name, text, height) => {
+    editing(`## A\n\n${text}`)
     const image = editor.view.dom.querySelector<HTMLElement>(".lateral-image")!
+    for (const part of image.children) part.getBoundingClientRect = () => new DOMRect(0, 0, 400, height)
     image.click()
     const { anchorOffset, isCollapsed } = getSelection()!
     expect([anchorOffset, isCollapsed]).toEqual(["![a](b.png)".length, true])
-
-    editing("## A\n\n![a](https://example.org/b.png)")
-    const large = editor.view.dom.querySelector<HTMLElement>(".lateral-image")!
-    for (const part of large.children) part.getBoundingClientRect = () => new DOMRect(0, 0, 400, 300)
-    large.click()
-    expect(getSelection()?.toString()).toBe("![a](https://example.org/b.png)")
   })
 
   test("not in a document that is only read", () => {
     editing("## A\n\n![a](b.png)")
     editor.setEditable(false)
-    editImage(editor, imagePos(), "all")
+    editImage(editor, imagePos(), "end")
     expect(field()).toBeNull()
   })
 })
