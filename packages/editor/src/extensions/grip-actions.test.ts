@@ -101,6 +101,26 @@ describe("columnChoices", () => {
     expect(moved(take(after, "(intro)"))).toEqual(["intro", "##C", "##A", "##B"])
     expect(moved(take(after, "A"))).toEqual(["intro", "##A", "##C", "##B"])
   })
+
+  test("left and right are one step, disabled at the ends and next to the introduction", () => {
+    const step = (index: number, dir: "left" | "right") => {
+      const state = stateFrom(SAMPLE)
+      const choice = columnChoices(state.doc, columnPos(state.doc, index))[dir]
+      if (choice.disabled) return null
+      const tr = state.tr
+      moveColumn(tr, index, choice.to)
+      return outline(tr.doc).map((line) => line.split(" | ")[0]).join(" ")
+    }
+    expect(step(1, "left")).toBeNull()
+    expect(step(1, "right")).toBe("intro ##B ##A ##C")
+    expect(step(2, "left")).toBe("intro ##B ##A ##C")
+    expect(step(2, "right")).toBe("intro ##A ##C ##B")
+    expect(step(3, "right")).toBeNull()
+    // Without an introduction, and with one column only.
+    const { doc: alone } = stateFrom("## A\n\na")
+    const { left, right } = columnChoices(alone, columnPos(alone, 0))
+    expect([left.disabled, right.disabled]).toEqual([true, true])
+  })
 })
 
 describe("blockChoices", () => {

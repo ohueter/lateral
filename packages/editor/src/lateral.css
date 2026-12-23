@@ -1531,7 +1531,7 @@ body {
   color: var(--tt-gray-dark-300);
 }
 
-.lateral-grip-menu-item[data-highlighted] .lateral-grip-menu-hashes {
+.lateral-grip-menu-item[data-highlighted]:not([data-disabled]) .lateral-grip-menu-hashes {
   color: var(--lateral-accent);
 }
 

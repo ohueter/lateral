@@ -63,24 +63,29 @@ export function columnEntries(doc: PMNode): ColumnEntry[] {
  * The columns the column at `pos` can be moved before and after. Disabled:
  * the column itself, the places where it already is, and the place in
  * front of the introduction, which always stays first.
+ *
+ * `left` and `right` are one step in the row, past the neighbour there.
  */
-export function columnChoices(doc: PMNode, pos: number): { before: Choice[]; after: Choice[] } {
+export function columnChoices(
+  doc: PMNode,
+  pos: number,
+): { before: Choice[]; after: Choice[]; left: Choice; right: Choice } {
   const columns = columnEntries(doc)
   const from = columns.findIndex((column) => column.pos === pos)
-  return {
-    before: columns.map((column) => ({
-      column,
-      to: column.index,
-      own: column.index === from,
-      disabled: column.index === from || column.index === from + 1 || column.introduction,
-    })),
-    after: columns.map((column) => ({
-      column,
-      to: column.index + 1,
-      own: column.index === from,
-      disabled: column.index === from || column.index === from - 1,
-    })),
-  }
+  const before = columns.map((column) => ({
+    column,
+    to: column.index,
+    own: column.index === from,
+    disabled: column.index === from || column.index === from + 1 || column.introduction,
+  }))
+  const after = columns.map((column) => ({
+    column,
+    to: column.index + 1,
+    own: column.index === from,
+    disabled: column.index === from || column.index === from - 1,
+  }))
+  // Without a neighbour there: the column itself, which is disabled.
+  return { before, after, left: before[from - 1] ?? before[from], right: after[from + 1] ?? after[from] }
 }
 
 /**
