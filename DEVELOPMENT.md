@@ -163,49 +163,6 @@ A card names the cards it is linked to, always on both cards:
 
 ## Backlog M
 
-> [!todo] LAT-73 What pasting does to text
-> :orange_circle: P2 · M · created 2026-12-23
->
-> The editor should behave as much like a plain text editor as possible. It may do more only where nobody expects anything from a plain text editor, such as pasting tables or images. Web addresses should not be turned into links.
->
-> ---
->
-> How it is today (2026-12-23), tried in Chrome. Nothing is changed yet. **Lateral** is our own code, **Tiptap** what the library does by default.
->
-> Plain text, as from a text editor, a terminal or the address bar:
->
-> | No. | Pasted                                                           | What happens                                                                                                 | Done by         |
-> | --- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------- |
-> | 1   | Words, line breaks, empty lines, tabs                            | Kept; one line break at the end is dropped                                                                   |                 |
-> | 2   | `https://…`, `www.…`, a mail address                             | Becomes a link. In the middle of a word the file gets `[url](url)`                                           | Lateral, Tiptap |
-> | 3   | The same, with text selected                                     | The selected text becomes a link and is not replaced                                                         | Tiptap          |
-> | 4   | `**bold**`, `==mark==`, `[a](b)`, `![a](b)`                      | Becomes formatting, a link, an image. The file has the same characters                                       | Lateral         |
-> | 5   | `# …`, `- …`, `> …`, a table or a code block, into an empty line | Becomes that block, `##` a column. A table is aligned                                                        | Lateral         |
-> | 6   | The same, into the middle of a line                              | `###`, `>`, `[!note]`, the code fence and the first `-` are lost. A table or a numbered list splits the line | Lateral, Tiptap |
-> | 7   | `5 * 3 * 2`                                                      | Becomes `5 *3* 2` in italics, which markdown does not see in it                                              | Tiptap          |
-> | 8   | `a <b> c`                                                        | The `<b>` is lost                                                                                            | Lateral         |
-> | 9   | `\*`, `&copy;`                                                   | Becomes `*`, `©`                                                                                             | Lateral         |
-> | 10  | Text indented by four spaces                                     | Becomes a code block                                                                                         | Lateral         |
->
-> From other sources, and in other ways:
->
-> | No. | Pasted                                                                                             | What happens                                                                                                         | Done by         |
-> | --- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------- |
-> | 11  | Text from VS Code's text editor                                                                    | Becomes a code block, also if it is markdown                                                                         | Tiptap          |
-> | 12  | Formatted text from a web page, a word processor or a mail                                         | Bold, links, headings, tables and images are kept and written as markdown. Colours are dropped                       | Tiptap          |
-> | 13  | Without formatting (Cmd+Shift+V)                                                                   | `#` and `-` stay text, but web addresses and `**bold**` are changed as in 2 and 4, and each line becomes a paragraph | Tiptap          |
-> | 14  | Text dragged in from elsewhere                                                                     | The same as pasted                                                                                                   | Lateral, Tiptap |
-> | 15  | Into a code block, into an image's markdown, at several cursors, or behind `[text](` and `![alt](` | Kept as it is                                                                                                        | Lateral         |
->
-> Not pasting, but the same question:
->
-> | No. | Done                                 | What happens                                                                               | Done by |
-> | --- | ------------------------------------ | ------------------------------------------------------------------------------------------ | ------- |
-> | 16  | A web address is typed, then a space | Becomes a link                                                                             | Tiptap  |
-> | 17  | A file with a web address is opened  | The address is a link, as markdown has it. With the cursor in it, it shows as `[url](url)` | Lateral |
->
-> Related to LAT-58, LAT-66, LAT-74
-
 > [!bug] LAT-67 Shared documents lose the formatting of images and emoji
 > :red_circle: P1 · M · :robot: · created 2026-12-23
 >
@@ -374,6 +331,49 @@ A card names the cards it is linked to, always on both cards:
 ## Ready
 
 ## In progress
+
+> [!todo] LAT-73 What pasting does to text
+> :orange_circle: P2 · M · created 2026-12-23 · started 2026-12-23
+>
+> The editor should behave as much like a plain text editor as possible. It may do more only where nobody expects anything from a plain text editor, such as pasting tables or images. Web addresses should not be turned into links.
+>
+> ---
+>
+> How it is today (2026-12-23), tried in Chrome. Nothing is changed yet. **Lateral** is our own code, **Tiptap** what the library does by default.
+>
+> Plain text, as from a text editor, a terminal or the address bar:
+>
+> | No. | Pasted                                                           | What happens                                                                                                 | Done by         |
+> | --- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------- |
+> | 1   | Words, line breaks, empty lines, tabs                            | Kept; one line break at the end is dropped                                                                   |                 |
+> | 2   | `https://…`, `www.…`, a mail address                             | Becomes a link. In the middle of a word the file gets `[url](url)`                                           | Lateral, Tiptap |
+> | 3   | The same, with text selected                                     | The selected text becomes a link and is not replaced                                                         | Tiptap          |
+> | 4   | `**bold**`, `==mark==`, `[a](b)`, `![a](b)`                      | Becomes formatting, a link, an image. The file has the same characters                                       | Lateral         |
+> | 5   | `# …`, `- …`, `> …`, a table or a code block, into an empty line | Becomes that block, `##` a column. A table is aligned                                                        | Lateral         |
+> | 6   | The same, into the middle of a line                              | `###`, `>`, `[!note]`, the code fence and the first `-` are lost. A table or a numbered list splits the line | Lateral, Tiptap |
+> | 7   | `5 * 3 * 2`                                                      | Becomes `5 *3* 2` in italics, which markdown does not see in it                                              | Tiptap          |
+> | 8   | `a <b> c`                                                        | The `<b>` is lost                                                                                            | Lateral         |
+> | 9   | `\*`, `&copy;`                                                   | Becomes `*`, `©`                                                                                             | Lateral         |
+> | 10  | Text indented by four spaces                                     | Becomes a code block                                                                                         | Lateral         |
+>
+> From other sources, and in other ways:
+>
+> | No. | Pasted                                                                                             | What happens                                                                                                         | Done by         |
+> | --- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------- |
+> | 11  | Text from VS Code's text editor                                                                    | Becomes a code block, also if it is markdown                                                                         | Tiptap          |
+> | 12  | Formatted text from a web page, a word processor or a mail                                         | Bold, links, headings, tables and images are kept and written as markdown. Colours are dropped                       | Tiptap          |
+> | 13  | Without formatting (Cmd+Shift+V)                                                                   | `#` and `-` stay text, but web addresses and `**bold**` are changed as in 2 and 4, and each line becomes a paragraph | Tiptap          |
+> | 14  | Text dragged in from elsewhere                                                                     | The same as pasted                                                                                                   | Lateral, Tiptap |
+> | 15  | Into a code block, into an image's markdown, at several cursors, or behind `[text](` and `![alt](` | Kept as it is                                                                                                        | Lateral         |
+>
+> Not pasting, but the same question:
+>
+> | No. | Done                                 | What happens                                                                               | Done by |
+> | --- | ------------------------------------ | ------------------------------------------------------------------------------------------ | ------- |
+> | 16  | A web address is typed, then a space | Becomes a link                                                                             | Tiptap  |
+> | 17  | A file with a web address is opened  | The address is a link, as markdown has it. With the cursor in it, it shows as `[url](url)` | Lateral |
+>
+> Related to LAT-58, LAT-66, LAT-74
 
 ## Review
 
